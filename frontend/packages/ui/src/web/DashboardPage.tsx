@@ -1,0 +1,174 @@
+import { useState } from "react";
+import {
+  AlertCircle,
+  BookOpen,
+  ChevronRight,
+  Dumbbell,
+  Loader2,
+  RefreshCw,
+  Trophy,
+} from "lucide-react";
+import type { EnrichedReport } from "@lapor-bot/shared";
+import { useReports } from "@lapor-bot/shared";
+import { StatsOverview } from "./StatsOverview";
+import { LeaderboardTable } from "./LeaderboardTable";
+import { ProfileModal } from "./ProfileModal";
+import { MotivationBanner } from "./MotivationBanner";
+
+export type DashboardRoute = "commands" | "login" | "personal";
+
+export interface DashboardPageProps {
+  onNavigate: (route: DashboardRoute) => void;
+  personalUser: EnrichedReport | null;
+}
+
+export function DashboardPage({
+  onNavigate,
+  personalUser,
+}: DashboardPageProps) {
+  const { summary, hunters, loading, refreshing, error, refresh, updatedAt } =
+    useReports();
+  const [selectedHunter, setSelectedHunter] = useState<EnrichedReport | null>(
+    null,
+  );
+
+  const goToReport = () => onNavigate(personalUser ? "personal" : "commands");
+  const reportLabel = personalUser ? "Lapor sekarang" : "Cara lapor";
+
+  return (
+    <div>
+      <section className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between md:mb-7">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-xs font-semibold text-accent">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-accent"
+              aria-hidden="true"
+            />
+            {summary
+              ? `Season ${summary.current_season} - Hari ${summary.current_day}`
+              : "Memuat season..."}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink md:text-3xl">
+            Klasemen
+          </h1>
+          <p className="mt-1 max-w-2xl text-balance text-sm leading-relaxed text-ink-muted">
+            Konsistensi jadi peringkat. Lapor aktivitasmu lewat WhatsApp, lalu
+            lihat posisimu di sini.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={goToReport}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 self-start rounded-md bg-accent px-4 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90 sm:self-auto"
+        >
+          {personalUser ? (
+            <Dumbbell size={16} aria-hidden="true" />
+          ) : (
+            <BookOpen size={16} aria-hidden="true" />
+          )}
+          {reportLabel}
+          <ChevronRight size={15} aria-hidden="true" />
+        </button>
+      </section>
+
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 flex items-start gap-3 rounded-lg border border-border bg-danger-soft p-4"
+        >
+          <AlertCircle
+            size={18}
+            className="mt-0.5 shrink-0 text-danger"
+            aria-hidden="true"
+          />
+          <div>
+            <p className="text-sm font-semibold text-danger">
+              Gagal memuat klasemen
+            </p>
+            <p className="mt-1 text-sm text-ink-soft">
+              {error instanceof Error ? error.message : String(error)}
+            </p>
+            <button
+              type="button"
+              onClick={() => refresh()}
+              className="mt-3 inline-flex min-h-[40px] items-center gap-2 rounded-md border border-border bg-panel px-3 text-sm font-medium text-ink transition-colors hover:bg-panel-raised"
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+              Coba lagi
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-4 md:gap-6">
+        <div className="order-2 md:order-1">
+          <StatsOverview
+            summary={summary ?? null}
+            loading={loading || !summary}
+          />
+        </div>
+
+        <div className="order-1 md:order-2">
+          {loading ? (
+            <div
+              className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-panel py-16"
+              role="status"
+              aria-live="polite"
+            >
+              <Loader2
+                size={28}
+                className="animate-spin text-ink-faint"
+                aria-hidden="true"
+              />
+              <p className="text-sm text-ink-muted">Memuat klasemen...</p>
+            </div>
+          ) : error ? null : hunters.length === 0 ? (
+            <div className="rounded-lg border border-border bg-panel p-10 text-center">
+              <Trophy
+                size={36}
+                className="mx-auto mb-3 text-ink-faint"
+                aria-hidden="true"
+              />
+              <h2 className="text-base font-semibold text-ink">
+                Belum ada laporan
+              </h2>
+              <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-muted">
+                Kirim <span className="font-mono text-ink-soft">/lapor</span> di
+                grup WhatsApp untuk masuk klasemen pertama.
+              </p>
+              <button
+                type="button"
+                onClick={goToReport}
+                className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90"
+              >
+                {reportLabel}
+                <ChevronRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <LeaderboardTable
+              hunters={hunters}
+              onSelectHunter={setSelectedHunter}
+              refreshing={refreshing}
+              onRefresh={refresh}
+              updatedAt={updatedAt}
+            />
+          )}
+        </div>
+
+        {!loading && !error && hunters.length > 0 && (
+          <div className="order-3">
+            <MotivationBanner />
+          </div>
+        )}
+      </div>
+
+      {selectedHunter && (
+        <ProfileModal
+          hunter={selectedHunter}
+          onClose={() => setSelectedHunter(null)}
+        />
+      )}
+    </div>
+  );
+}
