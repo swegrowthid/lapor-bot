@@ -134,7 +134,11 @@ export function walkStepsTotal(r: EnrichedReport): number {
 }
 
 export function hasWalkActivity(r: EnrichedReport): boolean {
-  return (r.walk_steps_total ?? 0) > 0 || (r.seasonal_walk_steps ?? 0) > 0 || (r.week_walk_steps ?? 0) > 0;
+  return (
+    (r.walk_steps_total ?? 0) > 0 ||
+    (r.seasonal_walk_steps ?? 0) > 0 ||
+    (r.week_walk_steps ?? 0) > 0
+  );
 }
 
 export function formatStepsID(steps: number): string {
@@ -237,7 +241,8 @@ function compareWalkStepsWeek(a: EnrichedReport, b: EnrichedReport): boolean {
   const av = a.week_walk_steps ?? 0;
   const bv = b.week_walk_steps ?? 0;
   if (av !== bv) return av > bv;
-  if (walkStepsTotal(a) !== walkStepsTotal(b)) return walkStepsTotal(a) > walkStepsTotal(b);
+  if (walkStepsTotal(a) !== walkStepsTotal(b))
+    return walkStepsTotal(a) > walkStepsTotal(b);
   return compareNameThenUserID(a, b);
 }
 
@@ -245,7 +250,8 @@ function compareWalkStepsSeason(a: EnrichedReport, b: EnrichedReport): boolean {
   const av = a.seasonal_walk_steps ?? 0;
   const bv = b.seasonal_walk_steps ?? 0;
   if (av !== bv) return av > bv;
-  if (walkStepsTotal(a) !== walkStepsTotal(b)) return walkStepsTotal(a) > walkStepsTotal(b);
+  if (walkStepsTotal(a) !== walkStepsTotal(b))
+    return walkStepsTotal(a) > walkStepsTotal(b);
   return compareNameThenUserID(a, b);
 }
 
@@ -350,8 +356,8 @@ function filterPredicateForSortKey(
 
 export function getStreakStatus(hunter: EnrichedReport): string {
   if (hunter.days_since_last_report <= 7 && hunter.streak > 0)
-    return "🔥 Active";
+    return "🔥 Aktif";
   if (hunter.comeback_streak > 0 || hunter.days_since_last_report <= 14)
     return "🗡️ Comeback";
-  return "💔 Inactive";
+  return "💔 Tidak aktif";
 }

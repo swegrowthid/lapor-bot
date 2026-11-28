@@ -4,7 +4,6 @@ import { RankBadge } from "../RankBadge";
 import { HunterCell } from "../HunterCell";
 import { JobCell } from "../JobCell";
 import { StreakCell } from "../StreakCell";
-import { ActiveTodayBadge } from "../ActiveTodayBadge";
 import { ProgressBar } from "../ProgressBar";
 import { Snowflake } from "lucide-react";
 
@@ -21,32 +20,18 @@ export const SeasonalRow: React.FC<SeasonalRowProps> = ({
   rowClass,
   onSelectHunter,
 }) => (
-  <tr
-    tabIndex={0}
-    role="button"
-    onClick={() => onSelectHunter(hunter)}
-    onKeyDown={(e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        onSelectHunter(hunter);
-      }
-    }}
-    className={rowClass}
-  >
+  <tr onClick={() => onSelectHunter(hunter)} className={rowClass}>
     <td className="py-3 px-4 align-middle">
       <div className="flex justify-center">
         <RankBadge rank={rank} />
       </div>
     </td>
-    <HunterCell hunter={hunter} />
+    <HunterCell hunter={hunter} onSelect={() => onSelectHunter(hunter)} />
     <JobCell hunter={hunter} />
-    <td className="py-3 pl-4 pr-3 align-middle text-right">
-      <div className="flex flex-col items-end gap-0.5">
-        <span className="text-sm font-semibold text-ink">
-          {hunter.rank_icon} {hunter.rank_name}
-        </span>
-        {hunter.is_active_today && <ActiveTodayBadge />}
-      </div>
+    <td className="whitespace-nowrap py-3 pl-4 pr-3 align-middle text-right">
+      <span className="text-sm font-semibold text-ink">
+        {hunter.rank_icon} {hunter.rank_name}
+      </span>
     </td>
     <td className="py-3 px-4 align-middle text-right">
       <StreakCell weeks={hunter.streak} />
@@ -74,11 +59,11 @@ export const SeasonalRow: React.FC<SeasonalRowProps> = ({
         <span className="text-sm text-ink-faint">-</span>
       )}
     </td>
-    <td className="py-3 pl-4 pr-4 align-middle">
+    <td className="py-3 pl-3 pr-3 align-middle">
       <div className="flex justify-end">
         <ProgressBar
           progress={hunter.season_rank_progress}
-          valueLabel={`${hunter.seasonal_points} season pts`}
+          valueLabel={`${hunter.seasonal_points} poin`}
         />
       </div>
     </td>

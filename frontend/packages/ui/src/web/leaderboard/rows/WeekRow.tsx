@@ -19,24 +19,13 @@ export const WeekRow: React.FC<WeekRowProps> = ({
   rowClass,
   onSelectHunter,
 }) => (
-  <tr
-    tabIndex={0}
-    role="button"
-    onClick={() => onSelectHunter(hunter)}
-    onKeyDown={(e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        onSelectHunter(hunter);
-      }
-    }}
-    className={rowClass}
-  >
+  <tr onClick={() => onSelectHunter(hunter)} className={rowClass}>
     <td className="py-3 px-4 align-middle">
       <div className="flex justify-center">
         <RankBadge rank={rank} />
       </div>
     </td>
-    <HunterCell hunter={hunter} />
+    <HunterCell hunter={hunter} onSelect={() => onSelectHunter(hunter)} />
     <JobCell hunter={hunter} />
     <td className="py-3 px-4 align-middle text-right tabular-nums">
       <span className="text-sm font-semibold text-ink">
@@ -58,7 +47,7 @@ export const WeekRow: React.FC<WeekRowProps> = ({
       <span className="text-sm font-semibold text-ink">
         {hunter.estimated_weekly_points}
       </span>
-      <span className="text-xs text-ink-muted"> pts (est.)</span>
+      <span className="text-xs text-ink-muted"> poin (estimasi)</span>
     </td>
   </tr>
 );

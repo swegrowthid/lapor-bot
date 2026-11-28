@@ -40,24 +40,13 @@ export const StreakRow: React.FC<StreakRowProps> = ({
   const unit = daily ? "hari" : "minggu";
 
   return (
-    <tr
-      tabIndex={0}
-      role="button"
-      onClick={() => onSelectHunter(hunter)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelectHunter(hunter);
-        }
-      }}
-      className={rowClass}
-    >
+    <tr onClick={() => onSelectHunter(hunter)} className={rowClass}>
       <td className="py-3 px-4 align-middle">
         <div className="flex justify-center">
           <RankBadge rank={rank} />
         </div>
       </td>
-      <HunterCell hunter={hunter} />
+      <HunterCell hunter={hunter} onSelect={() => onSelectHunter(hunter)} />
       <JobCell hunter={hunter} />
       {numCell(current, `${unit} streak`)}
       {numCell(best, `terbaik`, false)}

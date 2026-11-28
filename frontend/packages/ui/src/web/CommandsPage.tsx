@@ -3,7 +3,6 @@ import {
   BookOpen,
   CalendarClock,
   Check,
-  ChevronLeft,
   CircleHelp,
   Copy,
   Dumbbell,
@@ -48,29 +47,29 @@ const WHATSAPP_CATEGORIES: CommandCategory[] = [
     icon: Dumbbell,
     title: "Melaporkan Aktivitas",
     summary:
-      "Cara utama mencatat workout. Laporan valid menambah streak mingguan, XP, dan total hari aktif.",
+      "Cara utama mencatat workout. Laporan valid menambah streak mingguan, poin season, dan total hari aktif.",
     commands: [
       {
         syntax: "/lapor",
         aliases: ["#lapor"],
         description:
-          "Laporkan workout atau aktivitas harianmu. Posisi command fleksibel - bisa di awal, tengah, atau akhir kalimat.",
+          "Laporkan workout atau aktivitas harianmu. Posisi perintah fleksibel - bisa di awal, tengah, atau akhir kalimat.",
         examples: ["/lapor", "/lapor Push Day", "gym pagi ini /lapor"],
-        note: "Max 3x laporan per hari. Laporan ke-2 dan ke-3 tetap dihitung 1 hari, tapi XP dibagi 2. Kamu punya 1 Streak Freeze gratis per season, +1 lagi setiap mencapai 4 minggu streak.",
+        note: "Maksimal 3 laporan per hari. Laporan ke-2 dan ke-3 tetap dihitung 1 hari, tapi poin dibagi 2. Kamu punya 1 Streak Freeze gratis per season, +1 lagi setiap mencapai 4 minggu streak.",
       },
       {
         syntax: "/lapor-kemarin",
         aliases: ["#lapor-kemarin"],
         description:
-          "Laporan khusus untuk hari kemarin - berguna kalau lupa lapor. Sama seperti /lapor, XP dibagi 2.",
+          "Laporan khusus untuk hari kemarin - berguna kalau lupa lapor. Sama seperti /lapor, poin dibagi 2.",
         examples: ["/lapor-kemarin lari 5K", "/lapor-kemarin gym"],
-        note: "Max 3x per hari, berbagi slot dengan laporan hari ini.",
+        note: "Maksimal 3 laporan per hari, berbagi slot dengan laporan hari ini.",
       },
       {
         syntax: "/lapor jalan kaki [jumlah]",
         aliases: ["#lapor jalan kaki [jumlah]"],
         description:
-          "Catat langkah harian sebagai laporan utama - masuk streak, XP, leaderboard, dan klasemen langkah di web.",
+          "Catat langkah harian sebagai laporan utama - masuk streak, poin, dan klasemen langkah di web.",
         examples: [
           "/lapor jalan kaki 5000",
           "/lapor jalan kaki 12.500",
@@ -86,14 +85,14 @@ const WHATSAPP_CATEGORIES: CommandCategory[] = [
     icon: Sparkles,
     title: "Side Quest Harian",
     summary:
-      "Quest bonus harian untuk hunter yang sudah punya job - easy, medium, dan hard dengan XP bonus per difficulty.",
+      "Quest bonus harian untuk hunter yang sudah punya job - mudah, sedang, dan sulit dengan poin bonus per tingkat kesulitan.",
     commands: [
       {
         syntax: "/lapor sidequest",
         aliases: ["#lapor sidequest"],
         description:
           "Lihat daftar side quest easy, medium, dan hard hari ini untuk profilmu.",
-        note: "Easy: jalan kaki min 4.000 langkah atau sepeda 5 km. Medium/hard: latihan ringan yang naik sedikit sesuai rank job.",
+        note: "Mudah: jalan kaki min 4.000 langkah atau sepeda 5 km. Sedang/sulit: latihan ringan yang naik sedikit sesuai rank job.",
       },
       {
         syntax: "/lapor sidequest [kegiatan] [jumlah]",
@@ -145,12 +144,12 @@ const WHATSAPP_CATEGORIES: CommandCategory[] = [
     icon: Link2,
     title: "Integrasi Strava",
     summary:
-      "Hubungkan Strava sekali, aktivitas larimu otomatis terlapor tanpa command.",
+      "Hubungkan Strava sekali, aktivitas larimu otomatis terlapor tanpa perintah.",
     commands: [
       {
         syntax: "/strava",
         description:
-          "Dapatkan link otorisasi Strava. Kalau dikirim di grup, bot akan mengarahkanmu ke chat private demi keamanan.",
+          "Dapatkan link otorisasi Strava. Kalau dikirim di grup, bot akan mengarahkanmu ke chat pribadi demi keamanan.",
         note: "Setelah terhubung, aktivitas Strava otomatis dilaporkan bot.",
       },
       {
@@ -169,13 +168,13 @@ const WHATSAPP_CATEGORIES: CommandCategory[] = [
       {
         syntax: "/help",
         aliases: ["#help"],
-        description: "Tampilkan list command ringkas.",
+        description: "Tampilkan daftar perintah ringkas.",
       },
       {
         syntax: "/tutorial",
         aliases: ["#tutorial"],
         description:
-          "Tampilkan panduan lengkap penggunaan bot, termasuk attribute RPG dan flow side quest.",
+          "Tampilkan panduan lengkap penggunaan bot, termasuk atribut RPG dan alur side quest.",
       },
     ],
   },
@@ -190,39 +189,39 @@ interface WebsiteStep {
 const WEBSITE_STEPS: WebsiteStep[] = [
   {
     icon: Trophy,
-    title: "Buka Leaderboard",
+    title: "Buka Klasemen",
     description:
-      "Klasemen season, ranking, streak, dan klasemen langkah bisa dilihat siapa saja - tanpa perlu login.",
+      "Peringkat season, streak, dan klasemen langkah bisa dilihat siapa saja - tanpa perlu masuk.",
   },
   {
     icon: UserCircle2,
     title: "Masuk dengan Nomor WhatsApp",
     description:
-      "Klik tombol Masuk di kanan atas, lalu gunakan nomor WhatsApp yang kamu pakai untuk lapor di grup.",
+      "Klik tombol Masuk di kanan atas, lalu isi nomor WhatsApp yang kamu gunakan untuk lapor di grup.",
   },
   {
     icon: BookOpen,
-    title: "Lengkapi Profil & Pilih Job",
+    title: "Lengkapi Profil dan Pilih Job",
     description:
-      "Atur nama tampilan dan pilih job RPG-mu. Job menentukan attribute yang naik dan isi side quest harianmu.",
+      "Atur nama tampilan dan pilih job RPG-mu. Job menentukan atribut yang naik dan isi side quest harianmu.",
   },
   {
     icon: Send,
-    title: "Lapor Langsung dari Web",
+    title: "Lapor lewat Website",
     description:
-      "Panel Lapor Hari Ini di halaman personal bekerja persis seperti /lapor - termasuk lapor sidequest. Berbagi kuota 3x/hari dengan WhatsApp.",
+      "Panel Lapor Hari Ini di halaman Profil bekerja persis seperti /lapor - termasuk lapor sidequest. Berbagi kuota 3 kali per hari dengan WhatsApp.",
   },
   {
     icon: Target,
-    title: "Atur Goals Mingguan",
+    title: "Atur Target Mingguan",
     description:
-      "Tentukan target aktivitas mingguanmu. Saat goal tercapai, bot mengirim notifikasi selebrasi ke grup WhatsApp.",
+      "Tentukan target aktivitas mingguanmu. Saat target tercapai, bot mengirim notifikasi selebrasi ke grup WhatsApp.",
   },
   {
     icon: Link2,
     title: "Hubungkan Strava",
     description:
-      "Dari halaman personal, hubungkan Strava agar aktivitas lari/sepedamu terlapor otomatis tanpa perlu command.",
+      "Dari halaman Profil, hubungkan Strava agar aktivitas lari/sepedamu terlapor otomatis tanpa perlu perintah.",
   },
 ];
 
@@ -273,12 +272,16 @@ function SyntaxChip({ text }: { text: string }) {
       type="button"
       onClick={copy}
       title={copied ? "Tersalin!" : `Salin ${text}`}
-      aria-label={`Salin command ${text}`}
-      className="group/chip inline-flex max-w-full items-center gap-1.5 min-h-[32px] rounded-md border border-border bg-page-sunken px-2.5 font-mono text-xs font-medium text-ink-soft hover:bg-panel-raised hover:border-border-strong transition-colors cursor-pointer"
+      aria-label={`Salin perintah ${text}`}
+      className="group/chip inline-flex max-w-full items-center gap-1.5 min-h-[44px] rounded-md border border-border bg-page-sunken px-2.5 font-mono text-xs font-medium text-ink-soft hover:bg-panel-raised hover:border-border-strong transition-colors cursor-pointer"
     >
       <span className="truncate">{text}</span>
       {copied ? (
-        <Check size={12} className="shrink-0 text-positive" aria-hidden="true" />
+        <Check
+          size={12}
+          className="shrink-0 text-positive"
+          aria-hidden="true"
+        />
       ) : (
         <Copy
           size={12}
@@ -354,7 +357,11 @@ function CategorySection({
           >
             {index + 1}
           </span>
-          <Icon size={18} className="shrink-0 text-ink-soft" aria-hidden="true" />
+          <Icon
+            size={18}
+            className="shrink-0 text-ink-soft"
+            aria-hidden="true"
+          />
           {category.title}
         </h3>
         <p className="mt-1.5 text-sm text-ink-muted leading-relaxed max-w-2xl">
@@ -377,16 +384,16 @@ function WhatsAppGuide() {
         <p className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Terminal
             size={14}
-            className="shrink-0 text-accent"
+            className="shrink-0 text-positive"
             aria-hidden="true"
           />
-          Quick Start
+          Mulai cepat
         </p>
         <ol className="mt-3 grid gap-2 text-sm text-ink-soft sm:grid-cols-3">
           <li className="flex items-start gap-2">
             <span
               aria-hidden="true"
-              className="shrink-0 font-semibold text-accent tabular-nums"
+              className="shrink-0 font-semibold text-positive tabular-nums"
             >
               1.
             </span>
@@ -395,27 +402,27 @@ function WhatsAppGuide() {
           <li className="flex items-start gap-2">
             <span
               aria-hidden="true"
-              className="shrink-0 font-semibold text-accent tabular-nums"
+              className="shrink-0 font-semibold text-positive tabular-nums"
             >
               2.
             </span>
-            Bot membalas &amp; progresmu tercatat
+            Bot membalas dan progresmu tercatat
           </li>
           <li className="flex items-start gap-2">
             <span
               aria-hidden="true"
-              className="shrink-0 font-semibold text-accent tabular-nums"
+              className="shrink-0 font-semibold text-positive tabular-nums"
             >
               3.
             </span>
-            Cek ranking-mu di leaderboard web
+            Cek peringkatmu di klasemen web
           </li>
         </ol>
         <p className="mt-3 text-xs text-ink-muted leading-relaxed">
-          Semua command bisa pakai awalan{" "}
+          Semua perintah bisa pakai awalan{" "}
           <span className="font-medium text-ink">/</span> atau{" "}
           <span className="font-medium text-ink">#</span> - fungsinya identik.
-          Bot hanya merespon di grup yang sudah dikonfigurasi.
+          Bot hanya merespons di grup yang sudah dikonfigurasi.
         </p>
       </div>
 
@@ -435,7 +442,11 @@ function WebsiteGuide() {
             id="website-steps-heading"
             className="flex items-center gap-2 text-base sm:text-lg font-semibold text-ink"
           >
-            <Globe size={18} className="shrink-0 text-ink-soft" aria-hidden="true" />
+            <Globe
+              size={18}
+              className="shrink-0 text-ink-soft"
+              aria-hidden="true"
+            />
             Dari Penonton Jadi Hunter
           </h3>
           <p className="mt-1.5 text-sm text-ink-muted leading-relaxed max-w-2xl">
@@ -452,7 +463,11 @@ function WebsiteGuide() {
                 className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <Icon size={20} className="text-ink-soft" aria-hidden="true" />
+                  <Icon
+                    size={20}
+                    className="text-ink-soft"
+                    aria-hidden="true"
+                  />
                   <span
                     aria-hidden="true"
                     className="text-xs font-semibold text-ink-muted tabular-nums"
@@ -487,9 +502,9 @@ function WebsiteGuide() {
               Satu Akun, Dua Pintu
             </h4>
             <p className="mt-1 text-sm text-ink-soft leading-relaxed">
-              Laporan dari web dan WhatsApp masuk ke streak, XP, dan leaderboard
-              yang sama. Kuota 3x/hari juga dibagi - lapor lewat mana pun,
-              progresnya tetap satu.
+              Laporan dari web dan WhatsApp masuk ke streak, poin, dan klasemen
+              yang sama. Kuota 3 kali per hari juga dibagi - lapor lewat mana
+              pun, progresnya tetap satu.
             </p>
           </div>
         </div>
@@ -510,42 +525,27 @@ const PLATFORMS: { id: Platform; label: string; icon: LucideIcon }[] = [
 ];
 
 interface CommandsPageProps {
-  /** Navigate back to the leaderboard dashboard. */
-  onBack: () => void;
+  onNavigateHome: () => void;
 }
 
 /**
- * Public "Panduan & Commands" page - reachable from the leaderboard so people
- * who have never used the bot can learn every WhatsApp command and website
- * feature before joining.
+ * Public "Panduan" page - everyone who has never used the bot can learn every
+ * WhatsApp command and website feature before joining.
  */
-export function CommandsPage({ onBack }: CommandsPageProps) {
+export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
   const [platform, setPlatform] = useState<Platform>("whatsapp");
 
   return (
     <div className="max-w-4xl mx-auto">
-      <div className="mb-8">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-md border border-border bg-panel px-4 text-sm text-ink-soft transition-colors hover:bg-panel-raised hover:text-ink"
-        >
-          <ChevronLeft size={14} aria-hidden="true" />
-          Kembali ke Leaderboard
-        </button>
-        <div className="mt-3 flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft">
-            <Terminal size={20} className="text-accent" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-xl font-bold text-ink sm:text-2xl">
-              Panduan &amp; Commands
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-              Semua cara memakai Lapor Bot - di WhatsApp dan di website. Klik
-              command mana pun untuk menyalinnya.
-            </p>
-          </div>
+      <div className="mb-8 flex items-start gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft">
+          <Terminal size={20} className="text-accent" aria-hidden="true" />
+        </div>
+        <div className="min-w-0">
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">Panduan</h1>
+          <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+            Cara pakai bot di WhatsApp dan fitur di website.
+          </p>
         </div>
       </div>
 
@@ -564,8 +564,16 @@ export function CommandsPage({ onBack }: CommandsPageProps) {
               id={`commands-tab-${p.id}`}
               aria-selected={active}
               aria-controls={`commands-panel-${p.id}`}
+              tabIndex={active ? 0 : -1}
               onClick={() => setPlatform(p.id)}
-              className={`flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-4 py-2 text-sm font-medium transition-colors ${
+              onKeyDown={(e) => {
+                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+                e.preventDefault();
+                const next = platform === "whatsapp" ? "website" : "whatsapp";
+                setPlatform(next);
+                document.getElementById(`commands-tab-${next}`)?.focus();
+              }}
+              className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-4 py-2 text-sm font-medium transition-colors ${
                 active
                   ? "bg-panel text-ink shadow-xs"
                   : "text-ink-muted hover:text-ink"
@@ -580,14 +588,24 @@ export function CommandsPage({ onBack }: CommandsPageProps) {
 
       <div
         role="tabpanel"
-        id={`commands-panel-${platform}`}
-        aria-labelledby={`commands-tab-${platform}`}
+        id="commands-panel-whatsapp"
+        aria-labelledby="commands-tab-whatsapp"
+        hidden={platform !== "whatsapp"}
       >
-        {platform === "whatsapp" ? <WhatsAppGuide /> : <WebsiteGuide />}
+        <WhatsAppGuide />
+      </div>
+
+      <div
+        role="tabpanel"
+        id="commands-panel-website"
+        aria-labelledby="commands-tab-website"
+        hidden={platform !== "website"}
+      >
+        <WebsiteGuide />
       </div>
 
       <div className="mt-12 rounded-lg border border-border bg-panel p-5 text-center shadow-xs sm:p-6">
-        <h3 className="text-base font-semibold text-ink">Siap Mulai?</h3>
+        <h3 className="text-base font-semibold text-ink">Siap mulai?</h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
           Kirim <span className="font-mono font-semibold text-ink">/lapor</span>{" "}
           pertamamu di grup WhatsApp, lalu kembali ke sini untuk melihat namamu
@@ -595,11 +613,11 @@ export function CommandsPage({ onBack }: CommandsPageProps) {
         </p>
         <button
           type="button"
-          onClick={onBack}
+          onClick={onNavigateHome}
           className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90"
         >
           <Trophy size={14} aria-hidden="true" />
-          Lihat Leaderboard
+          Lihat Klasemen
         </button>
       </div>
     </div>

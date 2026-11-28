@@ -13,23 +13,22 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
   progress,
   valueLabel,
 }) => (
-  <div className="min-w-[190px]">
-    <div className="h-2 w-full rounded-full bg-page-sunken overflow-hidden">
+  <div className="min-w-[130px]">
+    <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted tabular-nums">
+      <span className="font-semibold text-ink">{valueLabel}</span>
+      {progress.is_max ? (
+        <span className="font-medium text-positive">Maksimal</span>
+      ) : (
+        <span className="whitespace-nowrap">
+          {progress.next_icon} {progress.remaining} lagi
+        </span>
+      )}
+    </div>
+    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-page-sunken">
       <div
         className="h-full rounded-full bg-accent transition-all duration-300"
         style={{ width: `${progress.percent}%` }}
       />
-    </div>
-    <div className="mt-1 flex justify-between text-xs text-ink-muted tabular-nums">
-      <span>{valueLabel}</span>
-      {progress.is_max ? (
-        <span className="font-medium text-positive">Maksimal</span>
-      ) : (
-        <span className="tabular-nums">
-          {progress.next_icon} {progress.next_name} ({progress.remaining} pts
-          lagi)
-        </span>
-      )}
     </div>
   </div>
 );

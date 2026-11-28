@@ -57,7 +57,7 @@ function buildSortGetters(
         "Hari Aktif": (r) => r.seasonal_activity_count,
         "Streak Terbaik": (r) => r.seasonal_max_streak,
         Freeze: (r) => r.streak_freezes,
-        "Season Points + Progres": (r) => r.seasonal_points,
+        "Poin Season": (r) => r.seasonal_points,
       };
     case "streak":
       return {
@@ -73,7 +73,7 @@ function buildSortGetters(
       return {
         "Hari Minggu Ini": (r) => r.week_active_days,
         "Streak Minggu": (r) => r.streak,
-        "Est points": (r) => r.estimated_weekly_points,
+        "Estimasi Poin": (r) => r.estimated_weekly_points,
       };
     case "walk":
       return {
@@ -83,7 +83,7 @@ function buildSortGetters(
       };
     case "attributes":
       return {
-        "Nilai Attribute": (r) =>
+        "Nilai Atribut": (r) =>
           attributeTab === "overall"
             ? getAttributeAverage(r)
             : getAttributeValue(r, attributeTab),

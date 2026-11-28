@@ -23,17 +23,15 @@ interface QuickReportProps {
   onReported: () => Promise<void>;
   /** Repository-mapped callbacks for API calls. */
   callbacks: QuickReportCallbacks;
-  /** Current report count today (0-3). */
-  dailyCount: number;
-  /** Maximum reports allowed per day. */
-  maxDaily: number;
+  /** Whether the user already reported today. The API only exposes 0 or 1. */
+  hasReportedToday: boolean;
 }
 
 const QUICK_CHIPS = [
   { label: "Gym", icon: Dumbbell, message: "Gym hari ini" },
   { label: "Lari", icon: Footprints, message: "Lari" },
   { label: "Sepeda", icon: Bike, message: "Sepeda" },
-  { label: "Jalan", icon: Footprints, message: "jalan kaki" },
+  { label: "5rb langkah", icon: Footprints, message: "jalan kaki 5000" },
   { label: "Olahraga", icon: Activity, message: "Olahraga" },
 ];
 
@@ -47,8 +45,7 @@ const SIDEQUEST_QUICK = [
 export function QuickReport({
   onReported,
   callbacks,
-  dailyCount,
-  maxDaily,
+  hasReportedToday,
 }: QuickReportProps) {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -62,8 +59,6 @@ export function QuickReport({
   const sidequestRef = useRef<HTMLInputElement>(null);
   const feedbackTimer = useRef<number | null>(null);
 
-  const capped = dailyCount >= maxDaily;
-
   const showFeedback = (text: string, tone: "success" | "error") => {
     setFeedback({ text, tone });
     if (feedbackTimer.current) clearTimeout(feedbackTimer.current);
@@ -72,7 +67,6 @@ export function QuickReport({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (capped) return;
     const text = message.trim();
     setSubmitting(true);
     setFeedback(null);
@@ -105,7 +99,7 @@ export function QuickReport({
       await onReported();
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Gagal mengirim sidequest";
+        err instanceof Error ? err.message : "Gagal mengirim side quest";
       showFeedback(message, "error");
     } finally {
       setSubmitting(false);
@@ -119,27 +113,27 @@ export function QuickReport({
 
   return (
     <section className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5 mb-6">
-      <div className="flex items-center justify-between gap-3 mb-4">
+      <div className="flex items-start justify-between gap-3 mb-4">
         <div>
           <h3 className="text-lg font-bold text-ink flex items-center gap-2">
             <Sparkles className="text-accent" size={18} />
             Lapor Hari Ini
           </h3>
-          <p className="text-xs text-ink-muted mt-1 tabular-nums">
-            {capped
-              ? `Kuota harian penuh (${dailyCount}/${maxDaily})`
-              : `Laporan ke-${dailyCount + 1} hari ini (max ${maxDaily}x)`}
+          <p className="text-xs text-ink-muted mt-1 leading-relaxed">
+            {hasReportedToday
+              ? "Kamu masih bisa menambah laporan hari ini. Batas total 3 laporan per hari."
+              : "Catat aktivitas pertamamu hari ini. Batas total 3 laporan per hari."}
           </p>
         </div>
-        {dailyCount > 0 && (
-          <span
-            className={`text-sm font-bold tabular-nums ${
-              capped ? "text-danger" : "text-positive"
-            }`}
-          >
-            {dailyCount}/{maxDaily}
-          </span>
-        )}
+        <span
+          className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+            hasReportedToday
+              ? "border-positive/30 bg-positive-soft text-positive"
+              : "border-border bg-page-sunken text-ink-muted"
+          }`}
+        >
+          {hasReportedToday ? "Sudah lapor" : "Belum lapor"}
+        </span>
       </div>
 
       {/* Main report form */}
@@ -151,18 +145,14 @@ export function QuickReport({
               type="text"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder={
-                capped
-                  ? "Kuota laporan harian penuh"
-                  : "Apa aktivitasmu hari ini?"
-              }
-              disabled={capped || submitting}
-              className="w-full px-4 py-3 rounded-md bg-page-sunken border border-border text-ink text-base sm:text-sm placeholder:text-ink-muted focus:border-border-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              placeholder="Apa aktivitasmu hari ini?"
+              disabled={submitting}
+              className="w-full px-4 py-3 rounded-md bg-page-sunken border border-border text-ink text-base sm:text-sm placeholder:text-ink-muted focus:border-border-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
             />
           </div>
           <button
             type="submit"
-            disabled={capped || submitting}
+            disabled={submitting}
             className="shrink-0 flex items-center gap-2 px-5 rounded-md bg-accent hover:bg-accent/90 text-accent-fg font-semibold text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
           >
             {submitting ? (
@@ -176,25 +166,23 @@ export function QuickReport({
       </form>
 
       {/* Quick chips */}
-      {!capped && (
-        <div className="flex flex-wrap gap-2 mb-3">
-          {QUICK_CHIPS.map((chip) => {
-            const Icon = chip.icon;
-            return (
-              <button
-                key={chip.label}
-                type="button"
-                disabled={submitting}
-                onClick={() => handleChipClick(chip.message)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-panel hover:bg-panel-raised text-xs font-medium text-ink-soft hover:text-ink transition-colors disabled:opacity-50 min-h-[36px]"
-              >
-                <Icon size={12} />
-                {chip.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-2 mb-3">
+        {QUICK_CHIPS.map((chip) => {
+          const Icon = chip.icon;
+          return (
+            <button
+              key={chip.label}
+              type="button"
+              disabled={submitting}
+              onClick={() => handleChipClick(chip.message)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-panel hover:bg-panel-raised text-xs font-medium text-ink-soft hover:text-ink transition-colors disabled:opacity-50 min-h-[44px]"
+            >
+              <Icon size={12} />
+              {chip.label}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Sidequest expandable section */}
       <div>
@@ -206,10 +194,10 @@ export function QuickReport({
               setTimeout(() => sidequestRef.current?.focus(), 100);
             }
           }}
-          className="flex items-center gap-2 text-xs font-medium text-ink-muted hover:text-ink transition-colors min-h-[32px]"
+          className="flex items-center gap-2 text-xs font-medium text-ink-muted hover:text-ink transition-colors min-h-[44px]"
         >
           <ScrollText size={14} />
-          Lapor Sidequest
+          Lapor Side Quest
           <ChevronDown
             size={12}
             className={`transition-transform ${showSidequest ? "rotate-180" : ""}`}
@@ -219,8 +207,8 @@ export function QuickReport({
         {showSidequest && (
           <div className="mt-3 p-4 rounded-lg bg-page-sunken border border-border">
             <p className="text-xs text-ink-muted mb-3">
-              Format: &lt;kegiatan&gt; &lt;jumlah&gt;. Contoh: pushup 15, lari
-              10 km, plank 30 detik
+              Tulis kegiatan dan jumlah. Contoh: pushup 15, lari 10 km, plank 30
+              detik.
             </p>
 
             <div className="flex flex-wrap gap-1.5 mb-3">
@@ -230,7 +218,7 @@ export function QuickReport({
                   type="button"
                   disabled={submitting}
                   onClick={() => setSidequestInput(sq.value)}
-                  className="px-2.5 py-1 rounded-md border border-border bg-panel text-xs text-ink-muted hover:text-ink hover:bg-panel-raised transition-colors disabled:opacity-50"
+                  className="px-3 py-1 rounded-md border border-border bg-panel text-xs text-ink-muted hover:text-ink hover:bg-panel-raised transition-colors disabled:opacity-50 min-h-[44px]"
                 >
                   {sq.label}
                 </button>
@@ -245,12 +233,12 @@ export function QuickReport({
                 onChange={(e) => setSidequestInput(e.target.value)}
                 placeholder="pushup 15"
                 disabled={submitting}
-                className="flex-1 min-w-0 px-3 py-2 rounded-md border border-border bg-panel text-base sm:text-sm text-ink placeholder:text-ink-muted focus:border-border-strong transition-colors disabled:opacity-50"
+                className="flex-1 min-w-0 px-3 py-2 rounded-md border border-border bg-panel text-base sm:text-sm text-ink placeholder:text-ink-muted focus:border-border-strong transition-colors disabled:opacity-50 min-h-[44px]"
               />
               <button
                 type="submit"
                 disabled={submitting || !sidequestInput.trim()}
-                className="shrink-0 flex items-center gap-1.5 px-4 rounded-md bg-accent-soft text-accent font-semibold text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px]"
+                className="shrink-0 flex items-center gap-1.5 px-4 rounded-md bg-accent-soft text-positive font-semibold text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
               >
                 {submitting ? (
                   <Loader2 className="animate-spin" size={12} />

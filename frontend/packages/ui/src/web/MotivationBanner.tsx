@@ -22,10 +22,10 @@ export function MotivationBanner() {
   if (!quote) return null;
 
   return (
-    <div className="animate-fade-in rounded-lg border border-border bg-panel px-5 py-4 mb-6">
+    <div className="animate-fade-in rounded-lg border border-border bg-panel px-5 py-4">
       <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
         <Sparkles size={12} className="text-gold" aria-hidden="true" />
-        Pep talk hari ini
+        Penyemangat hari ini
       </p>
       <p className="text-sm text-ink-soft mt-1.5">
         &ldquo;{quote}&rdquo;

@@ -21,6 +21,10 @@ export const useReports = () => {
     loading: summaryQuery.isPending || leaderboardQuery.isPending,
     refreshing: summaryQuery.isRefetching || leaderboardQuery.isRefetching,
     error: summaryQuery.error || leaderboardQuery.error,
+    updatedAt: Math.max(
+      summaryQuery.dataUpdatedAt,
+      leaderboardQuery.dataUpdatedAt,
+    ),
     refresh: () => {
       summaryQuery.refetch();
       leaderboardQuery.refetch();

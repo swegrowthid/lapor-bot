@@ -29,7 +29,7 @@ interface ProfileSetupProps {
 const STEPS = [
   { step: 1, label: "Nama", icon: User },
   { step: 2, label: "Job", icon: Compass },
-  { step: 3, label: "Goal", icon: Target },
+  { step: 3, label: "Target", icon: Target },
 ] as const;
 
 export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
@@ -110,7 +110,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
       const refreshedUser = await repo.fetchUser();
       onComplete(refreshedUser);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan goal");
+      setError(err instanceof Error ? err.message : "Gagal menyimpan target");
     } finally {
       setLoading(false);
     }
@@ -126,15 +126,15 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
   };
 
   return (
-    <div className="min-h-[60vh] px-4 py-8">
-      <div className="max-w-lg mx-auto">
+    <div className="flex min-h-screen flex-col justify-center px-4 py-8">
+      <div className="w-full max-w-lg mx-auto">
         <button
           onClick={handleBack}
           disabled={loading}
           className="flex items-center gap-2 min-h-[44px] px-3 -ml-1 mb-6 rounded-md text-sm text-ink-soft hover:bg-panel-raised hover:text-ink transition-colors disabled:opacity-50"
         >
           <ArrowLeft size={16} />
-          {step === 1 ? "Kembali ke Login" : "Sebelumnya"}
+          {step === 1 ? "Kembali ke halaman masuk" : "Sebelumnya"}
         </button>
 
         <div className="flex items-center justify-center gap-3 mb-8">
@@ -189,10 +189,10 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               <div className="w-10 h-10 shrink-0 rounded-md bg-accent-soft text-accent flex items-center justify-center">
                 <User size={20} />
               </div>
-              <h2 className="text-lg font-semibold text-ink">Nama Hunter</h2>
+              <h1 className="text-lg font-semibold text-ink">Nama Hunter</h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
-              Nama ini akan tampil di leaderboard dan profil personal kamu.
+              Nama ini akan tampil di klasemen dan profilmu.
             </p>
             <div className="space-y-4">
               <div>
@@ -239,10 +239,10 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               <div className="w-10 h-10 shrink-0 rounded-md bg-accent-soft text-accent flex items-center justify-center">
                 <Compass size={20} />
               </div>
-              <h2 className="text-lg font-semibold text-ink">Pilih Job</h2>
+              <h1 className="text-lg font-semibold text-ink">Pilih Job</h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
-              Job menentukan peran hunter kamu. Pilih satu, atau skip untuk
+              Job menentukan peran hunter kamu. Pilih satu, atau lewati untuk
               melanjutkan.
             </p>
 
@@ -297,7 +297,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                 disabled={loading}
                 className="flex-1 min-h-[44px] px-6 rounded-md border border-border bg-panel text-sm font-medium text-ink-soft hover:bg-panel-raised hover:text-ink transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Skip
+                Lewati
               </button>
               <button
                 onClick={handleStep2}
@@ -323,7 +323,9 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               <div className="w-10 h-10 shrink-0 rounded-md bg-accent-soft text-accent flex items-center justify-center">
                 <Target size={20} />
               </div>
-              <h2 className="text-lg font-semibold text-ink">Goal Mingguan</h2>
+              <h1 className="text-lg font-semibold text-ink">
+                Target Mingguan
+              </h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
               Tetapkan target mingguan untuk konsistensi latihan kamu.

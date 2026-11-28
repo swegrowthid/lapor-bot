@@ -143,8 +143,17 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-            <span aria-hidden="true">🟧</span>
-            Strava Sync
+            <svg
+              viewBox="0 0 24 24"
+              width={18}
+              height={18}
+              fill="currentColor"
+              className="shrink-0 text-[#fc4c02]"
+              aria-hidden="true"
+            >
+              <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169" />
+            </svg>
+            Sinkronisasi Strava
           </h3>
           <p className="text-xs text-ink-muted mt-1 leading-relaxed">
             Hubungkan Strava agar aktivitas baru bisa otomatis masuk ke Lapor
@@ -158,32 +167,30 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
               : "border-border bg-page-sunken text-ink-muted"
           }`}
         >
-          {loading ? "Checking" : linked ? "Connected" : "Offline"}
+          {loading ? "Memeriksa" : linked ? "Terhubung" : "Belum terhubung"}
         </span>
       </div>
 
       <div className="mt-4 rounded-lg bg-page-sunken border border-border p-4">
         {loading ? (
-          <p className="text-xs text-ink-muted">
-            Memuat status Strava...
-          </p>
+          <p className="text-xs text-ink-muted">Memuat status Strava...</p>
         ) : linked ? (
           <div className="space-y-1">
             <p className="text-sm font-semibold text-ink">
               Strava aktif{status?.name ? ` untuk ${status.name}` : ""}
             </p>
             <p className="text-xs text-ink-muted tabular-nums">
-              Athlete ID: {status?.athlete_id ?? "-"}
+              ID Atlet: {status?.athlete_id ?? "-"}
             </p>
             {status?.expires_at && (
               <p className="text-xs text-ink-muted tabular-nums">
-                Token refresh sebelum {formatExpiry(status.expires_at)}
+                Perlu diperbarui sebelum {formatExpiry(status.expires_at)}
               </p>
             )}
           </div>
         ) : (
           <p className="text-sm text-ink-soft">
-            Belum terhubung. Klik tombol di bawah untuk login Strava dan
+            Belum terhubung. Klik tombol di bawah untuk masuk ke Strava dan
             memberi akses baca aktivitas.
           </p>
         )}
@@ -199,7 +206,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
             disabled={disconnecting}
             className="px-4 py-2 rounded-md bg-danger-soft text-danger text-xs font-semibold transition-colors disabled:opacity-50 min-h-[44px]"
           >
-            {disconnecting ? "Memutus..." : "Disconnect Strava"}
+            {disconnecting ? "Memutus..." : "Putuskan Strava"}
           </button>
         ) : (
           <button
@@ -208,7 +215,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
             disabled={connecting}
             className="px-4 py-2 rounded-md bg-accent hover:bg-accent/90 text-accent-fg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
           >
-            {connecting ? "Menunggu Strava..." : "Connect Strava"}
+            {connecting ? "Menunggu Strava..." : "Hubungkan Strava"}
           </button>
         )}
         <button
@@ -226,7 +233,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
           }}
           className="px-4 py-2 rounded-md border border-border bg-panel hover:bg-panel-raised text-xs text-ink-soft hover:text-ink transition-colors min-h-[44px]"
         >
-          Refresh Status
+          Cek status
         </button>
       </div>
     </section>

@@ -3,11 +3,12 @@ import { useAuth } from "@lapor-bot/shared";
 import type { EnrichedReport } from "@lapor-bot/shared";
 import type { ThemeName } from "@lapor-bot/design-system";
 import {
+  AppShell,
+  CommandsPage,
   DashboardPage,
   LoginPage,
   PersonalPage,
   ProfileSetup,
-  CommandsPage,
 } from "@lapor-bot/ui";
 
 type Page = "dashboard" | "login" | "personal" | "profile-setup" | "commands";
@@ -21,13 +22,12 @@ function App() {
   const { user: authUser, token, logout } = useAuth();
   const [theme, setTheme] = useState<ThemeName>(getInitialTheme);
   const [page, setPage] = useState<Page>(() => {
-    // AuthProvider loads the persisted session synchronously from
-    // localStorage on first render, so on a page refresh we can decide
-    // the initial route right away - keeping the user on their profile
-    // instead of bouncing back to the leaderboard.
+    // Onboarding still wins on a refresh, but everyone else lands on the
+    // dashboard. The root becomes a stable home again, and Profil is one
+    // tap away in the navigation.
     if (authUser && token) {
       const isPhoneLike = !authUser.name || /^[\d+]/.test(authUser.name);
-      return isPhoneLike ? "profile-setup" : "personal";
+      return isPhoneLike ? "profile-setup" : "dashboard";
     }
     return "dashboard";
   });
@@ -45,8 +45,11 @@ function App() {
       setPersonalUser(authUser);
     } else {
       setPersonalUser(null);
-      if (page === "personal" || page === "profile-setup") {
+      if (page === "personal") {
         setPage("dashboard");
+      }
+      if (page === "profile-setup") {
+        setPage("login");
       }
     }
   }
@@ -60,21 +63,57 @@ function App() {
     }
   }, [theme]);
 
+  const shellPage =
+    page === "dashboard" || page === "personal" || page === "commands"
+      ? page
+      : null;
+
+  useEffect(() => {
+    if (shellPage) return;
+    const titles: Record<string, string> = {
+      login: "Masuk",
+      "profile-setup": "Lengkapi Profil",
+    };
+    document.title = `${titles[page] ?? "SWEG Healthy Club"} - SWEG Healthy Club`;
+  }, [page, shellPage]);
+
+  if (shellPage) {
+    return (
+      <AppShell
+        page={shellPage}
+        theme={theme}
+        onThemeChange={setTheme}
+        personalUser={personalUser}
+        onNavigate={setPage}
+      >
+        {page === "commands" && (
+          <CommandsPage onNavigateHome={() => setPage("dashboard")} />
+        )}
+
+        {page === "dashboard" && (
+          <DashboardPage
+            onNavigate={(route) => setPage(route)}
+            personalUser={personalUser}
+          />
+        )}
+
+        {page === "personal" && personalUser && (
+          <PersonalPage
+            user={personalUser}
+            onLogout={() => {
+              logout();
+              setPersonalUser(null);
+              setPage("dashboard");
+            }}
+            onUserRefresh={(refreshed) => setPersonalUser(refreshed)}
+          />
+        )}
+      </AppShell>
+    );
+  }
+
   return (
-    <div>
-      {page === "commands" && (
-        <CommandsPage onBack={() => setPage("dashboard")} />
-      )}
-
-      {page === "dashboard" && (
-        <DashboardPage
-          theme={theme}
-          onThemeChange={setTheme}
-          onNavigate={(route) => setPage(route)}
-          personalUser={personalUser}
-        />
-      )}
-
+    <>
       {page === "login" && (
         <LoginPage
           onLoginSuccess={(user) => {
@@ -83,19 +122,6 @@ function App() {
             setPage(isPhoneLike ? "profile-setup" : "personal");
           }}
           onBack={() => setPage("dashboard")}
-        />
-      )}
-
-      {page === "personal" && personalUser && (
-        <PersonalPage
-          user={personalUser}
-          onBack={() => setPage("dashboard")}
-          onLogout={() => {
-            logout();
-            setPersonalUser(null);
-            setPage("dashboard");
-          }}
-          onUserRefresh={(refreshed) => setPersonalUser(refreshed)}
         />
       )}
 
@@ -113,7 +139,7 @@ function App() {
           }}
         />
       )}
-    </div>
+    </>
   );
 }
 
