@@ -98,7 +98,7 @@ func (u *DailyQuestUsecase) SendDailyQuests(ctx context.Context, now time.Time, 
 	}
 
 	dateStr := domain.GetToday(now).Format("02 Jan 2006")
-	msgText := fmt.Sprintf("🌅 *Side quest hari ini*\nSelamat pagi, Hunters.\n%d hunter sudah punya job.\n\nLihat pilihan: `/lapor sidequest`\n%s · lapor-bot.web.id", eligibleCount, dateStr)
+	msgText := AppendMotivation(fmt.Sprintf("🌅 *Side quest hari ini*\nSelamat pagi, Hunters.\n%d hunter sudah punya job.\n\nLihat pilihan: `/lapor sidequest`\n%s · lapor-bot.web.id", eligibleCount, dateStr))
 
 	targetJID, err := types.ParseJID(groupID)
 	if err != nil {

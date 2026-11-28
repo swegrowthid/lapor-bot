@@ -40,6 +40,12 @@ var morningWorkoutMotivations = []string{
 	"Tubuh yang aktif bikin pikiran lebih terang. Kalau pekerjaan menunggu, olahraga singkat bisa jadi pemanasan fokus. 🧠",
 	"Hari yang sibuk tetap bisa diawali dengan pilihan sehat. Tidak harus sempurna; yang penting tidak nol. 🔥",
 	"Bangun kesehatan seperti menanam pohon: siram sedikit setiap hari, nanti rindangnya terasa. 🌱",
+	"Pagi ini pilih satu: jalan cepat 15 menit, 3 set squat, atau stretching sambil minum air. Kecil, tapi nyata. 🚶",
+	"Tidur cukup, sarapan berprotein, lalu bergerak. Tiga kebiasaan ini menopang sisa harimu. 🍳",
+	"Tubuh butuh gerak, bukan alasan. Sepuluh menit pertama selalu yang paling berat. ⏱️",
+	"Mulai hari dengan punggung tegak, napas dalam, dan satu regangan. Badan berterima kasih sepanjang hari. 🧘",
+	"Hari ini cukup kalahkan kemarin: satu langkah lebih banyak, satu set lebih rapi. 🔁",
+	"Jangan tunggu badan terasa kuat untuk mulai. Badan jadi kuat justru karena kamu mulai. 💪",
 }
 
 func BuildMorningWorkoutCheckpointMessage(activeToday, pendingToday []*domain.Report) string {

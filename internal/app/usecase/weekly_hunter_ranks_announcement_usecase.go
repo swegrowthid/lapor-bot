@@ -58,12 +58,12 @@ func (u *WeeklyHunterRanksAnnouncementUsecase) Execute(ctx context.Context, now 
 
 	if len(rows) == 0 {
 		sb.WriteString("\n\nBelum ada hunter aktif season ini.\nMulai dengan `/lapor`.")
-		return sb.String(), nil
+		return AppendMotivation(sb.String()), nil
 	}
 
 	sb.WriteString("\n\n")
 	sb.WriteString(strings.Join(rows, "\n"))
 	sb.WriteString("\n\n🌐 Klasemen lengkap: lapor-bot.web.id")
 
-	return sb.String(), nil
+	return AppendMotivation(sb.String()), nil
 }

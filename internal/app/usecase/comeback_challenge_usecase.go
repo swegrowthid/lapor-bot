@@ -58,7 +58,7 @@ func (uc *ComebackChallengeUsecase) Execute(ctx context.Context, userID, name st
 		}
 	}
 
-	// Motivational closer — draw from the shared 345-quote pool so the message
+	// Motivational closer - draw from the shared 414-quote pool so the message
 	// stays fresh across requests without bloating the package with another
 	// hardcoded slice.
 	sb.WriteString("\n💪 ")
