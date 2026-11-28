@@ -86,7 +86,7 @@ func (u *RemindInactiveUsersUsecase) ExecuteAt(ctx context.Context, client *what
 		}
 	}
 
-	messageText := BuildReminderMessage(users, weeklyGroups, hallOfFame, comebackCounts, activeToday)
+	messageText := AppendMotivation(BuildReminderMessage(users, weeklyGroups, hallOfFame, comebackCounts, activeToday))
 
 	targetJID, err := types.ParseJID(groupID)
 	if err != nil {

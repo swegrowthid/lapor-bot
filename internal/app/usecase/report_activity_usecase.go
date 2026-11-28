@@ -590,7 +590,7 @@ func (uc *ReportActivityUsecase) execute(ctx context.Context, userID, name strin
 		response += "\n\n🌐 lapor-bot.web.id"
 	}
 
-	return response, nil
+	return AppendMotivation(response), nil
 }
 
 func (uc *ReportActivityUsecase) ExecuteYesterday(ctx context.Context, userID, name string, workout *domain.HevyWorkout) (string, error) {
@@ -939,7 +939,7 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 		response += "\n\n🌐 lapor-bot.web.id"
 	}
 
-	return response, nil
+	return AppendMotivation(response), nil
 }
 
 func (uc *ReportActivityUsecase) getDailyActivityCount(ctx context.Context, userID string, date time.Time, kind string) (int, error) {

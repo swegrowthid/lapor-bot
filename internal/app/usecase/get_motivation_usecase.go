@@ -8,8 +8,8 @@ import (
 
 // recentWindow controls how many recently-shown quotes are remembered so the
 // random picker can avoid repeating the same quote within a short window.
-// With 345 quotes and a window of 30, the chance of an immediate repeat drops
-// from 1/345 to <10% even under heavy notification traffic.
+// With 414 quotes and a window of 30, the chance of an immediate repeat drops
+// from 1/414 to <10% even under heavy notification traffic.
 const recentWindow = 30
 
 var (
@@ -413,6 +413,52 @@ var (
 		"🏮 \"Orang yang menguasai pikiran menguasai segalanya. Mulailah dari tubuh.\" — Pepatah Tiongkok Kuno",
 		"🏮 \"Disiplin tubuh adalah cermin disiplin jiwa. Tanpa yang satu, yang lain rapuh.\" — Pepatah Tiongkok Kuno",
 		"🏮 \"Kekuatan batin lahir dari tubuh yang terlatih. Pikiran jernih lahir dari jiwa yang tenang.\" — Pepatah Tiongkok Kuno",
+
+		// === Tambahan: Olahraga & gaya hidup sehat (putaran keempat) ===
+		"🏋️ Mulai dari 10 menit. Tubuh tidak butuh sesi sempurna, hanya gerakan yang benar-benar dilakukan.",
+		"🚶 Jalan kaki 20 menit setelah makan membantu gula darah tetap stabil. Murah, mudah, dan terbukti.",
+		"🤸 Peregangan 5 menit setiap pagi membuat sendi lebih siap menghadapi hari.",
+		"🏃 Kecepatan bukan target. Yang penting sepatu dipakai dan kaki melangkah.",
+		"💪 Otot yang dipakai akan tumbuh. Otot yang diabaikan akan mengecil.",
+		"🪜 Naik tangga lebih baik daripada lift. Latihan gratis yang sering terlupakan.",
+		"🏊 Berenang melatih seluruh tubuh tanpa membebani sendi. Cocok untuk semua usia.",
+		"🚴 Bersepeda 15 menit ke tempat kerja adalah olahraga yang tidak terasa seperti olahraga.",
+		"🤾 Main bersama anak atau teman juga olahraga. Tertawa sambil bergerak itu bonus.",
+		"🥊 Latihan kekuatan 2-3 kali seminggu menjaga massa otot seiring usia.",
+		"🧘 Yoga atau mobility 10 menit mengurangi risiko cedera saat latihan berat.",
+		"⛹️ Olahraga yang kamu nikmati adalah olahraga yang akan kamu ulangi.",
+		"🦵 Squat dan push-up tidak butuh gym. Mereka butuh lantai dan niat.",
+		"🏅 Catat latihanmu. Yang tercatat lebih mudah diulang dan ditingkatkan.",
+		"🔥 Kemajuan muncul saat kamu menambah satu set lagi, padahal ingin berhenti.",
+		"🧠 Latihan fisik meningkatkan fokus dan mood selama beberapa jam setelahnya.",
+		"🌤️ Olahraga pagi membuat tidur malam lebih nyenyak.",
+		"🏋️ Beban ringan dengan teknik benar mengalahkan beban berat dengan teknik asal.",
+		"🚶 Target 7.000-8.000 langkah sehari sudah memberi manfaat besar bagi jantung.",
+		"🏃 Pace-mu bulan lalu adalah lawanmu hari ini, bukan pace orang lain.",
+		"🥗 Setengah piring sayur dan buah adalah aturan sederhana yang sulit salah.",
+		"🥚 Protein di setiap makan menjaga rasa kenyang lebih lama.",
+		"💧 Bawa botol air. Haus sering datang setelah dehidrasi mulai.",
+		"🛌 Tidur 7-8 jam adalah bagian dari latihan, bukan lawannya.",
+		"🌙 Kurangi layar 30 menit sebelum tidur. Kualitas tidur ikut naik.",
+		"🍽️ Makan perlahan. Otak butuh waktu untuk tahu bahwa tubuh sudah cukup.",
+		"🥤 Ganti satu minuman manis dengan air putih setiap hari. Perubahan kecil, dampak besar.",
+		"🧂 Kurangi garam sedikit demi sedikit. Lidah menyesuaikan dalam beberapa minggu.",
+		"🥦 Sayur beku tetap sayur. Yang penting masuk, bukan sempurna.",
+		"🍎 Buah utuh lebih baik daripada jus. Seratnya ikut bekerja.",
+		"🪑 Berdiri setiap jam. Duduk terlalu lama melemahkan otot punggung.",
+		"🌳 15 menit di luar ruangan membantu mata dan pikiran beristirahat.",
+		"🧘 Tarik napas 4 detik, tahan 4 detik, hembuskan 6 detik. Stres turun, fokus naik.",
+		"💬 Ceritakan bebanmu. Kesehatan mental sama pentingnya dengan kesehatan fisik.",
+		"📵 Matikan notifikasi saat makan. Perhatikan makananmu, bukan layar.",
+		"🩺 Cek tekanan darah dan gula darah secara rutin. Data mencegah kejutan.",
+		"🦷 Kesehatan mulut terkait dengan kesehatan jantung. Sikat dua kali sehari.",
+		"🧴 Pakai tabir surya saat berolahraga di luar. Kulit juga bagian dari tubuh.",
+		"🛁 Pemulihan itu bagian dari program: tidur, makan, dan hari ringan.",
+		"📆 Jadwalkan olahraga seperti janji penting. Kalau tidak dijadwalkan, ia akan tergeser.",
+		"🔁 Dua minggu konsisten lebih berharga daripada satu hari latihan berat.",
+		"🌱 Hasil tidak datang di hari pertama. Ia datang pada hari yang kamu tetap datang.",
+		"💤 Hari istirahat bukan kemalasan. Otot tumbuh saat kamu beristirahat.",
+		"🧭 Kalau bingung mulai dari mana, jalan kaki dulu.",
 	}
 )
 
@@ -461,8 +507,8 @@ func RandomQuote() string {
 	}
 
 	// Try a handful of times to find a non-recent index before giving up and
-	// falling back to any random pick. With 300 quotes and a 30-quote window
-	// the success rate per attempt is ~90%, so retries are rare.
+	// falling back to any random pick. With 400+ quotes and a 30-quote window
+	// the success rate per attempt is ~93%, so retries are rare.
 	for attempt := 0; attempt < 5; attempt++ {
 		idx := rand.IntN(n)
 		if !containsInt(recentIdx, idx) {
