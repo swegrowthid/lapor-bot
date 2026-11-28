@@ -115,8 +115,11 @@ func TestDailyQuestViewAndComplete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected view quest error: %v", err)
 	}
-	if !strings.Contains(viewMsg, "Side Quest Hari Ini - Alice") {
-		t.Errorf("expected view message to contain Alice, got %q", viewMsg)
+	if !strings.Contains(viewMsg, "Side Quest Hari Ini") {
+		t.Errorf("expected view message to contain the title, got %q", viewMsg)
+	}
+	if !strings.Contains(viewMsg, "Alice · 0/3 selesai") {
+		t.Errorf("expected view message to contain the progress line, got %q", viewMsg)
 	}
 
 	// Retrieve generated quest list
@@ -139,8 +142,11 @@ func TestDailyQuestViewAndComplete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected update progress error: %v", err)
 	}
-	if !strings.Contains(progressMsg, "Semangat") {
-		t.Errorf("expected below-target side quest to be rejected with motivational message, got %q", progressMsg)
+	if !strings.Contains(progressMsg, "Target belum tercapai") {
+		t.Errorf("expected below-target side quest to be rejected, got %q", progressMsg)
+	}
+	if !strings.Contains(progressMsg, "Jalan Kaki: 3.999 langkah dari 4.000 langkah.") {
+		t.Errorf("expected below-target reason with Indonesian numbers, got %q", progressMsg)
 	}
 
 	// 3. Complete walking side quest.
@@ -149,8 +155,14 @@ func TestDailyQuestViewAndComplete(t *testing.T) {
 		t.Fatalf("unexpected complete task error: %v", err)
 	}
 
-	if !strings.Contains(compMsg, "SIDE QUEST BERHASIL DISELESAIKAN") {
-		t.Errorf("expected success notification, got %q", compMsg)
+	if !strings.Contains(compMsg, "*Jalan Kaki / Bersepeda* selesai") {
+		t.Errorf("expected success line, got %q", compMsg)
+	}
+	if !strings.Contains(compMsg, "1/3 side quest hari ini") {
+		t.Errorf("expected side quest counter line, got %q", compMsg)
+	}
+	if strings.Contains(compMsg, "Daftar Quest") || strings.Contains(compMsg, "━━") {
+		t.Errorf("success message must not repeat the quest list, got %q", compMsg)
 	}
 	if repo.upsertedReport.SeasonalSideQuests != 1 {
 		t.Errorf("expected side quest counter to increase, got season=%d", repo.upsertedReport.SeasonalSideQuests)
@@ -294,4 +306,155 @@ func TestParseLineFloat_StripsUnitsAfterTarget(t *testing.T) {
 			t.Errorf("parseLineFloat(%q) = (%q, %v), want (%q, %v)", tt.input, name, value, tt.wantName, tt.wantValue)
 		}
 	}
+}
+
+// sideQuestLayoutLimit is the longest line a reply may use on a phone at the
+// largest font. The layout standard for the rest of the bot uses the same cap.
+const sideQuestLayoutLimit = 48
+
+func assertSideQuestLayout(t *testing.T, label, msg string) []string {
+	t.Helper()
+	lines := strings.Split(msg, "\n")
+	for i, line := range lines {
+		t.Logf("%s line %d (%d): %s", label, i+1, len([]rune(line)), line)
+		if width := len([]rune(line)); width > sideQuestLayoutLimit {
+			t.Errorf("%s line %d is %d chars, max %d: %q", label, i+1, width, sideQuestLayoutLimit, line)
+		}
+	}
+	for _, banned := range []string{"—", "|", "━━", "SIDE QUEST BERHASIL", "Daftar Quest", "Selamat, kamu menyelesaikan"} {
+		if strings.Contains(msg, banned) {
+			t.Errorf("%s still contains %q", label, banned)
+		}
+	}
+	return lines
+}
+
+func TestSideQuestRepliesPhoneLayout(t *testing.T) {
+	now := time.Date(2026, 6, 15, 7, 0, 0, 0, time.UTC)
+	todayStr := domain.GetToday(now).Format("2006-01-02")
+
+	tasks := []domain.QuestTask{
+		{ID: "easycardio", Name: "Jalan Kaki / Bersepeda", Difficulty: "easy", Target: 1, Unit: "opsi"},
+		{ID: "deskplank", Name: "Desk Plank", Difficulty: "medium", Target: 30, Unit: "detik"},
+		{ID: "reversecrunch", Name: "Reverse Crunch", Difficulty: "hard", Target: 10, Unit: "x", Progress: 10},
+	}
+	tasksJSON, err := json.Marshal(tasks)
+	if err != nil {
+		t.Fatalf("marshal tasks: %v", err)
+	}
+
+	newRepo := func() *mockQuestRepo {
+		return &mockQuestRepo{
+			report: &domain.Report{
+				UserID:             "user1",
+				Name:               "Budi",
+				JobClass:           "fighter",
+				SeasonalSideQuests: 5,
+				LastReportDate:     now.AddDate(0, 0, -1),
+			},
+			quests: map[string]string{"user1:" + todayStr: string(tasksJSON)},
+		}
+	}
+
+	t.Run("view", func(t *testing.T) {
+		uc := NewDailyQuestUsecase(newRepo())
+		msg, err := uc.ViewQuest(context.Background(), "user1", "Budi", now)
+		if err != nil {
+			t.Fatalf("ViewQuest: %v", err)
+		}
+		lines := assertSideQuestLayout(t, "view", msg)
+		if len(lines) > 12 {
+			t.Errorf("view has %d lines, want at most 12", len(lines))
+		}
+		for _, want := range []string{"🟢 *Easy* · Jalan Kaki / Bersepeda", "  0/1 · jalan kaki 4.000 langkah · sepeda 5 km", "🟡 *Medium* · Desk Plank", "  0/30 detik", "✅ *Hard* · Reverse Crunch", "  10/10 x"} {
+			if !strings.Contains(msg, want) {
+				t.Errorf("view missing %q, got:\n%s", want, msg)
+			}
+		}
+		if examples := strings.Count(msg, "/lapor sidequest"); examples != 1 {
+			t.Errorf("view has %d example commands, want 1", examples)
+		}
+	})
+
+	t.Run("below target", func(t *testing.T) {
+		uc := NewDailyQuestUsecase(newRepo())
+		msg, err := uc.UpdateProgress(context.Background(), "user1", "Budi", []string{"desk plank 12"}, NewReportActivityUsecase(newRepo()), now)
+		if err != nil {
+			t.Fatalf("UpdateProgress: %v", err)
+		}
+		assertSideQuestLayout(t, "below target", msg)
+		for _, want := range []string{"⚠️ *Target belum tercapai*", "Desk Plank: 12 detik dari 30 detik.", "Ulangi: `/lapor sidequest desk plank 30 detik`"} {
+			if !strings.Contains(msg, want) {
+				t.Errorf("below-target reply missing %q, got:\n%s", want, msg)
+			}
+		}
+	})
+
+	t.Run("unknown activity", func(t *testing.T) {
+		uc := NewDailyQuestUsecase(newRepo())
+		msg, err := uc.UpdateProgress(context.Background(), "user1", "Budi", []string{"push up 20"}, NewReportActivityUsecase(newRepo()), now)
+		if err != nil {
+			t.Fatalf("UpdateProgress: %v", err)
+		}
+		assertSideQuestLayout(t, "unknown activity", msg)
+		if !strings.Contains(msg, "push up bukan side quest hari ini.") {
+			t.Errorf("unknown activity reply missing plain reason, got:\n%s", msg)
+		}
+		if strings.Contains(msg, `"push up"`) {
+			t.Errorf("unknown activity reply must not quote the input, got:\n%s", msg)
+		}
+	})
+
+	t.Run("no job", func(t *testing.T) {
+		repo := newRepo()
+		repo.report.JobClass = ""
+		uc := NewDailyQuestUsecase(repo)
+		viewMsg, err := uc.ViewQuest(context.Background(), "user1", "Budi", now)
+		if err != nil {
+			t.Fatalf("ViewQuest: %v", err)
+		}
+		assertSideQuestLayout(t, "no job view", viewMsg)
+		reportMsg, err := uc.UpdateProgress(context.Background(), "user1", "Budi", []string{"jalan 4000"}, NewReportActivityUsecase(repo), now)
+		if err != nil {
+			t.Fatalf("UpdateProgress: %v", err)
+		}
+		assertSideQuestLayout(t, "no job report", reportMsg)
+		if viewMsg != reportMsg {
+			t.Errorf("no-job reply differs between view and report:\n%q\n%q", viewMsg, reportMsg)
+		}
+	})
+
+	t.Run("daily limit", func(t *testing.T) {
+		repo := newRepo()
+		repo.dailyCount = MaxDailySideQuests
+		uc := NewDailyQuestUsecase(repo)
+		msg, err := uc.UpdateProgress(context.Background(), "user1", "Budi", []string{"desk plank 30"}, NewReportActivityUsecase(repo), now)
+		if err != nil {
+			t.Fatalf("UpdateProgress: %v", err)
+		}
+		assertSideQuestLayout(t, "daily limit", msg)
+		if !strings.Contains(msg, "⚠️ *Batas side quest penuh*") {
+			t.Errorf("daily limit reply missing title, got:\n%s", msg)
+		}
+	})
+
+	t.Run("success", func(t *testing.T) {
+		repo := newRepo()
+		uc := NewDailyQuestUsecase(repo)
+		msg, err := uc.UpdateProgress(context.Background(), "user1", "Budi", []string{"desk plank 30"}, NewReportActivityUsecase(repo), now)
+		if err != nil {
+			t.Fatalf("UpdateProgress: %v", err)
+		}
+		block := strings.SplitN(msg, "\n\n", 2)[0]
+		lines := assertSideQuestLayout(t, "success", block)
+		if len(lines) != 2 {
+			t.Errorf("success block has %d lines, want 2:\n%s", len(lines), block)
+		}
+		if !strings.Contains(block, "✅ *Desk Plank* selesai") {
+			t.Errorf("success block missing selesai line, got:\n%s", block)
+		}
+		if !strings.Contains(block, "2/3 side quest hari ini · total season 6") {
+			t.Errorf("success block missing counter line, got:\n%s", block)
+		}
+	})
 }

@@ -216,12 +216,10 @@ func TestStreak_FirstReport(t *testing.T) {
 	}
 
 	// Check response message
-	expected := "Laporan diterima, Alice sudah berkeringat 1 hari. Lanjutkan 🔥 (streak 1 minggu)"
-	if !containsSubstring(msg, expected) {
-		t.Errorf("Expected message to contain '%s', got '%s'", expected, msg)
-	}
-	if !containsSubstring(msg, "💬 _\"") {
-		t.Errorf("Expected every #lapor response to contain random motivation, got '%s'", msg)
+	for _, expected := range []string{"✅ *Laporan diterima*", "Alice", "📅 Hari aktif 1 · streak 1 minggu"} {
+		if !containsSubstring(msg, expected) {
+			t.Errorf("Expected message to contain '%s', got '%s'", expected, msg)
+		}
 	}
 	// Should also have unlocked the first season badge.
 	if !containsSubstring(msg, "Awakened Hunter") {
@@ -320,7 +318,7 @@ func TestStreak_SameDay_SecondReport(t *testing.T) {
 	}
 
 	// Should accept but with halved XP
-	if !containsSubstring(msg, "Laporan diterima (laporan ke-2 hari ini)") {
+	if !containsSubstring(msg, "✅ *Laporan ke-2 diterima*") {
 		t.Errorf("Same day: expected repeat report message, got '%s'", msg)
 	}
 	// The per-point breakdown (including the "½ XP" note) is intentionally
@@ -394,7 +392,7 @@ func TestReportActivity_AnnouncesSeasonRankUp(t *testing.T) {
 		t.Fatalf("Unexpected error: %v", err)
 	}
 
-	if !containsSubstring(msg, "RANK SEASON UP") || !containsSubstring(msg, "Warrior") || !containsSubstring(msg, "Elite") {
+	if !containsSubstring(msg, "🏹 *Rank naik*") || !containsSubstring(msg, "Warrior") || !containsSubstring(msg, "Elite") {
 		t.Fatalf("expected season rank-up announcement, got %q", msg)
 	}
 }
@@ -421,7 +419,7 @@ func TestStreak_SameDay_MaxReportsReached(t *testing.T) {
 		t.Fatalf("Unexpected error: %v", err)
 	}
 
-	if !containsSubstring(msg, "batas laporan utama 3x hari ini") {
+	if !containsSubstring(msg, "⚠️ *Batas laporan tercapai*") {
 		t.Errorf("Expected max limit message, got '%s'", msg)
 	}
 }
@@ -588,7 +586,7 @@ func TestReportActivity_NoJobStillAcceptsReportAndHidesAttributes(t *testing.T) 
 	if containsSubstring(msg, "Attributes:") || containsSubstring(msg, "🛡️ Stats:") {
 		t.Fatalf("report without job should hide attributes, got %q", msg)
 	}
-	if !containsSubstring(msg, "setup job di dashboard") {
+	if !containsSubstring(msg, "Pilih Job di lapor-bot.web.id") {
 		t.Fatalf("report without job should include setup job notice, got %q", msg)
 	}
 	if repo.reports["newbie"] == nil || repo.reports["newbie"].ActivityCount != 1 {
@@ -612,7 +610,7 @@ func TestReportActivity_NoJobWithSpecificActivityDoesNotActivateAttributes(t *te
 	if containsSubstring(msg, "STA +1") || containsSubstring(msg, "🛡️ Stats:") {
 		t.Fatalf("specific activity without job should still hide attributes, got %q", msg)
 	}
-	if !containsSubstring(msg, "setup job di dashboard") {
+	if !containsSubstring(msg, "Pilih Job di lapor-bot.web.id") {
 		t.Fatalf("specific activity without job should include setup job notice, got %q", msg)
 	}
 }
@@ -704,80 +702,6 @@ func TestStreak_LongGap_StreakResets(t *testing.T) {
 }
 
 // =============================================================================
-// LEADERBOARD DISPLAY LOGIC
-// =============================================================================
-//
-// Active 🔥: Reported today OR yesterday (still has time to report today)
-// Lost 💔: Last report was before yesterday (streak broken)
-//
-// Ranking: By SeasonalPoints, then SeasonalActivityCount, then Name.
-// Total days are displayed separately and include centurion cycles.
-//
-// =============================================================================
-
-func TestLeaderboard_RanksBySeasonPoints(t *testing.T) {
-	repo := &mockRepo{reports: make(map[string]*domain.Report), dailyCounts: make(map[string]int)}
-	uc := usecase.NewGetLeaderboardUsecase(repo)
-	ctx := context.Background()
-
-	now := time.Now()
-	yesterday := now.AddDate(0, 0, -1)
-	twoWeeksAgo := now.AddDate(0, 0, -14)
-
-	// Setup: 3 users with different activity counts and streak status
-	repo.reports["user1"] = &domain.Report{
-		UserID:                "user1",
-		Name:                  "HighTotal_LostStreak",
-		Streak:                0,
-		ActivityCount:         30,
-		SeasonalPoints:        90,
-		SeasonalActivityCount: 4,
-		LastReportDate:        twoWeeksAgo,
-	}
-	repo.reports["user2"] = &domain.Report{
-		UserID:                "user2",
-		Name:                  "MediumTotal_ActiveStreak",
-		Streak:                25,
-		ActivityCount:         25,
-		SeasonalPoints:        120,
-		SeasonalActivityCount: 2,
-		LastReportDate:        yesterday,
-	}
-	repo.reports["user3"] = &domain.Report{
-		UserID:                "user3",
-		Name:                  "LowTotal_ActiveStreak",
-		Streak:                10,
-		ActivityCount:         10,
-		SeasonalPoints:        120,
-		SeasonalActivityCount: 5,
-		LastReportDate:        now,
-	}
-
-	// Get leaderboard
-	result, err := uc.Execute(ctx)
-	if err != nil {
-		t.Fatalf("Unexpected error: %v", err)
-	}
-
-	// Verify ranking order in output (should be by season points, then season active days)
-	pos1 := indexOf(result, "HighTotal_LostStreak")
-	pos2 := indexOf(result, "MediumTotal_ActiveStreak")
-	pos3 := indexOf(result, "LowTotal_ActiveStreak")
-
-	if pos3 > pos2 || pos2 > pos1 {
-		t.Errorf("Leaderboard should rank by season points then active days: got positions high=%d, medium=%d, low=%d", pos1, pos2, pos3)
-	}
-
-	// Verify emojis and format
-	if !containsSubstring(result, "HighTotal_LostStreak — 90 pts (4 hari season, 30 hari total, 💔)") {
-		t.Errorf("Lost streak user should have 💔 emoji in ranking")
-	}
-	if !containsSubstring(result, "MediumTotal_ActiveStreak — 120 pts (2 hari season, 25 hari total, 25 minggu streak 🔥)") {
-		t.Errorf("Active streak user should have weeks streak and 🔥 emoji")
-	}
-}
-
-// =============================================================================
 // CENTURION PRESTIGE TESTS
 // =============================================================================
 
@@ -803,7 +727,7 @@ func TestCenturion_PrestigeTransition(t *testing.T) {
 	if r.ActivityCount != 100 {
 		t.Errorf("Expected day 100, got %d", r.ActivityCount)
 	}
-	if !containsSubstring(msg, "LUAR BIASA") || !containsSubstring(msg, "HARI KE-100") {
+	if !containsSubstring(msg, "🎊 *Hari ke-100!*") || !containsSubstring(msg, "Centurion") {
 		t.Errorf("Expected 100-day celebration message, got: %s", msg)
 	}
 
@@ -830,56 +754,11 @@ func TestCenturion_PrestigeTransition(t *testing.T) {
 	if r.Streak != 14 { // 12 (original) + 1 (for day 100) + 1 (for day 101)
 		t.Errorf("Expected streak to continue to 14, got %d", r.Streak)
 	}
-	if !containsSubstring(msg, "ERA BARU DIMULAI") || !containsSubstring(msg, "Siklus 2") {
+	if !containsSubstring(msg, "🔥 *Siklus 2 dimulai*") {
 		t.Errorf("Expected cycle transition message, got: %s", msg)
 	}
-	if !containsSubstring(msg, "[C2] Centurion-to-be") {
-		t.Errorf("Expected [C2] badge in message, got: %s", msg)
-	}
-}
-
-func TestLeaderboard_UsesSeasonSortingAndDisplaysTotalActiveDays(t *testing.T) {
-	repo := &mockRepo{reports: make(map[string]*domain.Report), dailyCounts: make(map[string]int)}
-	uc := usecase.NewGetLeaderboardUsecase(repo)
-	ctx := context.Background()
-
-	now := time.Now()
-
-	// Setup:
-	// User A: Cycle 0, Day 50 (Experienced)
-	// User B: Cycle 1, Day 1 (Just "lapped" the leaderboard)
-	repo.reports["userA"] = &domain.Report{
-		Name:                  "OldGuard",
-		ActivityCount:         50,
-		CenturionCycles:       0,
-		SeasonalPoints:        100,
-		SeasonalActivityCount: 5,
-		LastReportDate:        now,
-	}
-	repo.reports["userB"] = &domain.Report{
-		Name:                  "PrestigePlayer",
-		ActivityCount:         1,
-		CenturionCycles:       1,
-		SeasonalPoints:        120,
-		SeasonalActivityCount: 3,
-		LastReportDate:        now,
-	}
-
-	result, _ := uc.Execute(ctx)
-
-	// Season points are canonical, so PrestigePlayer ranks higher even though its cycle day is 1.
-	posA := indexOf(result, "OldGuard")
-	posB := indexOf(result, "PrestigePlayer")
-
-	if posB > posA {
-		t.Errorf("Leaderboard should put higher season points first. Got positions A:%d, B:%d", posA, posB)
-	}
-
-	if !containsSubstring(result, "[S1-C2] PrestigePlayer") {
-		t.Errorf("Leaderboard should show [S1-C2] badge for the Prestige player")
-	}
-	if !containsSubstring(result, "101 hari total") {
-		t.Errorf("Leaderboard should display centurion-aware total days, got: %s", result)
+	if !containsSubstring(msg, "C2 · Centurion-to-be") {
+		t.Errorf("Expected C2 badge in message, got: %s", msg)
 	}
 }
 
@@ -991,8 +870,8 @@ func TestStreakBonus_DailyAndWeeklyAwardedTogether(t *testing.T) {
 	if gained != 18 {
 		t.Fatalf("expected +18 pts (base 10 + weekly 6 + daily 2), got %d", gained)
 	}
-	if !containsSubstring(msg, "⭐ +18 pts") {
-		t.Fatalf("expected final total '⭐ +18 pts' in message, got: %s", msg)
+	if !containsSubstring(msg, "⭐ +18 poin") {
+		t.Fatalf("expected final total '⭐ +18 poin' in message, got: %s", msg)
 	}
 	// Breakdown must be hidden.
 	for _, bad := range []string{"(weekly streak", "(daily streak", "(streak bonus", "½ XP"} {
@@ -1133,7 +1012,7 @@ func TestReportPoints_RepeatReportHalved(t *testing.T) {
 	if second != 5 {
 		t.Fatalf("repeat report: expected halved +5, got %d", second)
 	}
-	if !containsSubstring(msg, "laporan ke-2 hari ini") {
+	if !containsSubstring(msg, "✅ *Laporan ke-2 diterima*") {
 		t.Fatalf("expected repeat report label, got: %s", msg)
 	}
 	if containsSubstring(msg, "½ XP") {
@@ -1289,7 +1168,7 @@ func TestReportActivity_SideQuestRejectedForUnregisteredUser(t *testing.T) {
 	if err != nil {
 		t.Fatalf("side quest: %v", err)
 	}
-	if !containsSubstring(msg, "belum terdaftar") {
+	if !containsSubstring(msg, "⚠️ *Belum terdaftar*") || !containsSubstring(msg, "mulai dengan `/lapor` dulu") {
 		t.Fatalf("expected registration guidance, got: %s", msg)
 	}
 	if repo.reports["new"] != nil {
@@ -1519,7 +1398,7 @@ func TestReportActivity_YesterdayWalkAcceptedCreditsSteps(t *testing.T) {
 	if r := repo.reports["u"]; r.WalkStepsTotal != 6000 || r.SeasonalWalkSteps != 6000 {
 		t.Fatalf("walk totals = %d/%d, want 6000/6000", r.WalkStepsTotal, r.SeasonalWalkSteps)
 	}
-	if !containsSubstring(msg, "Langkah kemarin") {
+	if !containsSubstring(msg, "5.000 langkah kemarin · total 6.000") {
 		t.Fatalf("response should announce the credited steps, got: %s", msg)
 	}
 }
@@ -1665,7 +1544,7 @@ func TestDiminishingReturns_ReducesBonusAfter8Weeks(t *testing.T) {
 				ActivityCount: 30, SeasonalActivityCount: 30,
 				Achievements:         allPartialBadgeIDs(),
 				SeasonalAchievements: allSeasonBadgeIDs(),
-				LastReportDate:        lastWeek,
+				LastReportDate:       lastWeek,
 			}
 			before := repo.reports["u"].SeasonalPoints
 			_, err := uc.Execute(ctx, "u", "Test", nil)
@@ -1733,7 +1612,7 @@ func TestMageAttribute_GrantsMultipleAttributes(t *testing.T) {
 		Streak: 1, ActivityCount: 10, SeasonalActivityCount: 10,
 		SeasonalAchievements: allSeasonBadgeIDs(),
 		LastReportDate:       lastWeek,
-		Str: 5, Sta: 5, Agi: 5, Vit: 5, End: 5, Luk: 5,
+		Str:                  5, Sta: 5, Agi: 5, Vit: 5, End: 5, Luk: 5,
 	}
 
 	// Run 10 times to check that multiple attributes get incremented
@@ -1746,7 +1625,7 @@ func TestMageAttribute_GrantsMultipleAttributes(t *testing.T) {
 			t.Fatalf("Unexpected error: %v", err)
 		}
 		// Parse attribute gains from the response
-		if containsSubstring(msg, "Attributes:") {
+		if containsSubstring(msg, "💪 ") {
 			// Count which attributes were gained
 			for _, attr := range []string{"STR", "STA", "AGI", "VIT", "END", "LUK"} {
 				if containsSubstring(msg, attr+" +1") {

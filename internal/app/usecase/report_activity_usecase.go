@@ -23,7 +23,6 @@ const (
 	ReportEventLedgerMonth = time.June
 	ReportEventLedgerDay   = 24
 	AttributeGainPerReport = 1
-	jobSetupURL            = "https://lapor-bot.web.id/"
 
 	// Scoring model. Base points are fixed per trigger so every user earns the
 	// same amount for the same command (lapor / lapor sidequest). Streak
@@ -138,10 +137,10 @@ func (uc *ReportActivityUsecase) ExecuteWithMessage(ctx context.Context, userID,
 					walkSteps:    0,
 				})
 			}
-			return fmt.Sprintf("🚶 *Lapor jalan kaki butuh jumlah langkah.*\n\nKamu menulis *%s langkah* tapi minimal *%s langkah* agar tercatat sebagai laporan langkah (mis. `jalan 30 menit` bukan laporan langkah). Coba lagi dengan format:\n• `/lapor jalan kaki 5000`\n• `/lapor jalan kaki 8rb` / `12.500` / `10k`\nPrefix `/`/`#` dan posisi `/lapor` bebas — yang penting ada kata kunci jalan/walk/langkah + angka langkah.", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MinWalkSteps)), nil
+			return fmt.Sprintf("⚠️ *Langkah di bawah minimum*\nKamu menulis %s langkah, minimal %s.\nCoba: `/lapor jalan kaki 5000`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MinWalkSteps)), nil
 		}
 		if candidate > domain.MaxWalkStepsPerReport {
-			return fmt.Sprintf("🚶 *Jumlah langkah terlalu besar.*\n\nKamu menulis *%s langkah* tapi maksimal *%s langkah* per laporan. Cek lagi angkanya ya (contoh: `/lapor jalan kaki 12.500` atau `/lapor jalan kaki 10k`).", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MaxWalkStepsPerReport)), nil
+			return fmt.Sprintf("⚠️ *Langkah terlalu banyak*\nKamu menulis %s langkah, maksimal %s.\nContoh: `/lapor jalan kaki 12.500`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MaxWalkStepsPerReport)), nil
 		}
 		if candidate == 0 && isDuration {
 			return uc.execute(ctx, userID, name, workout, reportActivityOptions{
@@ -150,7 +149,7 @@ func (uc *ReportActivityUsecase) ExecuteWithMessage(ctx context.Context, userID,
 			})
 		}
 		// No parseable count at all (or only non-step numbers like link IDs).
-		return "🚶 *Lapor jalan kaki butuh jumlah langkah.*\n\nTulis angkanya setelah kata kunci jalan/walk/langkah, contoh:\n• `/lapor jalan kaki 5000`\n• `/lapor jalan kaki 8rb` / `12.500` / `10k`\n• `walking 6500 steps /lapor` atau `/lapor 7500 langkah jalan pagi`\nMinimal 100 langkah, maksimal 250.000. Posisi `/lapor` bebas — di depan atau belakang tetap jalan asal ada kata kunci + angka.", nil
+		return "⚠️ *Jumlah langkah belum ada*\nTulis angka setelah kata jalan atau langkah:\n`/lapor jalan kaki 5000`\n`/lapor jalan kaki 8rb`\nMinimal 100, maksimal 250.000.", nil
 	}
 	return uc.execute(ctx, userID, name, workout, reportActivityOptions{
 		activityText: message,
@@ -206,21 +205,14 @@ func (uc *ReportActivityUsecase) execute(ctx context.Context, userID, name strin
 		dailyLimit = MaxDailySideQuests
 	}
 	if dailyCount >= dailyLimit {
-		label := "laporan utama"
-		if isSideQuest {
-			label = "side quest"
-		}
 		displayName := name
 		if report != nil {
 			displayName = report.Name
 		}
-		msg := fmt.Sprintf("%s sudah mencapai batas %s %dx hari ini. Batas laporan utama dan side quest terpisah: masing-masing %d kali per hari.", displayName, label, dailyLimit, MaxDailyRegularReports)
-		if !isSideQuest {
-			msg += " Kalau tadi salah input, pakai /cancel untuk hapus laporan terakhir atau /cancel-all untuk hapus semua laporan hari ini."
+		if isSideQuest {
+			return fmt.Sprintf("⚠️ *Batas side quest tercapai*\n%s sudah %dx side quest hari ini.\nLaporan utama masih terbuka: `/lapor`", displayName, dailyLimit), nil
 		}
-		msg += " 🙏"
-		msg += fmt.Sprintf("\n\n💬 _\"%s\"_", RandomQuote())
-		return msg, nil
+		return fmt.Sprintf("⚠️ *Batas laporan tercapai*\n%s sudah lapor %dx hari ini.\nSlot side quest terpisah: `/lapor sidequest`\nHapus yang salah: `/cancel` atau `/cancel-all`", displayName, dailyLimit), nil
 	}
 
 	// One calendar day yields at most one active day on the leaderboard. A
@@ -307,7 +299,7 @@ func (uc *ReportActivityUsecase) execute(ctx context.Context, userID, name strin
 			// registration/job requirement and seed an active day (Streak=1,
 			// ActivityCount=1) without any main report. Fail closed before any
 			// mutation.
-			return fmt.Sprintf("Halo %s, kamu belum terdaftar di database. Silakan lakukan laporan pertama dengan `/lapor` terlebih dahulu! 💪", name), nil
+			return fmt.Sprintf("⚠️ *Belum terdaftar*\n%s, mulai dengan `/lapor` dulu.", name), nil
 		}
 		report = &domain.Report{
 			UserID:                userID,
@@ -489,81 +481,83 @@ func (uc *ReportActivityUsecase) execute(ctx context.Context, userID, name strin
 	var response string
 
 	if isComeback {
-		response = fmt.Sprintf("🎉 WELCOME BACK, %s! 🎉\n", name)
-		response += fmt.Sprintf("Kamu kembali setelah %d hari absen. Itu butuh keberanian! 💪\n", report.InactiveDays)
-		response += "Streak kamu direset, tapi totalmu tetap tersimpan.\n"
+		response = fmt.Sprintf("🎉 *Welcome back, %s*\nAbsen %d hari · streak mulai dari 1", name, report.InactiveDays)
+		response += fmt.Sprintf("\n\n🗓️ Total hari aktif %d", report.ActivityCount)
 		if report.JobClass != "" {
-			response += fmt.Sprintf("🧭 Job: %s\n", domain.FormatJobClass(report.JobClass))
+			response += fmt.Sprintf("\n🧭 %s", domain.JobClassName(report.JobClass))
 		}
-		response += fmt.Sprintf("📅 Total hari aktif: %d\n", report.ActivityCount)
+		gained := reportPoints
+		if totalPointsGained > gained {
+			gained = totalPointsGained
+		}
+		response += fmt.Sprintf("\n\n⭐ +%d poin · season %d", gained, report.SeasonalPoints)
 
-		nextComebackAch := uc.getNextComebackTarget(report)
-		if nextComebackAch != nil {
-			response += fmt.Sprintf("\n🔥 Comeback Challenge dimulai! Raih %d minggu berturut-turut untuk unlock \"%s\"!", nextComebackAch.MinComebackStreak, nextComebackAch.Name)
+		response += "\n\n🔥 *Comeback Challenge*"
+		if nextComebackAch := uc.getNextComebackTarget(report); nextComebackAch != nil {
+			response += fmt.Sprintf("\nTarget %d minggu untuk \"%s\"", nextComebackAch.MinComebackStreak, nextComebackAch.Name)
 		} else {
-			response += "\n🔥 Comeback Challenge dimulai! Ayo bangun streak-mu kembali!"
+			response += "\nBangun streak-mu kembali minggu ini."
 		}
 	} else {
+		title := "Laporan diterima"
+		if isSideQuest {
+			title = "Side quest diterima"
+		} else if isRepeatReport && dailyCount > 0 {
+			title = fmt.Sprintf("Laporan ke-%d diterima", dailyCount+1)
+		}
+
 		cyclePrefix := ""
 		if report.CenturionCycles > 0 {
-			cyclePrefix = fmt.Sprintf("[C%d] ", report.CenturionCycles+1)
+			cyclePrefix = fmt.Sprintf("C%d · ", report.CenturionCycles+1)
+		}
+
+		response = fmt.Sprintf("✅ *%s*\n", title)
+		response += fmt.Sprintf("%s%s\n", cyclePrefix, name)
+		if !isSideQuest {
+			response += fmt.Sprintf("📅 Hari aktif %d · streak %d minggu", report.ActivityCount, report.Streak)
 		}
 
 		// Only the final point result is shown; the per-component breakdown
-		// (base / weekly / daily / seasonal / repeat ½) is intentionally hidden
-		// from the user-facing message for both /lapor and /lapor sidequest.
-		expBreakdown := fmt.Sprintf("⭐ +%d pts", reportPoints)
-		if len(statGains) > 0 {
-			expBreakdown += fmt.Sprintf("\n💪 Attributes: %s", strings.Join(statGains, ", "))
+		// (base / weekly / daily / seasonal / repeat ½) stays hidden.
+		gained := reportPoints
+		if totalPointsGained > gained {
+			gained = totalPointsGained
 		}
-
-		if isSideQuest {
-			response = fmt.Sprintf("Side quest diterima, %s%s menyelesaikan %d side quest. Ini bonus terpisah dari 3 slot laporan utama harian. 🔥\n%s",
-				cyclePrefix, name, opts.sideQuestCount, expBreakdown)
-		} else if isRepeatReport {
-			response = fmt.Sprintf("Laporan diterima (laporan ke-%d hari ini), %s%s sudah berkeringat %d hari. Lanjutkan 🔥 (streak %d minggu)\n%s",
-				dailyCount+1, cyclePrefix, name, report.ActivityCount, report.Streak, expBreakdown)
-		} else {
-			response = fmt.Sprintf("Laporan diterima, %s%s sudah berkeringat %d hari. Lanjutkan 🔥 (streak %d minggu)\n%s",
-				cyclePrefix, name, report.ActivityCount, report.Streak, expBreakdown)
+		response += fmt.Sprintf("\n\n⭐ +%d poin · season %d", gained, report.SeasonalPoints)
+		if len(statGains) > 0 {
+			response += fmt.Sprintf("\n💪 %s", strings.Join(statGains, " · "))
 		}
 		if report.JobClass != "" {
-			response += fmt.Sprintf("\n🧭 Job: %s", domain.FormatJobClass(report.JobClass))
+			response += fmt.Sprintf("\n🧭 %s", domain.JobClassName(report.JobClass))
 		}
 		if opts.walkSteps > 0 {
-			response += fmt.Sprintf("\n🚶 Langkah hari ini: %s (akumulasi total %s)", domain.FormatStepsID(opts.walkSteps), domain.FormatStepsID(report.WalkStepsTotal))
+			response += fmt.Sprintf("\n🚶 %s langkah · total %s", domain.FormatStepsID(opts.walkSteps), domain.FormatStepsID(report.WalkStepsTotal))
 		}
-	}
-	if !attributesActive {
-		response += "\n\n" + formatJobSetupNotice()
+		if !attributesActive {
+			response += "\n\nℹ️ *Atribut belum aktif*\nPilih Job di lapor-bot.web.id agar atribut naik."
+		}
 	}
 
 	if isFullReport && report.ActivityCount == 1 && report.CenturionCycles > 0 && !isComeback {
-		response = "🔥 *ERA BARU DIMULAI!* 🔥\n" +
-			fmt.Sprintf("Selamat %s, Anda telah menyelesaikan 100 hari sebelumnya.\n", name) +
-			fmt.Sprintf("Sekarang Anda memulai *Siklus %d (Hari ke-1)*. Terus jaga konsistensi! 💪\n\n", report.CenturionCycles+1) +
-			response
+		response = fmt.Sprintf("🔥 *Siklus %d dimulai*\nHari pertama setelah 100 hari.\n\n", report.CenturionCycles+1) + response
 	} else if isFullReport && report.ActivityCount == 100 {
-		response = "🎊 *LUAR BIASA!* 🎊\n" +
-			fmt.Sprintf("Selamat %s, Anda mencapai *HARI KE-100*! 💯\n", name) +
-			"Anda sekarang resmi menyandang gelar *CENTURION 🛡️*. Nama Anda telah diabdikan dalam jajaran legenda grup!\n\n" +
-			response
+		response = fmt.Sprintf("🎊 *Hari ke-100!*\n%s resmi menyandang Centurion.\n\n", name) + response
 	}
 
 	if workout != nil {
-		response += "\n" + uc.formatWorkout(workout)
+		response += "\n\n" + uc.formatWorkout(workout)
 	}
 
 	if streakFreezeUsed {
-		response += fmt.Sprintf("\n\n❄️ *Streak Freeze terpakai!* Streak kamu aman. (Sisa freeze: %d)", report.StreakFreezes)
+		response += fmt.Sprintf("\n\n❄️ Streak Freeze dipakai · sisa %d", report.StreakFreezes)
 	}
 
 	if newRecord {
-		response += fmt.Sprintf("\n\n🏆 New Personal Best Streak: %d minggu!", report.MaxStreak)
+		response += fmt.Sprintf("\n\n🏆 Rekor streak baru · %d minggu", report.MaxStreak)
 	}
 
 	if goalCompleted {
-		response += "\n\n🎯 *Goal minggu ini tercapai!* Konsistensi harianmu sudah sesuai target. Mantap, champ! 🏆"
+		response += "\n\n🎯 *Goal minggu ini tercapai*"
 		if uc.goalNotifier != nil {
 			goalsCompleted := 1
 			if report.GoalsCompleted > 0 {
@@ -574,36 +568,26 @@ func (uc *ReportActivityUsecase) execute(ctx context.Context, userID, name strin
 	}
 
 	if seasonRankUp {
-		response += fmt.Sprintf("\n🏹 *RANK SEASON UP!* %s %s → %s %s", oldSeasonRank.Name, oldSeasonRank.Icon, newSeasonRank.Name, newSeasonRank.Icon)
+		response += fmt.Sprintf("\n\n🏹 *Rank naik* · %s → %s", oldSeasonRank.Name, newSeasonRank.Name)
 	}
 
 	if len(newAchievements)+len(comebackAchievements)+len(partialAchievements) > 0 {
-		response += "\n\n🏅 *Badge baru:*"
+		response += "\n\n🏅 *Badge baru*"
 		for _, ach := range newAchievements {
-			response += fmt.Sprintf("\n%s %s (+%d pts)", ach.DisplayEmoji, ach.Name, ach.Points)
+			response += fmt.Sprintf("\n%s %s +%d", ach.DisplayEmoji, ach.Name, ach.Points)
 		}
 		for _, ach := range comebackAchievements {
-			response += fmt.Sprintf("\n%s %s (+%d pts)", ach.DisplayEmoji, ach.Name, ach.Points)
+			response += fmt.Sprintf("\n%s %s +%d", ach.DisplayEmoji, ach.Name, ach.Points)
 		}
 		for _, ach := range partialAchievements {
-			response += fmt.Sprintf("\n🎯 %s (+%d pts)", ach.Name, ach.Points)
+			response += fmt.Sprintf("\n🎯 %s +%d", ach.Name, ach.Points)
 		}
 
 		if freezeAwarded {
-			response += fmt.Sprintf("\n\n❄️ Bonus: +1 Streak Freeze! (Total: %d)", report.StreakFreezes)
+			response += fmt.Sprintf("\n\n❄️ Bonus Streak Freeze · total %d", report.StreakFreezes)
 		}
 
-		response += "\nDetail badge & cerita unlock: https://lapor-bot.web.id/"
-	}
-
-	response += fmt.Sprintf("\n\n💬 _\"%s\"_", RandomQuote())
-
-	if totalPointsGained > 0 {
-		response += fmt.Sprintf("\n\n💰 Total: +%d points (Season: %d)", totalPointsGained, report.SeasonalPoints)
-	}
-
-	if attributesActive {
-		response += fmt.Sprintf("\n\n%s", formatCurrentAttributes(report))
+		response += "\n\n🌐 lapor-bot.web.id"
 	}
 
 	return response, nil
@@ -620,12 +604,12 @@ func (uc *ReportActivityUsecase) ExecuteYesterdayWithMessage(ctx context.Context
 		}
 		candidate := domain.WalkCandidateSteps(message)
 		if candidate > 0 && candidate < domain.MinWalkSteps {
-			return fmt.Sprintf("🚶 *Lapor jalan kaki butuh jumlah langkah.*\n\nKamu menulis *%s langkah* tapi minimal *%s langkah* agar tercatat sebagai laporan langkah (mis. `jalan 30 menit` bukan laporan langkah). Coba lagi dengan format:\n• `/lapor-kemarin jalan kaki 5000`\n• `/lapor-kemarin jalan kaki 8rb` / `12.500` / `10k`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MinWalkSteps)), nil
+			return fmt.Sprintf("⚠️ *Langkah di bawah minimum*\nKamu menulis %s langkah, minimal %s.\nCoba: `/lapor-kemarin jalan kaki 5000`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MinWalkSteps)), nil
 		}
 		if candidate > domain.MaxWalkStepsPerReport {
-			return fmt.Sprintf("🚶 *Jumlah langkah terlalu besar.*\n\nKamu menulis *%s langkah* tapi maksimal *%s langkah* per laporan. Cek lagi angkanya ya (contoh: `/lapor-kemarin jalan kaki 12.500` atau `/lapor-kemarin jalan kaki 10k`).", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MaxWalkStepsPerReport)), nil
+			return fmt.Sprintf("⚠️ *Langkah terlalu banyak*\nKamu menulis %s langkah, maksimal %s.\nContoh: `/lapor-kemarin jalan kaki 12.500`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MaxWalkStepsPerReport)), nil
 		}
-		return "🚶 *Lapor jalan kaki butuh jumlah langkah.*\n\nTulis angkanya setelah kata kunci jalan/walk/langkah, contoh:\n• `/lapor-kemarin jalan kaki 5000`\n• `/lapor-kemarin jalan kaki 8rb` / `12.500` / `10k`\nMinimal 100 langkah, maksimal 250.000.", nil
+		return "⚠️ *Jumlah langkah belum ada*\nTulis angka setelah kata jalan atau langkah:\n`/lapor-kemarin jalan kaki 5000`\n`/lapor-kemarin jalan kaki 8rb`\nMinimal 100, maksimal 250.000.", nil
 	}
 	return uc.executeYesterday(ctx, userID, name, message, workout, 0)
 }
@@ -649,25 +633,25 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 		return "", err
 	}
 	if dailyCount >= MaxDailyReports {
-		return fmt.Sprintf("%s sudah mencapai batas maksimal %dx laporan untuk hari kemarin. 🙏", report.Name, MaxDailyReports), nil
+		return fmt.Sprintf("⚠️ *Batas kemarin tercapai*\n%s sudah %dx laporan untuk kemarin.", report.Name, MaxDailyReports), nil
 	}
 	if dailyCount > 0 {
 		// Yesterday already has an accepted regular report, so it is already
 		// counted as one active day. Reject the catch-up instead of awarding
 		// the same calendar day twice (same one-active-day-per-day invariant
 		// as /lapor).
-		return fmt.Sprintf("%s, laporan utama untuk hari kemarin sudah tercatat (%dx). Hari kemarin sudah dihitung 1 hari aktif. 🙏", name, dailyCount), nil
+		return fmt.Sprintf("⚠️ *Kemarin sudah tercatat*\n%s, laporan utama kemarin sudah masuk.\nHari kemarin dihitung 1 hari aktif.", name), nil
 	}
 
 	if report != nil && domain.GetToday(report.LastReportDate).Equal(today) {
-		return fmt.Sprintf("%s sudah laporan hari ini. Gunakan /lapor untuk laporan tambahan hari ini. 💪", report.Name), nil
+		return fmt.Sprintf("⚠️ *Sudah lapor hari ini*\n%s, pakai `/lapor` untuk laporan tambahan.", report.Name), nil
 	}
 
 	if report != nil {
 		lastReportDate := domain.GetToday(report.LastReportDate)
 		daysSinceLastReport := int(math.Round(today.Sub(lastReportDate).Hours() / 24))
 		if daysSinceLastReport < 2 {
-			return fmt.Sprintf("%s sudah laporan dalam 2 hari terakhir. Tidak perlu lapor ulang untuk hari kemarin. 🙏", report.Name), nil
+			return fmt.Sprintf("⚠️ *Terlalu dekat*\n%s sudah lapor dalam 2 hari terakhir.\n`/lapor-kemarin` hanya untuk hari kemarin.", report.Name), nil
 		}
 	}
 
@@ -859,74 +843,74 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 	var response string
 
 	if isComeback {
-		response = fmt.Sprintf("🎉 WELCOME BACK, %s! 🎉\n", name)
-		response += fmt.Sprintf("Kamu kembali setelah %d hari absen. Itu butuh keberanian! 💪\n", report.InactiveDays)
-		response += "Streak kamu direset, tapi totalmu tetap tersimpan.\n"
+		response = fmt.Sprintf("🎉 *Welcome back, %s*\nAbsen %d hari · streak mulai dari 1", name, report.InactiveDays)
+		response += fmt.Sprintf("\n\n🗓️ Total hari aktif %d", report.ActivityCount)
 		if report.JobClass != "" {
-			response += fmt.Sprintf("🧭 Job: %s\n", domain.FormatJobClass(report.JobClass))
+			response += fmt.Sprintf("\n🧭 %s", domain.JobClassName(report.JobClass))
 		}
-		response += fmt.Sprintf("📅 Total hari aktif: %d\n", report.ActivityCount)
+		gained := reportPoints
+		if totalPointsGained > gained {
+			gained = totalPointsGained
+		}
+		response += fmt.Sprintf("\n\n⭐ +%d poin · season %d", gained, report.SeasonalPoints)
 
-		nextComebackAch := uc.getNextComebackTarget(report)
-		if nextComebackAch != nil {
-			response += fmt.Sprintf("\n🔥 Comeback Challenge dimulai! Raih %d minggu berturut-turut untuk unlock \"%s\"!", nextComebackAch.MinComebackStreak, nextComebackAch.Name)
+		response += "\n\n🔥 *Comeback Challenge*"
+		if nextComebackAch := uc.getNextComebackTarget(report); nextComebackAch != nil {
+			response += fmt.Sprintf("\nTarget %d minggu untuk \"%s\"", nextComebackAch.MinComebackStreak, nextComebackAch.Name)
 		} else {
-			response += "\n🔥 Comeback Challenge dimulai! Ayo bangun streak-mu kembali!"
+			response += "\nBangun streak-mu kembali minggu ini."
 		}
 	} else {
 		cyclePrefix := ""
 		if report.CenturionCycles > 0 {
-			cyclePrefix = fmt.Sprintf("[C%d] ", report.CenturionCycles+1)
+			cyclePrefix = fmt.Sprintf("C%d · ", report.CenturionCycles+1)
 		}
 
 		// Only the final point result is shown; the per-component breakdown is
 		// intentionally hidden from the user-facing message.
-		expBreakdown := fmt.Sprintf("⭐ +%d pts", reportPoints)
-		expBreakdown += " (lapor kemarin)"
-
-		if len(statGains) > 0 {
-			expBreakdown += fmt.Sprintf("\n💪 Attributes: %s", strings.Join(statGains, ", "))
+		gained := reportPoints
+		if totalPointsGained > gained {
+			gained = totalPointsGained
 		}
 
-		response = fmt.Sprintf("Laporan kemarin diterima, %s%s sudah berkeringat %d hari. Lanjutkan 🔥 (streak %d minggu)\n%s",
-			cyclePrefix, name, report.ActivityCount, report.Streak, expBreakdown)
+		response = "✅ *Laporan kemarin diterima*\n"
+		response += fmt.Sprintf("%s%s\n", cyclePrefix, name)
+		response += fmt.Sprintf("📅 Hari aktif %d · streak %d minggu\n", report.ActivityCount, report.Streak)
+		response += fmt.Sprintf("⭐ +%d poin · season %d", gained, report.SeasonalPoints)
+		if len(statGains) > 0 {
+			response += fmt.Sprintf("\n💪 %s", strings.Join(statGains, " · "))
+		}
 		if report.JobClass != "" {
-			response += fmt.Sprintf("\n🧭 Job: %s", domain.FormatJobClass(report.JobClass))
+			response += fmt.Sprintf("\n🧭 %s", domain.JobClassName(report.JobClass))
 		}
 		if walkSteps > 0 {
-			response += fmt.Sprintf("\n🚶 Langkah kemarin: %s (akumulasi total %s)", domain.FormatStepsID(walkSteps), domain.FormatStepsID(report.WalkStepsTotal))
+			response += fmt.Sprintf("\n🚶 %s langkah kemarin · total %s", domain.FormatStepsID(walkSteps), domain.FormatStepsID(report.WalkStepsTotal))
 		}
 	}
 	if !attributesActive {
-		response += "\n\n" + formatJobSetupNotice()
+		response += "\n\nℹ️ *Atribut belum aktif*\nPilih Job di lapor-bot.web.id agar atribut naik."
 	}
 
 	if report.ActivityCount == 1 && report.CenturionCycles > 0 && !isComeback {
-		response = "🔥 *ERA BARU DIMULAI!* 🔥\n" +
-			fmt.Sprintf("Selamat %s, Anda telah menyelesaikan 100 hari sebelumnya.\n", name) +
-			fmt.Sprintf("Sekarang Anda memulai *Siklus %d (Hari ke-1)*. Terus jaga konsistensi! 💪\n\n", report.CenturionCycles+1) +
-			response
+		response = fmt.Sprintf("🔥 *Siklus %d dimulai*\nHari pertama setelah 100 hari.\n\n", report.CenturionCycles+1) + response
 	} else if report.ActivityCount == 100 {
-		response = "🎊 *LUAR BIASA!* 🎊\n" +
-			fmt.Sprintf("Selamat %s, Anda mencapai *HARI KE-100*! 💯\n", name) +
-			"Anda sekarang resmi menyandang gelar *CENTURION 🛡️*. Nama Anda telah diabdikan dalam jajaran legenda grup!\n\n" +
-			response
+		response = fmt.Sprintf("🎊 *Hari ke-100!*\n%s resmi menyandang Centurion.\n\n", name) + response
 	}
 
 	if workout != nil {
-		response += "\n" + uc.formatWorkout(workout)
+		response += "\n\n" + uc.formatWorkout(workout)
 	}
 
 	if streakFreezeUsed {
-		response += fmt.Sprintf("\n\n❄️ *Streak Freeze terpakai!* Streak kamu aman. (Sisa freeze: %d)", report.StreakFreezes)
+		response += fmt.Sprintf("\n\n❄️ Streak Freeze dipakai · sisa %d", report.StreakFreezes)
 	}
 
 	if newRecord {
-		response += fmt.Sprintf("\n\n🏆 New Personal Best Streak: %d minggu!", report.MaxStreak)
+		response += fmt.Sprintf("\n\n🏆 Rekor streak baru · %d minggu", report.MaxStreak)
 	}
 
 	if goalCompleted {
-		response += "\n\n🎯 *Goal minggu ini tercapai!* Konsistensi harianmu sudah sesuai target. Mantap, champ! 🏆"
+		response += "\n\n🎯 *Goal minggu ini tercapai*"
 		if uc.goalNotifier != nil {
 			goalsCompleted := 1
 			if report.GoalsCompleted > 0 {
@@ -937,32 +921,22 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 	}
 
 	if len(newAchievements)+len(comebackAchievements)+len(partialAchievements) > 0 {
-		response += "\n\n🏅 *Badge baru:*"
+		response += "\n\n🏅 *Badge baru*"
 		for _, ach := range newAchievements {
-			response += fmt.Sprintf("\n%s %s (+%d pts)", ach.DisplayEmoji, ach.Name, ach.Points)
+			response += fmt.Sprintf("\n%s %s +%d", ach.DisplayEmoji, ach.Name, ach.Points)
 		}
 		for _, ach := range comebackAchievements {
-			response += fmt.Sprintf("\n%s %s (+%d pts)", ach.DisplayEmoji, ach.Name, ach.Points)
+			response += fmt.Sprintf("\n%s %s +%d", ach.DisplayEmoji, ach.Name, ach.Points)
 		}
 		for _, ach := range partialAchievements {
-			response += fmt.Sprintf("\n🎯 %s (+%d pts)", ach.Name, ach.Points)
+			response += fmt.Sprintf("\n🎯 %s +%d", ach.Name, ach.Points)
 		}
 
 		if freezeAwarded {
-			response += fmt.Sprintf("\n\n❄️ Bonus: +1 Streak Freeze! (Total: %d)", report.StreakFreezes)
+			response += fmt.Sprintf("\n\n❄️ Bonus Streak Freeze · total %d", report.StreakFreezes)
 		}
 
-		response += "\nDetail badge & cerita unlock: https://lapor-bot.web.id/"
-	}
-
-	response += fmt.Sprintf("\n\n💬 _\"%s\"_", RandomQuote())
-
-	if totalPointsGained > 0 {
-		response += fmt.Sprintf("\n\n💰 Total: +%d points (Season: %d)", totalPointsGained, report.SeasonalPoints)
-	}
-
-	if attributesActive {
-		response += fmt.Sprintf("\n\n%s", formatCurrentAttributes(report))
+		response += "\n\n🌐 lapor-bot.web.id"
 	}
 
 	return response, nil
@@ -1140,15 +1114,12 @@ func (uc *ReportActivityUsecase) formatWorkout(workout *domain.HevyWorkout) stri
 		return ""
 	}
 
-	res := fmt.Sprintf("\n🏋️‍♂️ *%s Detail:*\n", workout.Title)
-	if len(workout.Exercises) > 0 {
-		res += "\n"
-		for _, ex := range workout.Exercises {
-			res += fmt.Sprintf("%s\n", ex)
-		}
+	res := fmt.Sprintf("🏋️ *%s*", workout.Title)
+	for _, ex := range workout.Exercises {
+		res += fmt.Sprintf("\n%s", ex)
 	}
 	if workout.Time != "" {
-		res += fmt.Sprintf("... ⏱️ Time: %s", workout.Time)
+		res += fmt.Sprintf("\n⏱️ %s", workout.Time)
 	}
 	return res
 }
@@ -1197,21 +1168,6 @@ func applyAttributeGains(report *domain.Report, attrs []domain.AttributeType, st
 
 func hasSelectedJob(report *domain.Report) bool {
 	return report != nil && strings.TrimSpace(report.JobClass) != ""
-}
-
-func formatJobSetupNotice() string {
-	return fmt.Sprintf("ℹ️ Atribut belum ditampilkan karena kamu belum memilih job. Laporan tetap masuk; setup job di dashboard agar atribut aktif: %s", jobSetupURL)
-}
-
-func formatCurrentAttributes(report *domain.Report) string {
-	return fmt.Sprintf("🛡️ Stats: STR %d | STA %d | AGI %d | VIT %d | END %d | LUK %d",
-		domain.ClampedAttribute(report.Str),
-		domain.ClampedAttribute(report.Sta),
-		domain.ClampedAttribute(report.Agi),
-		domain.ClampedAttribute(report.Vit),
-		domain.ClampedAttribute(report.End),
-		domain.ClampedAttribute(report.Luk),
-	)
 }
 
 // computeNewcomerBonus returns newcomerBoostPoints if the user is within their

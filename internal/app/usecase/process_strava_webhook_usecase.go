@@ -152,19 +152,7 @@ func (uc *ProcessStravaWebhookUsecase) Execute(ctx context.Context, waClient *wh
 		targetJID, _ := types.ParseJID(uc.groupID)
 		log.Printf("Sending Strava auto-report to group JID: %s", targetJID.String())
 
-		// Handle workout-style activities without distance
-		activityLabel := "Activity"
-		distanceLine := fmt.Sprintf("📏 Distance: %.2f km\n", activity.Distance/1000)
-
-		if isWorkout || activity.Distance == 0 {
-			activityLabel = "Workout List"
-			if activity.Distance == 0 {
-				distanceLine = ""
-			}
-		}
-
-		notification := fmt.Sprintf("🚴‍♂️ *STRAVA AUTO-REPORT* 🏃‍♂️\n\n🎯 %s: %s\n%s📅 Type: %s\n\n%s",
-			activityLabel, activity.Name, distanceLine, activity.Type, response)
+		notification := formatStravaNotification(activity, isWorkout, response)
 
 		msg := &waE2E.Message{
 			Conversation: &notification,
@@ -180,4 +168,32 @@ func (uc *ProcessStravaWebhookUsecase) Execute(ctx context.Context, waClient *wh
 	}
 
 	return nil
+}
+
+// formatStravaNotification renders the group notification that wraps the
+// report reply for a Strava-triggered report.
+func formatStravaNotification(activity *strava.Activity, isWorkout bool, response string) string {
+	activityLine := activity.Name
+	if !isWorkout && activity.Distance > 0 {
+		activityLine += " · " + formatKm1(activity.Distance/1000) + " km"
+	}
+	return fmt.Sprintf("🚴 *Strava auto-report*\n%s · %s\n\n%s", activityLine, stravaActivityLabel(activity.Type), response)
+}
+
+// stravaActivityLabel maps Strava activity types to the labels used in the
+// group notification. Unknown types pass through unchanged.
+func stravaActivityLabel(activityType string) string {
+	switch strings.ToLower(activityType) {
+	case "run":
+		return "Lari"
+	case "ride":
+		return "Sepeda"
+	case "walk":
+		return "Jalan"
+	case "hike":
+		return "Hiking"
+	case "swim":
+		return "Renang"
+	}
+	return activityType
 }

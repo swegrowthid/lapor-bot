@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 	"fmt"
-	"math"
 	"sort"
 	"strings"
 	"time"
@@ -17,65 +16,6 @@ type GetLeaderboardUsecase struct {
 
 func NewGetLeaderboardUsecase(repo domain.ReportRepository) *GetLeaderboardUsecase {
 	return &GetLeaderboardUsecase{repo: repo}
-}
-
-func (uc *GetLeaderboardUsecase) Execute(ctx context.Context) (string, error) {
-	reports, err := uc.repo.GetAllReports(ctx)
-	if err != nil {
-		return "", err
-	}
-	reports = domain.DedupReportsByUserID(reports, domain.SortBySeasonRank)
-
-	now := time.Now()
-	displayDate := domain.GetToday(now)
-
-	_, sessionStart := GetCurrentSessionInfo(now)
-	startDate := time.Date(sessionStart.Year(), sessionStart.Month(), sessionStart.Day(), 0, 0, 0, 0, time.UTC)
-	challengeDay := int(displayDate.Sub(startDate).Hours()/24) + 1
-
-	domain.SortReports(reports, domain.SortBySeasonRank)
-
-	activeCount, lostCount := countStreakStatus(reports, now)
-
-	sb := strings.Builder{}
-	dateStr := displayDate.Format("02-01-2006")
-	seasonNumber, _ := GetCurrentSessionInfo(now)
-	sb.WriteString(fmt.Sprintf("Season %d Hidup Sehat SWE Growth – Day %d (%s)\n\n", seasonNumber, challengeDay, dateStr))
-
-	sb.WriteString(fmt.Sprintf("Recap day %d:\n", challengeDay))
-	sb.WriteString(fmt.Sprintf("%d peoples keep the streak 🔥\n", activeCount))
-	sb.WriteString(fmt.Sprintf("%d lose the streak 💔\n", lostCount))
-	sb.WriteString("\nUpdate klasemen season sementara:\n")
-
-	currentWeekStart := domain.GetStartOfISOWeek(now)
-	rank := 1
-	for _, r := range reports {
-		if !domain.HasSeasonActivity(r) {
-			continue
-		}
-		lastWeekStart := domain.GetStartOfISOWeek(r.LastReportDate)
-		weeksSinceLastReport := int(math.Round(currentWeekStart.Sub(lastWeekStart).Hours() / (24 * 7)))
-
-		cyclePrefix := ""
-		if r.CenturionCycles > 0 {
-			cyclePrefix = fmt.Sprintf("[S1-C%d] ", r.CenturionCycles+1)
-		}
-
-		if weeksSinceLastReport <= 1 {
-			sb.WriteString(fmt.Sprintf("%d. %s%s — %d pts (%d hari season, %d hari total, %d minggu streak 🔥)\n", rank, cyclePrefix, r.Name, r.SeasonalPoints, r.SeasonalActivityCount, r.TotalActiveDays(), r.Streak))
-		} else {
-			sb.WriteString(fmt.Sprintf("%d. %s%s — %d pts (%d hari season, %d hari total, 💔)\n", rank, cyclePrefix, r.Name, r.SeasonalPoints, r.SeasonalActivityCount, r.TotalActiveDays()))
-		}
-		rank++
-	}
-
-	if rank == 1 {
-		sb.WriteString("Belum ada hunter aktif season ini.\n")
-	}
-
-	sb.WriteString("\nYang udah keringetan langsung update/posting aja nanti dimasukkin klasemen 💪\n\nSemangat🔥")
-
-	return sb.String(), nil
 }
 
 func (uc *GetLeaderboardUsecase) ExecuteSeasonal(ctx context.Context) (string, error) {
@@ -463,20 +403,6 @@ func calculateDailyStreaks(activityDates []time.Time, today time.Time) (int, int
 	}
 
 	return current, longest
-}
-
-func countStreakStatus(reports []*domain.Report, now time.Time) (active, lost int) {
-	currentWeekStart := domain.GetStartOfISOWeek(now)
-	for _, r := range reports {
-		lastWeekStart := domain.GetStartOfISOWeek(r.LastReportDate)
-		weeksSinceLastReport := int(math.Round(currentWeekStart.Sub(lastWeekStart).Hours() / (24 * 7)))
-		if weeksSinceLastReport <= 1 {
-			active++
-		} else {
-			lost++
-		}
-	}
-	return
 }
 
 func countBadges(achievements string) int {

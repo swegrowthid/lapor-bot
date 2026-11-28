@@ -75,7 +75,7 @@ func (uc *CancelReportUsecase) cancelToday(ctx context.Context, userID, name str
 	}
 
 	if report == nil {
-		return fmt.Sprintf("Halo %s, kamu belum pernah laporan. Belum ada yang bisa dibatalkan.", name), nil
+		return "ℹ️ *Belum ada laporan*\nBelum ada yang bisa dibatalkan.", nil
 	}
 
 	now := time.Now()
@@ -86,7 +86,7 @@ func (uc *CancelReportUsecase) cancelToday(ctx context.Context, userID, name str
 		return "", err
 	}
 	if dailyCount == 0 {
-		return fmt.Sprintf("Halo %s, tidak menemukan %s untuk hari ini.", report.Name, cancelItemLabel(kind)), nil
+		return fmt.Sprintf("ℹ️ *Tidak ada %s hari ini*\nBelum ada yang bisa dibatalkan.", cancelItemLabel(kind)), nil
 	}
 
 	if kind == domain.ActivityKindSideQuest {
@@ -98,11 +98,11 @@ func (uc *CancelReportUsecase) cancelToday(ctx context.Context, userID, name str
 		return "", err
 	}
 	if len(dates) == 0 {
-		return fmt.Sprintf("Halo %s, tidak ada aktivitas yang tercatat.", report.Name), nil
+		return "ℹ️ *Belum ada aktivitas*\nBelum ada yang bisa dibatalkan.", nil
 	}
 
 	if !containsDate(dates, today) {
-		return fmt.Sprintf("Halo %s, tidak menemukan laporan untuk hari ini.", report.Name), nil
+		return "ℹ️ *Tidak ada laporan hari ini*\nBelum ada yang bisa dibatalkan.", nil
 	}
 
 	if !all && dailyCount > 1 {
@@ -167,15 +167,15 @@ func (uc *CancelReportUsecase) cancelRepeatReport(ctx context.Context, report *d
 		return uc.cancelFullDay(ctx, report, today, now, dates, dailyCount, true)
 	}
 
-	msg := fmt.Sprintf("✅ Laporan terakhir hari ini telah dibatalkan, %s.\n\n", report.Name)
-	msg += fmt.Sprintf("📌 Sisa laporan hari ini: %d/%d\n", remaining, MaxDailyReports)
-	msg += fmt.Sprintf("📅 Total hari aktif tetap: %d\n", report.ActivityCount)
+	msg := "✅ *Laporan dibatalkan*\n"
+	msg += fmt.Sprintf("📌 Sisa hari ini %d dari %d\n", remaining, MaxDailyReports)
 	if pointsReversed > 0 {
-		msg += fmt.Sprintf("⭐ Poin dikurangi: -%d (Total poin sekarang: %d)\n", pointsReversed, report.SeasonalPoints)
+		msg += fmt.Sprintf("⭐ -%d poin · total %d\n", pointsReversed, report.SeasonalPoints)
 	} else {
-		msg += fmt.Sprintf("⭐ Total poin sekarang: %d\n", report.SeasonalPoints)
+		msg += fmt.Sprintf("⭐ Total %d poin\n", report.SeasonalPoints)
 	}
-	msg += "\nKalau ingin menghapus semua laporan hari ini, ketik /cancel-all."
+	msg += fmt.Sprintf("📅 Hari aktif tetap %d\n", report.ActivityCount)
+	msg += "\nHapus semua: `/cancel-all`"
 	return msg, nil
 }
 
@@ -187,7 +187,7 @@ func (uc *CancelReportUsecase) cancelRepeatReport(ctx context.Context, report *d
 func (uc *CancelReportUsecase) cancelFullDay(ctx context.Context, report *domain.Report, today, now time.Time, dates []time.Time, dailyCount int, all bool) (string, error) {
 	remainingDates := removeDate(dates, today)
 	if len(remainingDates) == len(dates) {
-		return fmt.Sprintf("Halo %s, tidak menemukan laporan untuk hari ini.", report.Name), nil
+		return "ℹ️ *Tidak ada laporan hari ini*\nBelum ada yang bisa dibatalkan.", nil
 	}
 
 	events := uc.todayEvents(ctx, report.UserID, today, domain.ActivityKindRegularReport)
@@ -260,23 +260,23 @@ func (uc *CancelReportUsecase) cancelFullDay(ctx context.Context, report *domain
 		}
 	}
 
-	msg := fmt.Sprintf("✅ Semua laporan hari ini telah dibatalkan, %s.\n\n", report.Name)
+	msg := "✅ *Semua laporan dibatalkan*\n"
 	if !all {
-		msg = fmt.Sprintf("✅ Laporan hari ini telah dibatalkan, %s.\n\n", report.Name)
+		msg = "✅ *Laporan dibatalkan*\n"
 	}
-	msg += fmt.Sprintf("📅 Total hari aktif: %d\n", newReport.ActivityCount)
-	msg += fmt.Sprintf("🔥 Streak saat ini: %d minggu\n", newReport.Streak)
+	msg += fmt.Sprintf("📅 Hari aktif %d\n", newReport.ActivityCount)
+	msg += fmt.Sprintf("🔥 Streak %d minggu\n", newReport.Streak)
 	if pointsReversed > 0 {
-		msg += fmt.Sprintf("⭐ Poin dikurangi: -%d (Total poin: %d)\n", pointsReversed, newReport.SeasonalPoints)
+		msg += fmt.Sprintf("⭐ -%d poin · total %d\n", pointsReversed, newReport.SeasonalPoints)
 	} else {
-		msg += fmt.Sprintf("⭐ Total poin: %d\n", newReport.SeasonalPoints)
+		msg += fmt.Sprintf("⭐ Total %d poin\n", newReport.SeasonalPoints)
 	}
 
 	if newReport.InactiveDays > 0 {
-		msg += fmt.Sprintf("🔄 Comeback streak: %d minggu\n", newReport.ComebackStreak)
+		msg += fmt.Sprintf("🔄 Comeback %d minggu\n", newReport.ComebackStreak)
 	}
 
-	msg += "\n_Kamu bisa lapor lagi hari ini dengan /lapor._"
+	msg += "\nLapor lagi: `/lapor`"
 	return msg, nil
 }
 
@@ -360,26 +360,26 @@ func (uc *CancelReportUsecase) cancelSideQuestToday(ctx context.Context, report 
 	var msg string
 	switch {
 	case cancelAll && all:
-		msg = fmt.Sprintf("✅ Semua side quest hari ini telah dibatalkan, %s.\n\n", report.Name)
+		msg = "✅ *Semua side quest dibatalkan*\n"
 	case cancelAll:
-		msg = fmt.Sprintf("✅ Side quest hari ini telah dibatalkan, %s.\n\n", report.Name)
+		msg = "✅ *Side quest dibatalkan*\n"
 	default:
-		msg = fmt.Sprintf("✅ Side quest terakhir hari ini telah dibatalkan, %s.\n\n", report.Name)
+		msg = "✅ *Side quest terakhir dibatalkan*\n"
 	}
 	if !cancelAll {
-		msg += fmt.Sprintf("📌 Sisa side quest hari ini: %d/%d\n", remaining, MaxDailySideQuests)
+		msg += fmt.Sprintf("📌 Sisa hari ini %d dari %d\n", remaining, MaxDailySideQuests)
 	}
-	msg += fmt.Sprintf("🧩 Total side quest: %d\n", report.SeasonalSideQuests)
+	msg += fmt.Sprintf("🧩 Total %d side quest\n", report.SeasonalSideQuests)
 	if len(revertedNames) > 0 {
-		msg += fmt.Sprintf("↩️ Quest dikembalikan: %s\n", strings.Join(revertedNames, ", "))
+		msg += fmt.Sprintf("↩️ Dibuka lagi: %s\n", strings.Join(revertedNames, ", "))
 	}
 	if pointsReversed > 0 {
-		msg += fmt.Sprintf("⭐ Poin dikurangi: -%d (Total poin sekarang: %d)\n", pointsReversed, report.SeasonalPoints)
+		msg += fmt.Sprintf("⭐ -%d poin · total %d\n", pointsReversed, report.SeasonalPoints)
 	}
 	if !cancelAll {
-		msg += "\nKalau ingin menghapus semua side quest hari ini, ketik /cancel-all sidequest."
+		msg += "\nHapus semua: `/cancel-all sidequest`"
 	} else {
-		msg += "\n_Kamu bisa lapor side quest lagi hari ini dengan /lapor sidequest._"
+		msg += "\nLapor lagi: `/lapor sidequest`"
 	}
 	return msg, nil
 }
