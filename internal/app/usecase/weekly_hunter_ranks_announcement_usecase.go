@@ -29,37 +29,41 @@ func (u *WeeklyHunterRanksAnnouncementUsecase) Execute(ctx context.Context, now 
 	domain.SortReports(reports, domain.SortBySeasonRank)
 
 	var sb strings.Builder
-	sb.WriteString("📢 *PENGUMUMAN MINGGUAN: RANK & JOB HUNTER* 🏹\n")
-	sb.WriteString(fmt.Sprintf("Season %d | Reset badge/rank: %s\n\n", seasonNumber, nextReset.Format("02-01-2006")))
+	sb.WriteString("📢 *Rank Hunter Minggu Ini*\n")
+	sb.WriteString(fmt.Sprintf("Season %d · reset %s", seasonNumber, nextReset.Format("02-01-2006")))
 
-	rank := 1
+	rows := make([]string, 0, len(reports))
 	for _, r := range reports {
 		if !domain.HasSeasonActivity(r) {
 			continue
 		}
 
-		jobStr := domain.FormatJobClass(r.JobClass)
+		marker := fmt.Sprintf("%d.", len(rows)+1)
+		switch len(rows) {
+		case 0:
+			marker = "🥇"
+		case 1:
+			marker = "🥈"
+		case 2:
+			marker = "🥉"
+		}
 
-		sb.WriteString(fmt.Sprintf(
-			"%d. %s — %s (%s) | %d pts | %d hari\n",
-			rank,
+		rows = append(rows, fmt.Sprintf("%s %s · %s · %s",
+			marker,
 			r.Name,
-			domain.FormatSeasonRank(r.SeasonalPoints),
-			jobStr,
-			r.SeasonalPoints,
-			r.SeasonalActivityCount,
+			domain.GetSeasonRank(r.SeasonalPoints).Name,
+			domain.FormatStepsID(r.SeasonalPoints),
 		))
-
-		rank++
 	}
 
-	if rank == 1 {
-		sb.WriteString("Belum ada hunter aktif season ini. Mulai dengan /lapor 💪")
+	if len(rows) == 0 {
+		sb.WriteString("\n\nBelum ada hunter aktif season ini.\nMulai dengan `/lapor`.")
 		return sb.String(), nil
 	}
 
-	sb.WriteString("\nTetap konsisten berlatih untuk menaikkan rank-mu! Semangat🔥")
-	sb.WriteString("\n\n🌐 Lihat klasemen & stats: https://lapor-bot.web.id/")
+	sb.WriteString("\n\n")
+	sb.WriteString(strings.Join(rows, "\n"))
+	sb.WriteString("\n\n🌐 Klasemen lengkap: lapor-bot.web.id")
 
 	return sb.String(), nil
 }

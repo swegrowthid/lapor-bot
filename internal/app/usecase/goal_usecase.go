@@ -156,33 +156,42 @@ func formatGoalStatus(goal *domain.WeeklyGoal, activities []domain.GoalActivity,
 	}
 
 	var sb strings.Builder
-	sb.WriteString(fmt.Sprintf("🎯 GOAL AKTIF: %dx %s\n", goal.TargetDays, goal.Activity))
+	sb.WriteString(fmt.Sprintf("🎯 *Goal aktif: %dx %s*\n", goal.TargetDays, goal.Activity))
 	sb.WriteString(formatGoalPeriod(goal.StartAt, goal.EndAt))
-	sb.WriteString("\n>\n")
-	sb.WriteString("| Hari | Status | Aktivitas |\n")
-	sb.WriteString("|:---|:---:|---:|\n")
+	sb.WriteString("\n\n")
 
 	completedDays := len(activityByDate)
+	rows := make([][]string, 0, goalWindowDays)
+	plainRows := make([]string, 0, goalWindowDays)
 	startDate := goalReportDate(goal.StartAt)
-	endDate := goalReportDate(goal.EndAt.Add(-time.Nanosecond))
+	// The window covers goalWindowDays report days from the start date. Using
+	// the end timestamp would add an extra row when the goal started mid-day.
+	endDate := startDate.AddDate(0, 0, goalWindowDays-1)
 	for date := startDate; !date.After(endDate); date = date.AddDate(0, 0, 1) {
 		activity, ok := activityByDate[date.Format(time.DateOnly)]
-		status := "⬜"
+		mark := "[ ]"
 		if ok {
-			status = "✅"
+			mark = "[x]"
 		}
 		if activity == "" {
-			activity = "—"
+			activity = "-"
 		}
-		sb.WriteString(fmt.Sprintf("| %s | %s | %s |\n", shortIndonesianDays[date.Weekday()], status, activity))
+		day := shortIndonesianDays[date.Weekday()]
+		rows = append(rows, []string{day, activity, mark})
+		plainRows = append(plainRows, fmt.Sprintf("%s %s %s", day, mark, activity))
+	}
+
+	if table, ok := renderAlignedTable([]string{"Hari", "Aktivitas", "Selesai"}, rows, []bool{false, false, true}); ok {
+		sb.WriteString(table)
+	} else {
+		sb.WriteString(strings.Join(plainRows, "\n"))
 	}
 
 	if completedDays > goal.TargetDays {
 		completedDays = goal.TargetDays
 	}
 	remaining := goal.TargetDays - completedDays
-	sb.WriteString(">\n")
-	sb.WriteString(fmt.Sprintf("Progress: %s %d/%d\n>\n", formatGoalProgressBar(completedDays), completedDays, goal.TargetDays))
+	sb.WriteString(fmt.Sprintf("\n\nProgress: %s %d/%d\n", formatGoalProgressBar(completedDays), completedDays, goal.TargetDays))
 	if remaining <= 0 {
 		sb.WriteString("🏆 Goal tercapai! Disiplinmu naik level — pertahankan momentumnya. 🎯")
 	} else {

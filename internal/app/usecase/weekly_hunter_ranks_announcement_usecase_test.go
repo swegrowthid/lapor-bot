@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -62,10 +63,10 @@ func TestWeeklyHunterRanksAnnouncement(t *testing.T) {
 
 	// Verify header and contents
 	for _, expected := range []string{
-		"PENGUMUMAN MINGGUAN: RANK & JOB HUNTER",
-		"1. Alice — Elite ⚔️ (Ranger 🏹) | 300 pts | 15 hari",
-		"2. Bob — Warrior 🛡️ (Tanker 🛡️) | 120 pts | 6 hari",
-		"3. Charlie — Warrior 🛡️ (Belum memilih job) | 50 pts | 2 hari",
+		"📢 *Rank Hunter Minggu Ini*",
+		fmt.Sprintf("🥇 Alice · %s · 300", domain.GetSeasonRank(300).Name),
+		fmt.Sprintf("🥈 Bob · %s · 120", domain.GetSeasonRank(120).Name),
+		fmt.Sprintf("🥉 Charlie · %s · 50", domain.GetSeasonRank(50).Name),
 	} {
 		if !strings.Contains(msg, expected) {
 			t.Errorf("expected output to contain %q, but it didn't. Got:\n%s", expected, msg)

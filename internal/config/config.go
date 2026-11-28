@@ -18,7 +18,6 @@ type Config struct {
 	ShowTyping            bool   // Show typing indicator during delay
 	NotifyMorningTime     string // "HH:MM" WIB, default "09:09"
 	NotifyInactiveTime    string // "HH:MM" WIB, default "15:15"
-	NotifyLeaderboardTime string // "HH:MM" WIB, default "23:58"
 	StravaClientID        string
 	StravaClientSecret    string
 	StravaVerifyToken     string
@@ -60,7 +59,6 @@ func Load() Config {
 		ShowTyping:            showTyping,
 		NotifyMorningTime:     getenv("NOTIFY_MORNING_TIME", "09:09"),
 		NotifyInactiveTime:    getenv("NOTIFY_INACTIVE_TIME", "15:15"),
-		NotifyLeaderboardTime: getenv("NOTIFY_LEADERBOARD_TIME", "23:58"),
 		StravaClientID:        stravaClientID,
 		StravaClientSecret:    stravaClientSecret,
 		StravaVerifyToken:     stravaVerifyToken,

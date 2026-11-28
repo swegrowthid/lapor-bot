@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"math"
-	"math/rand"
 	"sort"
 	"strings"
 	"time"
@@ -16,42 +15,15 @@ import (
 	"go.mau.fi/whatsmeow/types"
 )
 
+// hallOfFamePreview is the number of streak champions named in the reminder.
+const hallOfFamePreview = 3
+
 type RemindInactiveUsersUsecase struct {
 	repo domain.ReportRepository
 }
 
 func NewRemindInactiveUsersUsecase(repo domain.ReportRepository) *RemindInactiveUsersUsecase {
 	return &RemindInactiveUsersUsecase{repo: repo}
-}
-
-var motivationsShort = []string{
-	"Semangat ya! Jangan lupa olahraga hari ini supaya badan tetap fit! 💪",
-	"Kesehatan itu investasi. Yuk, mulai gerak lagi! ✨",
-	"Olahraga sedikit lebih baik daripada tidak sama sekali. Ditunggu laporannya! 🏃‍♂️",
-	"Ingat target awalmu! Ayo bangun dan mulai beraktivitas lagi! 🌟",
-	"Jangan biarkan streak-mu hilang begitu saja. Yuk olahraga! 👟",
-	"Belum terlambat untuk mulai lagi. Tubuhmu selalu siap, yang perlu dimulai adalah langkah pertamamu! 🚶",
-	"Hujan, malas, sibuk? Tetap sempatkan 15 menit gerak. Streak tidak menunggu mood! ⏰",
-	"Hari ini adalah hari yang sempurna untuk buktiin ke diri sendiri bahwa kamu bisa! 💪",
-	"Liat teman-teman yang sudah lapor duluan. Yuk, join mereka hari ini! 🌟",
-	"Badan yang segar dimulai dari keputusan kecil hari ini. Yuk mulai! ☀️",
-	"10 menit workout di rumah = tetap on track. Nggak perlu sempurna, yang penting mulai! 🏠",
-	"Sapa hari ini dengan satu gerakan kecil. Streak-mu menunggumu! 🔥",
-}
-
-var motivationsLong = []string{
-	"Sudah lama nih belum lapor. Tapi nggak ada kata terlambat! Comeback-mu bisa jadi inspirasi 🔥",
-	"Yang penting bukan seberapa lama kamu berhenti, tapi keberanian untuk mulai lagi! 💪",
-	"Banyak yang udah comeback dan makin keren! Giliranmu sekarang 🏆",
-	"Kamu pernah streak tinggi, pasti bisa lagi! Ayo buktikan! ⚡",
-	"Tubuhmu merindukanmu berolahraga. Yuk mulai hari ini! 🌅",
-	"Waktu terbaik untuk restart adalah SEKARANG. Riwayat absen tidak menghapus kemampuanmu. 💫",
-	"Versi dirimu yang dulu pernah streak tinggi masih ada di dalam. Panggil dia keluar! 🦁",
-	"Hampir semua orang pernah berhenti. Yang membedakan juara adalah mereka yang selalu kembali. 🥇",
-	"Jangan bandingkan progressmu dengan orang lain. Bandingkan dengan dirimu 3 bulan lalu. Itu saja ukurannya. ⚖️",
-	"Mulai dari 1 hari. Kalau 1 hari terlalu berat, mulai dari 10 menit. Yang penting tidak nol. 🎯",
-	"Yang penting bukan berapa kali kamu jatuh, tapi berapa kali kamu berdiri lagi. Ayo berdiri! 🌅",
-	"Hutang motivasi ke dirimu yang dulu pernah berjuang untuk streak itu. Bayar dengan satu laporan hari ini. 💎",
 }
 
 // inactiveUserInfo holds pre-computed info for an inactive user.
@@ -114,19 +86,16 @@ func (u *RemindInactiveUsersUsecase) ExecuteAt(ctx context.Context, client *what
 		}
 	}
 
-	messageText, mentions := BuildReminderMessage(users, weeklyGroups, hallOfFame, comebackCounts, activeToday)
+	messageText := BuildReminderMessage(users, weeklyGroups, hallOfFame, comebackCounts, activeToday)
 
 	targetJID, err := types.ParseJID(groupID)
 	if err != nil {
 		return "", fmt.Errorf("invalid group ID: %w", err)
 	}
+	// Plain conversation text on purpose: no MentionedJID, so naming people does
+	// not fire a @mention notification on every phone in the group.
 	msg := &waE2E.Message{
-		ExtendedTextMessage: &waE2E.ExtendedTextMessage{
-			Text: &messageText,
-			ContextInfo: &waE2E.ContextInfo{
-				MentionedJID: mentions,
-			},
-		},
+		Conversation: &messageText,
 	}
 
 	_, err = client.SendMessage(ctx, targetJID, msg)
@@ -138,7 +107,7 @@ func (u *RemindInactiveUsersUsecase) ExecuteAt(ctx context.Context, client *what
 	return fmt.Sprintf("Berhasil mengirim pengingat ke %d user.", len(inactiveUsers)), nil
 }
 
-// BuildReminderMessage builds the formatted reminder message and mention list.
+// BuildReminderMessage builds the formatted reminder message.
 // Extracted as a pure function for testability.
 func BuildReminderMessage(
 	users []inactiveUserInfo,
@@ -146,57 +115,50 @@ func BuildReminderMessage(
 	hallOfFame []inactiveUserInfo,
 	comebackCounts map[string]int,
 	activeToday []*domain.Report,
-) (string, []string) {
+) string {
 	var sb strings.Builder
-	var mentions []string
 
-	sb.WriteString("📢 *PENGUMUMAN OLAHRAGA*\n\n")
-	sb.WriteString(fmt.Sprintf("Ada *%d orang* yang belum lapor aktivitas lebih dari seminggu:\n", len(users)))
+	sb.WriteString(fmt.Sprintf("📢 *%d hunter belum lapor seminggu*\n", len(users)))
+	sb.WriteString("Cukup ketik `/lapor` untuk mulai lagi.\n")
 
-	// Hall of fame callout (if any)
+	// Hall of fame callout: the longest streaks first, capped so the line stays readable.
 	if len(hallOfFame) > 0 {
-		sb.WriteString("\n⭐ *Pernah jadi juara streak:*\n")
-		for _, u := range hallOfFame {
-			sb.WriteString(fmt.Sprintf("  @%s (%s) - streak %d minggu 🔥\n", u.user.UserID, u.user.Name, u.user.MaxStreak))
-			mentions = append(mentions, u.user.UserID+"@s.whatsapp.net")
+		sorted := append([]inactiveUserInfo(nil), hallOfFame...)
+		sort.SliceStable(sorted, func(i, j int) bool {
+			return sorted[i].user.MaxStreak > sorted[j].user.MaxStreak
+		})
+		shown := min(hallOfFamePreview, len(sorted))
+		names := make([]string, 0, shown)
+		for _, u := range sorted[:shown] {
+			names = append(names, fmt.Sprintf("%s (%d mgg)", displayName(u.user), u.user.MaxStreak))
 		}
-		sb.WriteString("Kalian pernah buktiin bisa konsisten, pasti bisa lagi!\n")
+		sb.WriteString("\n⭐ *Mantan juara streak:* ")
+		sb.WriteString(strings.Join(names, ", "))
+		if rest := len(sorted) - shown; rest > 0 {
+			sb.WriteString(fmt.Sprintf(" +%d lain", rest))
+		}
+		sb.WriteString("\n")
 	}
 
-	writeWeeklyInactiveGroups(&sb, weeklyGroups, &mentions)
+	writeWeeklyInactiveGroups(&sb, weeklyGroups)
 	writeActiveTodayAppreciation(&sb, activeToday)
 
-	// Grouped comeback achievement hints
-	if len(comebackCounts) > 0 {
-		sb.WriteString("\n💡 *Comeback challenge tersedia:*\n")
-		for _, a := range domain.AllComebackAchievements {
-			if count, ok := comebackCounts[a.Name]; ok {
-				sb.WriteString(fmt.Sprintf("  \"%s\" - %d orang bisa unlock! (%s)\n", a.Name, count, a.Description))
-			}
-		}
+	// Grouped comeback achievement hint
+	comebackEligible := 0
+	for _, count := range comebackCounts {
+		comebackEligible += count
+	}
+	if comebackEligible > 0 {
+		sb.WriteString(fmt.Sprintf("\n💡 *%d hunter* bisa unlock badge comeback.\nLapor hari ini untuk mulai.\n", comebackEligible))
 	}
 
-	// Motivational closing
-	sb.WriteString("\n")
-	maxInactive := 0
-	for _, u := range users {
-		if u.daysInactive > maxInactive {
-			maxInactive = u.daysInactive
-		}
-	}
-	if maxInactive > 14 {
-		sb.WriteString(motivationsLong[rand.Intn(len(motivationsLong))])
-	} else {
-		sb.WriteString(motivationsShort[rand.Intn(len(motivationsShort))])
-	}
+	sb.WriteString("\n✨ Punya job? Cek side quest: `/lapor sidequest`.")
 
 	// Append health pillar reminders (olahraga, makanan, istirahat, kelola stres)
 	sb.WriteString(BuildWellnessReminder())
-	sb.WriteString("\n\n✨ Sudah punya job? Cek side quest hari ini dengan `/lapor sidequest` untuk bonus gerak ringan sebelum hari selesai.")
-	sb.WriteString("\n\n🌐 Lihat klasemen & stats: https://lapor-bot.web.id/")
+	sb.WriteString("\n\n🌐 Klasemen & stats: lapor-bot.web.id")
 
-	mentions = deduplicateMentions(mentions)
-	return sb.String(), mentions
+	return sb.String()
 }
 
 func groupInactiveUsersByWeeks(users []inactiveUserInfo) map[int][]inactiveUserInfo {
@@ -219,12 +181,10 @@ func writeActiveTodayAppreciation(sb *strings.Builder, activeToday []*domain.Rep
 		return
 	}
 
-	sb.WriteString("\n👏 *Apresiasi buat yang sudah olahraga hari ini:*\n")
-	sb.WriteString(fmt.Sprintf("Ada *%d orang* yang sudah bergerak dan menabung sehat hari ini. Keren!\n", len(activeToday)))
-	sb.WriteString("Keringat kalian jadi bukti bahwa konsistensi kecil tetap menang dari alasan. Semoga semangatnya nular ke yang belum olahraga — yuk susul sebelum hari selesai! 🔥\n")
+	sb.WriteString(fmt.Sprintf("\n👏 *%d hunter* sudah olahraga hari ini.\n", len(activeToday)))
 }
 
-func writeWeeklyInactiveGroups(sb *strings.Builder, groups map[int][]inactiveUserInfo, mentions *[]string) {
+func writeWeeklyInactiveGroups(sb *strings.Builder, groups map[int][]inactiveUserInfo) {
 	if len(groups) == 0 {
 		return
 	}
@@ -235,45 +195,50 @@ func writeWeeklyInactiveGroups(sb *strings.Builder, groups map[int][]inactiveUse
 	}
 	sort.Ints(weeks)
 
-	sb.WriteString("\n📅 *List belum olahraga / streak terputus:*\n")
 	for _, week := range weeks {
 		users := groups[week]
-		sb.WriteString(fmt.Sprintf("\n%s (%d orang)\n", weeklyReminderTitle(week), len(users)))
-		writeMentionList(sb, users, mentions)
+		sb.WriteString(fmt.Sprintf("\n*%s* (%d)\n", weeklyReminderTitle(week), len(users)))
+		writeNameList(sb, users)
 	}
 }
 
 func weeklyReminderTitle(week int) string {
-	if week <= 1 {
-		return "🟡 *1 minggu belum lapor*"
+	switch {
+	case week <= 1:
+		return "1 minggu belum lapor"
+	case week == 2:
+		return "2 minggu belum lapor"
+	default:
+		return "3+ minggu belum lapor"
 	}
-	if week == 2 {
-		return "🟠 *2 minggu belum lapor*"
-	}
-	return "🔴 *3+ minggu belum lapor*"
 }
 
-// writeMentionList writes a compact comma-separated list of @mentions.
-func writeMentionList(sb *strings.Builder, users []inactiveUserInfo, mentions *[]string) {
+// writeNameList writes a compact comma-separated list of display names.
+func writeNameList(sb *strings.Builder, users []inactiveUserInfo) {
 	for i, u := range users {
 		if i > 0 {
 			sb.WriteString(", ")
 		}
-		sb.WriteString(fmt.Sprintf("@%s", u.user.UserID))
-		*mentions = append(*mentions, u.user.UserID+"@s.whatsapp.net")
+		sb.WriteString(displayName(u.user))
 	}
 	sb.WriteString("\n")
 }
 
-// deduplicateMentions removes duplicate JIDs while preserving order.
-func deduplicateMentions(mentions []string) []string {
-	seen := make(map[string]bool, len(mentions))
-	result := make([]string, 0, len(mentions))
-	for _, m := range mentions {
-		if !seen[m] {
-			seen[m] = true
-			result = append(result, m)
+// displayName returns the hunter's chosen name, never the phone number.
+func displayName(report *domain.Report) string {
+	name := strings.TrimSpace(report.Name)
+	if name == "" || isPhoneNumber(name) {
+		return "hunter tanpa nama"
+	}
+	return name
+}
+
+// isPhoneNumber reports whether the name is only digits (a raw WhatsApp number).
+func isPhoneNumber(name string) bool {
+	for _, r := range name {
+		if r < '0' || r > '9' {
+			return false
 		}
 	}
-	return result
+	return name != ""
 }

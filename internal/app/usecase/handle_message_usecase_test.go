@@ -257,9 +257,10 @@ func TestHandleMessage_LaporCommand(t *testing.T) {
 	}
 
 	// Should route to report usecase and return response
-	expected := "Laporan diterima, TestUser sudah berkeringat 1 hari. Lanjutkan 🔥 (streak 1 minggu)"
-	if !containsSubstring(msg.Text, expected) {
-		t.Errorf("Expected message to contain '%s', got '%s'", expected, msg.Text)
+	for _, expected := range []string{"✅ *Laporan diterima*", "TestUser", "📅 Hari aktif 1 · streak 1 minggu"} {
+		if !containsSubstring(msg.Text, expected) {
+			t.Errorf("Expected message to contain '%s', got '%s'", expected, msg.Text)
+		}
 	}
 
 	// Verify user was created
@@ -462,8 +463,8 @@ func TestHandleMessage_HashCommand_WorksLikeSlash(t *testing.T) {
 		{"jalan kaki 4000 #lapor sidequest", "belum terdaftar"},
 		{"#help", "Lapor Bot"},
 		{"#tutorial", "Panduan"},
-		{"#cancel", "belum pernah"},
-		{"#cancel-all", "belum pernah"},
+		{"#cancel", "Belum ada laporan"},
+		{"#cancel-all", "Belum ada laporan"},
 		{"#LAPOR", "Laporan diterima"},
 	}
 	for _, tt := range tests {
@@ -662,8 +663,8 @@ func TestHandleMessage_JobCommands(t *testing.T) {
 	}
 
 	repo.reports["user1"] = &domain.Report{
-		UserID:      "user1",
-		Name:        "Hunter",
+		UserID:         "user1",
+		Name:           "Hunter",
 		SeasonalPoints: 100,
 	}
 
@@ -693,7 +694,7 @@ func TestHandleMessage_JobCommands(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error for /lapor: %v", err)
 	}
-	if !containsSubstring(msg.Text, "Job: Ranger") {
+	if !containsSubstring(msg.Text, "🧭 Ranger") {
 		t.Fatalf("/lapor should include selected job, got %q", msg.Text)
 	}
 }
@@ -865,9 +866,9 @@ func TestHandleMessage_MySideQuestCommand(t *testing.T) {
 
 	// 1. Setup user in repo
 	repo.reports["user123"] = &domain.Report{
-		UserID:      "user123",
-		Name:        "TestUser",
-		JobClass:    "fighter",
+		UserID:   "user123",
+		Name:     "TestUser",
+		JobClass: "fighter",
 	}
 
 	// /mysidequest command is now disabled — should be silent

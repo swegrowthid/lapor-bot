@@ -30,7 +30,7 @@ func (uc *DisconnectStravaUsecase) Execute(ctx context.Context, userID string) (
 	}
 
 	if account == nil {
-		return "❌ Kamu belum menghubungkan akun Strava. Gunakan /strava untuk menghubungkan.", nil
+		return "❌ *Strava belum terhubung*\nHubungkan dulu dengan `/strava`.", nil
 	}
 
 	// Refresh token if it is expired or close to expiring (within 5 minutes)
@@ -59,5 +59,5 @@ func (uc *DisconnectStravaUsecase) Execute(ctx context.Context, userID string) (
 		return "", fmt.Errorf("gagal memutus koneksi Strava di database: %w", err)
 	}
 
-	return "✅ *Akun Strava berhasil diputus!*\n\nAktivitas Strava-mu tidak akan lagi otomatis dilaporkan.\nGunakan /strava jika ingin menghubungkan kembali.", nil
+	return "✅ *Strava terputus*\nAktivitas Strava tidak lagi masuk otomatis.\nHubungkan lagi: `/strava`", nil
 }

@@ -57,7 +57,6 @@ func main() {
 	resetSessionUC := usecase.NewResetSessionUsecase(repo)
 	motivationUC := usecase.NewGetMotivationUsecase()
 	helpUC := usecase.NewGetHelpUsecase()
-	goalUC := usecase.NewGoalUsecase(repo)
 	weeklyRanksAnnouncementUC := usecase.NewWeeklyHunterRanksAnnouncementUsecase(repo)
 	dailyQuestUC := usecase.NewDailyQuestUsecase(repo)
 
@@ -427,39 +426,7 @@ func main() {
 		log.Fatalf("Invalid NOTIFY_INACTIVE_TIME %q: %v", cfg.NotifyInactiveTime, err)
 	}
 
-	leaderboardSchedule, err := scheduler.ParseDaily(cfg.NotifyLeaderboardTime, jakartaLoc)
-	if err != nil {
-		log.Fatalf("Invalid NOTIFY_LEADERBOARD_TIME %q: %v", cfg.NotifyLeaderboardTime, err)
-	}
-
-	goalCleanupSchedule, err := scheduler.ParseDaily("00:10", jakartaLoc)
-	if err != nil {
-		log.Fatalf("Invalid goal cleanup schedule: %v", err)
-	}
-
-	dailyQuestSchedule, err := scheduler.ParseDaily("04:00", jakartaLoc)
-	if err != nil {
-		log.Fatalf("Invalid daily quest schedule: %v", err)
-	}
-
 	sched := scheduler.NewScheduler(appCtx)
-
-	sched.AddJob(&scheduler.Job{
-		Name:    "goal-cleanup",
-		Freq:    goalCleanupSchedule,
-		Recover: false,
-		Fn: func(ctx context.Context) error {
-			deleted, err := goalUC.CleanupExpired(ctx, time.Now().In(jakartaLoc))
-			if err != nil {
-				log.Printf("[SCHEDULER] Goal cleanup failed: %v", err)
-				return err
-			}
-			if deleted > 0 {
-				log.Printf("[SCHEDULER] Goal cleanup deleted %d expired goal(s)", deleted)
-			}
-			return nil
-		},
-	})
 
 	sched.AddJob(&scheduler.Job{
 		Name:    "morning-workout-checkpoint",
@@ -506,35 +473,6 @@ func main() {
 	})
 
 	sched.AddJob(&scheduler.Job{
-		Name:    "leaderboard",
-		Freq:    leaderboardSchedule,
-		Recover: false,
-		Fn: func(ctx context.Context) error {
-			if cfg.GroupID == "" || !waService.IsLoggedIn() || !waService.GetClient().IsConnected() {
-				return fmt.Errorf("not connected or no group configured")
-			}
-			log.Println("[SCHEDULER] Running daily leaderboard...")
-			response, err := leaderboardUC.Execute(ctx)
-			if err != nil {
-				log.Printf("[SCHEDULER] Leaderboard failed: %v", err)
-				return err
-			}
-
-			response += usecase.BuildWellnessReminder()
-			response += "\n\n🌐 Lihat klasemen & stats: https://lapor-bot.web.id/"
-
-			targetJID, err := types.ParseJID(cfg.GroupID)
-			if err != nil {
-				return fmt.Errorf("invalid GroupID: %w", err)
-			}
-			msg := &waE2E.Message{
-				Conversation: &response,
-			}
-			return sender.SendHighPriority(ctx, targetJID, msg)
-		},
-	})
-
-	sched.AddJob(&scheduler.Job{
 		Name:    "weekly-ranks-announcement",
 		Freq:    scheduler.WeeklySchedule{Weekday: time.Monday, Hour: 7, Minute: 0, Loc: jakartaLoc},
 		Recover: false,
@@ -557,19 +495,6 @@ func main() {
 				Conversation: &response,
 			}
 			return sender.SendHighPriority(ctx, targetJID, msg)
-		},
-	})
-
-	sched.AddJob(&scheduler.Job{
-		Name:    "daily-quest-sender",
-		Freq:    dailyQuestSchedule,
-		Recover: false,
-		Fn: func(ctx context.Context) error {
-			if !waService.IsLoggedIn() || !waService.GetClient().IsConnected() {
-				return fmt.Errorf("not connected to WhatsApp")
-			}
-			log.Println("[SCHEDULER] Distributing daily quests...")
-			return dailyQuestUC.SendDailyQuests(ctx, time.Now().In(jakartaLoc), waService.GetClient(), sender, cfg.GroupID)
 		},
 	})
 

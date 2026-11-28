@@ -194,11 +194,6 @@ func (uc *HandleMessageUsecase) Execute(ctx context.Context, userID, name, messa
 	// 	return MessageResponse{Text: text}, err
 	// }
 
-	// if hasCommand(msg, "/leaderboard") {
-	// 	text, err := uc.leaderboardUC.Execute(ctx)
-	// 	return MessageResponse{Text: text}, err
-	// }
-
 	// if hasCommand(msg, "/mystats") {
 	// 	text, err := uc.myStatsUC.Execute(ctx, userID, name)
 	// 	return MessageResponse{Text: text}, err
@@ -218,12 +213,12 @@ func (uc *HandleMessageUsecase) Execute(ctx context.Context, userID, name, messa
 		if isGroup {
 			waLink, ok := uc.linkStravaUC.GetWhatsAppStartURL("/strava")
 			if ok {
-				text := fmt.Sprintf("🚴‍♂️ *Integrasi Strava* 🏃‍♂️\n\nUntuk menghubungkan Strava, silakan chat saya di private.\nKlik link di bawah ini:\n\n%s\n\nLalu kirim *%s* di chat private.", waLink, "/strava")
+				text := fmt.Sprintf("🚴 *Hubungkan Strava*\n\nChat saya di private dulu lewat link ini:\n%s\n\nLalu kirim `/strava` di sana.", waLink)
 				return MessageResponse{Text: text}, nil
 			}
 		}
 		authURL := uc.linkStravaUC.GetAuthURL(userID, name)
-		text := fmt.Sprintf("🚴‍♂️ *Integrasi Strava* 🏃‍♂️\n\nKlik link di bawah ini untuk menghubungkan akun Strava kamu:\n\n%s\n\nSetelah berhasil, aktivitas larimu akan otomatis dilaporkan! 🎉", authURL)
+		text := fmt.Sprintf("🚴 *Hubungkan Strava*\n\nBeri izin lewat link ini:\n%s\n\nSetelah itu aktivitas Strava masuk otomatis.", authURL)
 		return MessageResponse{Text: text}, nil
 	}
 

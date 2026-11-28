@@ -111,18 +111,22 @@ func TestBuildReminderMessage(t *testing.T) {
 		{UserID: "628222222222", Name: "Active Two", LastReportDate: now},
 	}
 
-	msg, mentions := BuildReminderMessage(users, weeklyGroups, hallOfFame, comebackCounts, activeToday)
+	msg := BuildReminderMessage(users, weeklyGroups, hallOfFame, comebackCounts, activeToday)
 
 	// Print the actual message so you can see it
 	fmt.Println("=== GENERATED MESSAGE ===")
 	fmt.Println(msg)
 	fmt.Println("=== END MESSAGE ===")
-	fmt.Printf("\nTotal mentions: %d\n", len(mentions))
 	fmt.Printf("Weekly groups: %d, Hall of Fame: %d\n", len(weeklyGroups), len(hallOfFame))
 
 	// Basic assertions
-	if len(mentions) == 0 {
-		t.Error("expected mentions to be non-empty")
+	if strings.Contains(msg, "@") {
+		t.Error("reminder must not contain @mentions")
+	}
+	for _, u := range users {
+		if strings.Contains(msg, u.user.UserID) {
+			t.Errorf("reminder must not contain phone number %s", u.user.UserID)
+		}
 	}
 	if msg == "" {
 		t.Error("expected message to be non-empty")
@@ -138,10 +142,13 @@ func TestBuildReminderMessage(t *testing.T) {
 	if len(hallOfFame) == 0 {
 		t.Error("expected hall of fame to have users")
 	}
-	if !strings.Contains(msg, "Apresiasi buat yang sudah olahraga hari ini") {
-		t.Error("expected reminder to appreciate users who already exercised today")
+	if !strings.Contains(msg, "⭐ *Mantan juara streak:* Faqih Nur Fahmi (6 mgg)") {
+		t.Errorf("hall of fame should lead with the longest streak, got %q", msg)
 	}
-	if !strings.Contains(msg, "Ada *2 orang* yang sudah bergerak") {
+	if !strings.Contains(msg, "+7 lain") {
+		t.Errorf("hall of fame should cap its name list, got %q", msg)
+	}
+	if !strings.Contains(msg, "👏 *2 hunter* sudah olahraga hari ini.") {
 		t.Error("expected reminder to appreciate active users collectively")
 	}
 	if !strings.Contains(msg, "/lapor sidequest") {
@@ -151,11 +158,23 @@ func TestBuildReminderMessage(t *testing.T) {
 		if strings.Contains(msg, active.Name) || strings.Contains(msg, active.UserID) {
 			t.Errorf("active user %s should be appreciated collectively without name or ID", active.UserID)
 		}
-		mentionedJID := active.UserID + "@s.whatsapp.net"
-		for _, mention := range mentions {
-			if mention == mentionedJID {
-				t.Errorf("active user %s should not be mentioned", active.UserID)
-			}
+	}
+}
+
+func TestDisplayNameNeverReturnsPhoneNumber(t *testing.T) {
+	cases := []struct {
+		name string
+		want string
+	}{
+		{"Kyomel", "Kyomel"},
+		{"  Aufa Wibowo  ", "Aufa Wibowo"},
+		{"", "hunter tanpa nama"},
+		{"6281234567890", "hunter tanpa nama"},
+	}
+	for _, tc := range cases {
+		got := displayName(&domain.Report{Name: tc.name})
+		if got != tc.want {
+			t.Errorf("displayName(%q) = %q, want %q", tc.name, got, tc.want)
 		}
 	}
 }

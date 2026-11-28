@@ -87,6 +87,15 @@ func FormatJobClass(id string) string {
 	return fmt.Sprintf("%s %s", job.Name, job.Icon)
 }
 
+// JobClassName returns only the job name, without the icon glyph.
+func JobClassName(id string) string {
+	job, ok := GetJobClass(id)
+	if !ok {
+		return "Belum memilih job"
+	}
+	return job.Name
+}
+
 // JobClassPrimaryAttribute returns the attribute specialty used for daily
 // side-quest rotation and report fallback. Each job has a unique primary
 // attribute so specializations are diverse:

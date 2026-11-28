@@ -200,7 +200,7 @@ func TestCancelReport_NoReport(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if msg != "Halo Budi, kamu belum pernah laporan. Belum ada yang bisa dibatalkan." {
+	if !strings.Contains(msg, "ℹ️ *Belum ada laporan*") || !strings.Contains(msg, "Belum ada yang bisa dibatalkan.") {
 		t.Fatalf("unexpected message: %s", msg)
 	}
 	if repo.deletedLog {
@@ -226,7 +226,7 @@ func TestCancelReport_NotToday(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if msg != "Halo Budi, tidak menemukan laporan untuk hari ini." {
+	if !strings.Contains(msg, "ℹ️ *Tidak ada laporan hari ini*") {
 		t.Fatalf("unexpected message: %s", msg)
 	}
 	if repo.deletedLog {
@@ -250,7 +250,7 @@ func TestCancelReport_NoActivityDates(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if msg != "Halo Budi, tidak ada aktivitas yang tercatat." {
+	if !strings.Contains(msg, "ℹ️ *Belum ada aktivitas*") {
 		t.Fatalf("unexpected message: %s", msg)
 	}
 	if repo.deletedLog {
@@ -275,7 +275,7 @@ func TestCancelReport_TodayNotInDates(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if msg != "Halo Budi, tidak menemukan laporan untuk hari ini." {
+	if !strings.Contains(msg, "ℹ️ *Tidak ada laporan hari ini*") {
 		t.Fatalf("unexpected message: %s", msg)
 	}
 	if repo.deletedLog {
