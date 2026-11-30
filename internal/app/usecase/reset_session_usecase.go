@@ -262,7 +262,8 @@ Karena nilai & aturan Season 1 masih trial dan belum final. Supaya adil, semua p
 Kirim /lapor untuk laporan aktivitas pertama kamu dan mulai membangun skor dari awal!
 
 *Semangat Season 2 yang baru!* 🚀🔥
-`}
+`
+}
 
 // ScheduleSessionReset starts a background goroutine that automatically resets
 // season data every 4 months (Jan 1, May 1, Sep 1) at 00:00 WIB.

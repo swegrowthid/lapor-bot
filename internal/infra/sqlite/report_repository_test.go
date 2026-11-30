@@ -730,7 +730,7 @@ func TestReportRepository_GuildWarAndSeasonArchive(t *testing.T) {
 	if len(entries) != 3 || entries[0].Name != "Ranger One" || entries[0].Points != 120 || entries[0].Rank != 1 {
 		t.Fatalf("unexpected season snapshot: %+v", entries)
 	}
-	if err := db.QueryRowContext(ctx, `UPDATE user_reports SET name = 'Changed', job_class = 'healer' WHERE user_id = 'r1'`).Err(); err != nil {
+	if _, err := db.ExecContext(ctx, `UPDATE user_reports SET name = 'Changed', job_class = 'healer' WHERE user_id = 'r1'`); err != nil {
 		t.Fatalf("change current profile: %v", err)
 	}
 	entries, err = repo.GetHallOfFame(ctx, 2)

@@ -14,6 +14,7 @@ import (
 
 	"github.com/fardannozami/whatsapp-gateway/internal/app/usecase"
 	"github.com/fardannozami/whatsapp-gateway/internal/config"
+	"github.com/fardannozami/whatsapp-gateway/internal/domain"
 	botHTTP "github.com/fardannozami/whatsapp-gateway/internal/infra/http"
 	"github.com/fardannozami/whatsapp-gateway/internal/infra/repository"
 	"github.com/fardannozami/whatsapp-gateway/internal/infra/strava"
@@ -57,7 +58,11 @@ func main() {
 	resetSessionUC := usecase.NewResetSessionUsecase(repo)
 	motivationUC := usecase.NewGetMotivationUsecase()
 	helpUC := usecase.NewGetHelpUsecase()
-	weeklyWrappedUC := usecase.NewWeeklyWrappedUsecase(repo)
+	weeklyWrappedRepo, ok := repo.(domain.WeeklyWrappedRepository)
+	if !ok {
+		log.Fatal("report repository does not support weekly wrapped")
+	}
+	weeklyWrappedUC := usecase.NewWeeklyWrappedUsecase(weeklyWrappedRepo)
 	weeklyRanksAnnouncementUC := usecase.NewWeeklyHunterRanksAnnouncementUsecase(repo)
 	dailyQuestUC := usecase.NewDailyQuestUsecase(repo)
 
