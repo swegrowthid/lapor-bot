@@ -4,6 +4,8 @@ import type {
   GlobalSummary,
   JobInfo,
   StravaStatus,
+  GuildWarResult,
+  HallOfFameResult,
 } from "@lapor-bot/shared";
 import { HttpClient } from "../http/HttpClient";
 import type { GetTokenFn, OnUnauthorizedFn } from "../http/HttpClient";
@@ -26,6 +28,16 @@ export class HttpReportRepository
 
   async getSummary(): Promise<GlobalSummary> {
     return this.get<GlobalSummary>("/api/summary");
+  }
+
+  async getGuildWar(month?: string): Promise<GuildWarResult> {
+    const query = month ? `?month=${encodeURIComponent(month)}` : "";
+    return this.get<GuildWarResult>(`/api/guild-war${query}`);
+  }
+
+  async getHallOfFame(season?: number): Promise<HallOfFameResult> {
+    const query = season ? `?season=${season}` : "";
+    return this.get<HallOfFameResult>(`/api/hall-of-fame${query}`);
   }
 
   async updateName(

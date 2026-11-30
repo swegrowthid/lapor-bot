@@ -3,6 +3,8 @@ import type {
   GlobalSummary,
   JobInfo,
   StravaStatus,
+  GuildWarResult,
+  HallOfFameResult,
 } from "../types";
 
 export interface ReportResult {
@@ -20,6 +22,8 @@ export interface LoginResult {
 export interface IReportRepository {
   getLeaderboard(): Promise<EnrichedReport[]>;
   getSummary(): Promise<GlobalSummary>;
+  getGuildWar(month?: string): Promise<GuildWarResult>;
+  getHallOfFame(season?: number): Promise<HallOfFameResult>;
   updateName(name: string): Promise<{ success: boolean; message: string }>;
   selectJob(jobId: string): Promise<{ success: boolean; message: string }>;
   setGoal(

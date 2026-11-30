@@ -119,6 +119,7 @@ func (uc *CancelReportUsecase) cancelRepeatReport(ctx context.Context, report *d
 	events := uc.todayEvents(ctx, report.UserID, today, domain.ActivityKindRegularReport)
 
 	pointsReversed, walkReversed, texts := repeatReversalAmounts(events)
+	jobPointsReversed := jobPointsForCancellation(events, false)
 	if len(events) == 0 {
 		// Pre-ledger fallback: a same-day repeat always granted base/2 points.
 		pointsReversed = repeatCancelPoints
@@ -138,7 +139,7 @@ func (uc *CancelReportUsecase) cancelRepeatReport(ctx context.Context, report *d
 	if len(events) > 0 {
 		if cr, ok := uc.repo.(cancelActivityRepository); ok {
 			cancelEvent := buildCancelEvent(report.UserID, today, now, domain.ActivityKindRegularReport,
-				-pointsReversed, -1, 0, -walkReversed, strings.Join(texts, "\n"))
+				-pointsReversed, -1, 0, -walkReversed, strings.Join(texts, "\n"), jobPointsReversed)
 			rem, err := cr.CancelActivityEvents(ctx, report, cancelEvent, domain.ActivityKindRegularReport, false)
 			if err != nil {
 				return "", err
@@ -192,6 +193,7 @@ func (uc *CancelReportUsecase) cancelFullDay(ctx context.Context, report *domain
 
 	events := uc.todayEvents(ctx, report.UserID, today, domain.ActivityKindRegularReport)
 	pointsReversed, walkReversed, texts := netReversalAmounts(events)
+	jobPointsReversed := jobPointsForCancellation(events, true)
 	if len(events) == 0 {
 		// Pre-ledger fallback estimate: first report base + repeat halves.
 		// Streak bonuses bundled into today's grants are not knowable here, so
@@ -243,7 +245,7 @@ func (uc *CancelReportUsecase) cancelFullDay(ctx context.Context, report *domain
 	if len(events) > 0 {
 		if cr, ok := uc.repo.(cancelActivityRepository); ok {
 			cancelEvent := buildCancelEvent(report.UserID, today, now, domain.ActivityKindRegularReport,
-				-pointsReversed, -dailyCount, 0, -walkReversed, strings.Join(texts, "\n"))
+				-pointsReversed, -dailyCount, 0, -walkReversed, strings.Join(texts, "\n"), jobPointsReversed)
 			if _, err := cr.CancelActivityEvents(ctx, newReport, cancelEvent, domain.ActivityKindRegularReport, true); err != nil {
 				return "", err
 			}
@@ -291,6 +293,7 @@ func (uc *CancelReportUsecase) cancelSideQuestToday(ctx context.Context, report 
 	countReversed := 1
 	var pointsReversed, walkReversed int
 	var texts []string
+	jobPointsReversed := jobPointsForCancellation(events, cancelAll)
 	if cancelAll {
 		countReversed = dailyCount
 		pointsReversed, walkReversed, texts = netReversalAmounts(events)
@@ -330,7 +333,7 @@ func (uc *CancelReportUsecase) cancelSideQuestToday(ctx context.Context, report 
 	if len(events) > 0 {
 		if cr, ok := uc.repo.(cancelActivityRepository); ok {
 			cancelEvent := buildCancelEvent(report.UserID, today, now, domain.ActivityKindSideQuest,
-				-pointsReversed, 0, -countReversed, -walkReversed, strings.Join(texts, "\n"))
+				-pointsReversed, 0, -countReversed, -walkReversed, strings.Join(texts, "\n"), jobPointsReversed)
 			rem, err := cr.CancelActivityEvents(ctx, report, cancelEvent, domain.ActivityKindSideQuest, cancelAll)
 			if err != nil {
 				return "", err
@@ -505,11 +508,26 @@ func (uc *CancelReportUsecase) reverseWalkSteps(ctx context.Context, userID stri
 // buildCancelEvent assembles the compensating ledger entry for a cancellation.
 // Deltas are negative so a replay of the ledger nets to the remaining value;
 // walkDelta is likewise negated into the metadata's walk_steps field.
-func buildCancelEvent(userID string, activityDate, occurredAt time.Time, kind string, pointsDelta, regularDelta, sideQuestDelta, walkDelta int, activityText string) domain.ReportActivityEvent {
+type jobPointReversal struct {
+	byJob   map[string]int
+	byEvent map[string]int
+}
+
+func buildCancelEvent(userID string, activityDate, occurredAt time.Time, kind string, pointsDelta, regularDelta, sideQuestDelta, walkDelta int, activityText string, jobPoints jobPointReversal) domain.ReportActivityEvent {
 	seasonNumber, _ := GetCurrentSessionInfo(occurredAt)
 	metadata := "{}"
+	meta := make(map[string]any)
 	if walkDelta != 0 {
-		if b, err := json.Marshal(map[string]int{"walk_steps": walkDelta}); err == nil {
+		meta["walk_steps"] = walkDelta
+	}
+	if len(jobPoints.byJob) > 0 {
+		meta["job_points"] = jobPoints.byJob
+	}
+	if len(jobPoints.byEvent) > 0 {
+		meta["event_points"] = jobPoints.byEvent
+	}
+	if len(meta) > 0 {
+		if b, err := json.Marshal(meta); err == nil {
 			metadata = string(b)
 		}
 	}
@@ -541,6 +559,82 @@ func repeatReversalAmounts(events []domain.ReportActivityEvent) (points, walk in
 	return max(0, latest.PointsDelta), max(0, walkStepsFromEventMetadata(latest.MetadataJSON)), []string{latest.ActivityText}
 }
 
+func jobPointsForCancellation(events []domain.ReportActivityEvent, cancelAll bool) jobPointReversal {
+	result := jobPointReversal{byJob: make(map[string]int), byEvent: make(map[string]int)}
+	netByEvent := make(map[string]int)
+	forwardByID := make(map[string]domain.ReportActivityEvent)
+	for _, event := range events {
+		if event.Source == cancelEventSource {
+			for eventID, points := range eventPointsFromMetadata(event.MetadataJSON) {
+				netByEvent[eventID] += points
+			}
+			continue
+		}
+		if event.JobClass == "" || event.PointsDelta <= 0 || (event.RegularCountDelta <= 0 && event.SideQuestCountDelta <= 0) {
+			continue
+		}
+		forwardByID[event.EventID] = event
+		netByEvent[event.EventID] += event.PointsDelta
+	}
+
+	if !cancelAll {
+		for i := len(events) - 1; i >= 0; i-- {
+			latest := events[i]
+			if latest.Source == cancelEventSource || (latest.RegularCountDelta <= 0 && latest.SideQuestCountDelta <= 0) {
+				continue
+			}
+			remaining := netByEvent[latest.EventID]
+			if remaining <= 0 {
+				continue
+			}
+			if latest.JobClass == "" {
+				break
+			}
+			points := min(latest.PointsDelta, remaining)
+			result.byEvent[latest.EventID] = -points
+			result.byJob[latest.JobClass] = -points
+			break
+		}
+		return result
+	}
+
+	for eventID, remaining := range netByEvent {
+		if remaining <= 0 {
+			continue
+		}
+		if event, ok := forwardByID[eventID]; ok {
+			points := min(event.PointsDelta, remaining)
+			result.byEvent[eventID] = -points
+			result.byJob[event.JobClass] -= points
+		}
+	}
+	return result
+}
+
+func eventPointsFromMetadata(metadataJSON string) map[string]int {
+	var metadata struct {
+		EventPoints map[string]int `json:"event_points"`
+		JobPoints   map[string]int `json:"job_points"`
+	}
+	if metadataJSON == "" || json.Unmarshal([]byte(metadataJSON), &metadata) != nil {
+		return nil
+	}
+	if metadata.EventPoints != nil {
+		return metadata.EventPoints
+	}
+	return nil
+}
+
+func jobPointsFromMetadata(metadataJSON string) map[string]int {
+	var metadata struct {
+		JobPoints map[string]int `json:"job_points"`
+	}
+	if metadataJSON == "" || json.Unmarshal([]byte(metadataJSON), &metadata) != nil {
+		return nil
+	}
+	return metadata.JobPoints
+}
+
 // netReversalAmounts sums ALL of today's events (forward grants plus earlier
 // compensations) so a full-day cancel reverses exactly the remaining credited
 // value. Texts come from forward events only.
@@ -559,9 +653,20 @@ func netReversalAmounts(events []domain.ReportActivityEvent) (points, walk int, 
 }
 
 func latestForwardEvent(events []domain.ReportActivityEvent) *domain.ReportActivityEvent {
+	netByEvent := make(map[string]int)
+	for _, event := range events {
+		if event.Source == cancelEventSource {
+			for eventID, points := range eventPointsFromMetadata(event.MetadataJSON) {
+				netByEvent[eventID] += points
+			}
+			continue
+		}
+		netByEvent[event.EventID] += event.PointsDelta
+	}
 	for i := len(events) - 1; i >= 0; i-- {
-		if events[i].Source != cancelEventSource && (events[i].RegularCountDelta > 0 || events[i].SideQuestCountDelta > 0) {
-			return &events[i]
+		event := &events[i]
+		if event.Source != cancelEventSource && (event.RegularCountDelta > 0 || event.SideQuestCountDelta > 0) && netByEvent[event.EventID] > 0 {
+			return event
 		}
 	}
 	return nil

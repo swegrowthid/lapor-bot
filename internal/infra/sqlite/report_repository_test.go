@@ -166,6 +166,7 @@ func TestReportRepository_UpsertReportWithActivityEvent_WritesLedgerAndProjectio
 		RuleVersion:         1,
 		Source:              "whatsapp",
 		ActivityText:        "Side quest: pushup, walk",
+		JobClass:            "ranger",
 		MetadataJSON:        "{}",
 	}
 
@@ -174,15 +175,16 @@ func TestReportRepository_UpsertReportWithActivityEvent_WritesLedgerAndProjectio
 	}
 
 	var ledgerCount, pointsDelta, sideQuestDelta int
+	var storedJob string
 	if err := db.QueryRowContext(ctx, `
-		SELECT COUNT(*), COALESCE(SUM(points_delta), 0), COALESCE(SUM(sidequest_count_delta), 0)
+		SELECT COUNT(*), COALESCE(SUM(points_delta), 0), COALESCE(SUM(sidequest_count_delta), 0), MAX(job_class)
 		FROM report_events
 		WHERE user_id = ? AND season_number = ?
-	`, "user123", 2).Scan(&ledgerCount, &pointsDelta, &sideQuestDelta); err != nil {
+	`, "user123", 2).Scan(&ledgerCount, &pointsDelta, &sideQuestDelta, &storedJob); err != nil {
 		t.Fatalf("query report_events: %v", err)
 	}
-	if ledgerCount != 1 || pointsDelta != 7 || sideQuestDelta != 2 {
-		t.Fatalf("unexpected ledger values count=%d points=%d sidequests=%d", ledgerCount, pointsDelta, sideQuestDelta)
+	if ledgerCount != 1 || pointsDelta != 7 || sideQuestDelta != 2 || storedJob != "ranger" {
+		t.Fatalf("unexpected ledger values count=%d points=%d sidequests=%d job=%q", ledgerCount, pointsDelta, sideQuestDelta, storedJob)
 	}
 
 	var activitySideQuests int
@@ -658,6 +660,95 @@ func TestReportRepository_GetActivityCountsByDateRange(t *testing.T) {
 	}
 }
 
+func TestReportRepository_GuildWarAndSeasonArchive(t *testing.T) {
+	db, repo, cleanup := setupTestDB(t)
+	defer cleanup()
+	ctx := context.Background()
+
+	activityDate := time.Date(2026, time.September, 12, 0, 0, 0, 0, time.UTC)
+	reports := []*domain.Report{
+		{UserID: "r1", Name: "Ranger One", JobClass: "ranger", SeasonalPoints: 120, SeasonalActivityCount: 4, SeasonalMaxStreak: 3, LastReportDate: activityDate},
+		{UserID: "r2", Name: "Ranger Two", JobClass: "ranger", SeasonalPoints: 60, SeasonalActivityCount: 2, SeasonalMaxStreak: 1, LastReportDate: activityDate},
+		{UserID: "f1", Name: "Fighter One", JobClass: "fighter", SeasonalPoints: 50, SeasonalActivityCount: 3, SeasonalMaxStreak: 2, LastReportDate: activityDate},
+	}
+	for _, report := range reports {
+		if err := repo.UpsertReport(ctx, report); err != nil {
+			t.Fatalf("UpsertReport() error = %v", err)
+		}
+	}
+	events := []domain.ReportActivityEvent{
+		{EventID: "gw-r1", UserID: "r1", SeasonNumber: 2, Kind: domain.ActivityKindRegularReport, ActivityDate: activityDate, OccurredAt: activityDate, PointsDelta: 120, RegularCountDelta: 1, Source: "whatsapp", JobClass: "ranger", MetadataJSON: "{}"},
+		{EventID: "gw-r2", UserID: "r2", SeasonNumber: 2, Kind: domain.ActivityKindRegularReport, ActivityDate: activityDate, OccurredAt: activityDate, PointsDelta: 60, RegularCountDelta: 1, Source: "whatsapp", JobClass: "ranger", MetadataJSON: "{}"},
+		{EventID: "gw-f1", UserID: "f1", SeasonNumber: 2, Kind: domain.ActivityKindRegularReport, ActivityDate: activityDate, OccurredAt: activityDate, PointsDelta: 50, RegularCountDelta: 1, Source: "whatsapp", JobClass: "fighter", MetadataJSON: "{}"},
+		{EventID: "gw-cancel", UserID: "f1", SeasonNumber: 2, Kind: domain.ActivityKindRegularReport, ActivityDate: activityDate, OccurredAt: activityDate.Add(time.Hour), PointsDelta: -50, RegularCountDelta: -1, Source: "cancel", MetadataJSON: `{"job_points":{"fighter":-50}}`},
+	}
+	reportByUser := map[string]*domain.Report{"r1": reports[0], "r2": reports[1], "f1": reports[2]}
+	for _, event := range events[:3] {
+		report := *reportByUser[event.UserID]
+		if err := repo.UpsertReportWithActivityEvent(ctx, &report, event); err != nil {
+			t.Fatalf("UpsertReportWithActivityEvent() error = %v", err)
+		}
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO report_events (event_id, user_id, season_number, kind, activity_date, occurred_at_utc, recorded_at_utc, points_delta, regular_count_delta, source, job_class, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		events[3].EventID, events[3].UserID, events[3].SeasonNumber, events[3].Kind, events[3].ActivityDate.Format(time.DateOnly),
+		events[3].OccurredAt.Format(time.RFC3339), events[3].OccurredAt.Format(time.RFC3339), events[3].PointsDelta, events[3].RegularCountDelta,
+		events[3].Source, events[3].JobClass, events[3].MetadataJSON); err != nil {
+		t.Fatalf("insert cancellation event: %v", err)
+	}
+	warEntries, err := repo.GetGuildWarEntries(ctx, time.Date(2026, time.September, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, time.October, 1, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatalf("GetGuildWarEntries() error = %v", err)
+	}
+	if len(warEntries) != 2 {
+		t.Fatalf("expected 2 job entries, got %+v", warEntries)
+	}
+	for _, entry := range warEntries {
+		if entry.JobClass == "ranger" && (entry.Points != 180 || entry.ActiveContributors != 2) {
+			t.Fatalf("unexpected ranger score: %+v", entry)
+		}
+		if entry.JobClass == "fighter" && (entry.Points != 0 || entry.ActiveContributors != 0) {
+			t.Fatalf("cancelled fighter contribution should net to zero: %+v", entry)
+		}
+	}
+
+	if err := repo.ArchiveSeasonAndReset(ctx, 2); err != nil {
+		t.Fatalf("ArchiveSeasonAndReset() error = %v", err)
+	}
+	for _, report := range reports {
+		resetReport, err := repo.GetReport(ctx, report.UserID)
+		if err != nil {
+			t.Fatalf("GetReport() after reset: %v", err)
+		}
+		if resetReport.SeasonalPoints != 0 || resetReport.SeasonalActivityCount != 0 {
+			t.Fatalf("report was not reset: %+v", resetReport)
+		}
+	}
+	entries, err := repo.GetHallOfFame(ctx, 2)
+	if err != nil {
+		t.Fatalf("GetHallOfFame() error = %v", err)
+	}
+	if len(entries) != 3 || entries[0].Name != "Ranger One" || entries[0].Points != 120 || entries[0].Rank != 1 {
+		t.Fatalf("unexpected season snapshot: %+v", entries)
+	}
+	if err := db.QueryRowContext(ctx, `UPDATE user_reports SET name = 'Changed', job_class = 'healer' WHERE user_id = 'r1'`).Err(); err != nil {
+		t.Fatalf("change current profile: %v", err)
+	}
+	entries, err = repo.GetHallOfFame(ctx, 2)
+	if err != nil {
+		t.Fatalf("GetHallOfFame() after profile change error = %v", err)
+	}
+	if entries[0].Name != "Ranger One" || entries[0].JobClass != "ranger" {
+		t.Fatalf("snapshot changed with current profile: %+v", entries[0])
+	}
+	if err := repo.ArchiveSeasonAndReset(ctx, 2); err != nil {
+		t.Fatalf("repeated archive should be idempotent: %v", err)
+	}
+	entries, err = repo.GetHallOfFame(ctx, 2)
+	if err != nil || len(entries) != 3 || entries[0].Name != "Ranger One" {
+		t.Fatalf("repeated archive changed snapshot entries=%+v err=%v", entries, err)
+	}
+}
+
 func TestReportRepository_InitTable_Idempotent(t *testing.T) {
 	db, repo, cleanup := setupTestDB(t)
 	defer cleanup()
@@ -689,6 +780,38 @@ func TestReportRepository_InitTable_Idempotent(t *testing.T) {
 	}
 	if got == nil {
 		t.Error("Report should exist")
+	}
+}
+
+func TestReportRepository_InitTable_AddsGuildWarAndHallOfFameSchema(t *testing.T) {
+	db, repo, cleanup := setupTestDB(t)
+	defer cleanup()
+	ctx := context.Background()
+	if err := repo.UpsertReport(ctx, &domain.Report{UserID: "legacy", Name: "Legacy", LastReportDate: time.Now()}); err != nil {
+		t.Fatalf("insert legacy report: %v", err)
+	}
+	if _, err := db.ExecContext(ctx, `INSERT INTO report_events (event_id, user_id, season_number, kind, activity_date, occurred_at_utc, recorded_at_utc, points_delta, regular_count_delta, source, metadata_json) VALUES ('legacy-event', 'legacy', 2, 'regular_report', '2026-09-01', '2026-09-01T10:00:00Z', '2026-09-01T10:00:00Z', 10, 1, 'whatsapp', '{}')`); err != nil {
+		t.Fatalf("insert legacy event: %v", err)
+	}
+	if _, err := db.ExecContext(ctx, `ALTER TABLE report_events DROP COLUMN job_class`); err != nil {
+		t.Fatalf("simulate old schema: %v", err)
+	}
+	if err := repo.InitTable(ctx); err != nil {
+		t.Fatalf("upgrade old schema: %v", err)
+	}
+	var jobClass string
+	if err := db.QueryRowContext(ctx, `SELECT job_class FROM report_events WHERE event_id = 'legacy-event'`).Scan(&jobClass); err != nil {
+		t.Fatalf("read migrated job_class: %v", err)
+	}
+	if jobClass != "" {
+		t.Fatalf("new column should default to empty string, got %q", jobClass)
+	}
+	var tables int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('season_hall_of_fame', 'season_archive_markers')`).Scan(&tables); err != nil {
+		t.Fatalf("check archive tables: %v", err)
+	}
+	if tables != 2 {
+		t.Fatalf("expected both archive tables, got %d", tables)
 	}
 }
 

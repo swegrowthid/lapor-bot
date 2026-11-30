@@ -451,6 +451,7 @@ func (uc *ReportActivityUsecase) execute(ctx context.Context, userID, name strin
 		regularCountDelta:   boolToInt(!isSideQuest),
 		sideQuestCountDelta: opts.sideQuestCount,
 		activityText:        goalActivityTextWithFallback(workout, opts.activityText),
+		jobClass:            report.JobClass,
 		walkSteps:           opts.walkSteps,
 		attribute:           chosenAttribute,
 	}); err != nil {
@@ -816,6 +817,7 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 		regularCountDelta:   1,
 		sideQuestCountDelta: 0,
 		activityText:        goalActivityTextWithFallback(workout, activityText),
+		jobClass:            report.JobClass,
 		walkSteps:           walkSteps,
 		attribute:           chosenAttribute,
 	}); err != nil {
@@ -957,6 +959,7 @@ type reportActivityEventInput struct {
 	regularCountDelta   int
 	sideQuestCountDelta int
 	activityText        string
+	jobClass            string
 	walkSteps           int
 	// attribute is the chosen attribute granted by this report ("" when the
 	// user has no job). Recorded in event metadata so a future cancellation
@@ -993,6 +996,7 @@ func (uc *ReportActivityUsecase) upsertReportWithActivity(ctx context.Context, r
 			RuleVersion:         1,
 			Source:              "whatsapp",
 			ActivityText:        input.activityText,
+			JobClass:            input.jobClass,
 			MetadataJSON:        metadata,
 		}
 		return repo.UpsertReportWithActivityEvent(ctx, report, event)

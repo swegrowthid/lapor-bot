@@ -14,6 +14,7 @@ import { StatsOverview } from "./StatsOverview";
 import { LeaderboardTable } from "./LeaderboardTable";
 import { ProfileModal } from "./ProfileModal";
 import { MotivationBanner } from "./MotivationBanner";
+import { GuildWarPanel, HallOfFamePanel } from "./GamificationPanels";
 
 export type DashboardRoute = "commands" | "login" | "personal";
 
@@ -108,7 +109,12 @@ export function DashboardPage({
           />
         </div>
 
-        <div className="order-1 md:order-2">
+        <div className="order-1 grid gap-4 md:order-2 md:grid-cols-2 md:gap-6">
+          <GuildWarPanel />
+          <HallOfFamePanel />
+        </div>
+
+        <div className="order-2 md:order-3">
           {loading ? (
             <div
               className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-panel py-16"

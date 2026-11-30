@@ -3,6 +3,7 @@ export * from "./domain/repositories";
 export * from "./providers/RepositoryProvider";
 export * from "./providers/AuthProvider";
 export * from "./hooks/useReports";
+export * from "./hooks/useGamification";
 export * from "./hooks/useAuth";
 
 export { ATTRIBUTE_MIN, clampAttribute, attributeBarWidth } from "./attributes";

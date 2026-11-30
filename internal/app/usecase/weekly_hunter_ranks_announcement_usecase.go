@@ -17,6 +17,29 @@ func NewWeeklyHunterRanksAnnouncementUsecase(repo domain.ReportRepository) *Week
 	return &WeeklyHunterRanksAnnouncementUsecase{repo: repo}
 }
 
+func (u *WeeklyHunterRanksAnnouncementUsecase) ExecuteHighlight(ctx context.Context, now time.Time) (string, error) {
+	reports, err := u.repo.GetAllReports(ctx)
+	if err != nil {
+		return "", fmt.Errorf("failed to get reports: %w", err)
+	}
+	domain.SortReports(reports, domain.SortBySeasonRank)
+	rows := make([]string, 0, 3)
+	for _, report := range reports {
+		if !domain.HasSeasonActivity(report) {
+			continue
+		}
+		rows = append(rows, fmt.Sprintf("%d. %s — %s (%s)", len(rows)+1, report.Name,
+			domain.GetSeasonRank(report.SeasonalPoints).Name, domain.FormatStepsID(report.SeasonalPoints)))
+		if len(rows) == 3 {
+			break
+		}
+	}
+	if len(rows) == 0 {
+		return "", nil
+	}
+	return "🏹 *Top hunter season ini*\n" + strings.Join(rows, "\n"), nil
+}
+
 func (u *WeeklyHunterRanksAnnouncementUsecase) Execute(ctx context.Context, now time.Time) (string, error) {
 	reports, err := u.repo.GetAllReports(ctx)
 	if err != nil {

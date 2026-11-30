@@ -57,6 +57,8 @@ func (s *Server) RegisterHandlers(mux *http.ServeMux) {
 	mux.HandleFunc("/strava/webhook", s.HandleStravaWebhook)
 	mux.HandleFunc("/api/leaderboard", s.HandleLeaderboard)
 	mux.HandleFunc("/api/summary", s.HandleSummary)
+	mux.HandleFunc("GET /api/guild-war", s.HandleGuildWar)
+	mux.HandleFunc("GET /api/hall-of-fame", s.HandleHallOfFame)
 	mux.HandleFunc("/api/motivation", s.HandleMotivation)
 	mux.HandleFunc("GET /api/jobs", s.HandleListJobs)
 	mux.HandleFunc("/", s.HandleStatic)
@@ -677,6 +679,68 @@ func (s *Server) HandleLeaderboard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.writeJSON(w, http.StatusOK, enriched)
+}
+
+func (s *Server) HandleGuildWar(w http.ResponseWriter, r *http.Request) {
+	loc, _ := time.LoadLocation("Asia/Jakarta")
+	if loc == nil {
+		loc = time.FixedZone("WIB", 7*3600)
+	}
+	now := time.Now().In(loc)
+	year, month := now.Year(), now.Month()
+	if value := r.URL.Query().Get("month"); value != "" {
+		parsed, err := time.Parse("2006-01", value)
+		minimumMonth := time.Date(usecase.ReportEventLedgerYear, usecase.ReportEventLedgerMonth, 1, 0, 0, 0, 0, loc).AddDate(0, 1, 0)
+		monthIsBeforeLedger := parsed.Year() < minimumMonth.Year() || (parsed.Year() == minimumMonth.Year() && parsed.Month() < minimumMonth.Month())
+		monthIsInFuture := parsed.Year() > now.Year() || (parsed.Year() == now.Year() && parsed.Month() > now.Month())
+		if err != nil || parsed.Format("2006-01") != value || monthIsBeforeLedger || monthIsInFuture {
+			s.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "month harus format YYYY-MM, mulai Juli 2026 dan tidak boleh di masa depan"})
+			return
+		}
+		year, month = parsed.Year(), parsed.Month()
+	}
+	repo, ok := s.repo.(domain.GuildWarRepository)
+	if !ok {
+		s.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Guild War belum tersedia"})
+		return
+	}
+	result, err := usecase.NewGuildWarUsecase(repo).Execute(r.Context(), year, month, loc)
+	if err != nil {
+		s.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	s.writeJSON(w, http.StatusOK, result)
+}
+
+func (s *Server) HandleHallOfFame(w http.ResponseWriter, r *http.Request) {
+	repo, ok := s.repo.(domain.HallOfFameRepository)
+	if !ok {
+		s.writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Hall of Fame belum tersedia"})
+		return
+	}
+	latest, err := repo.LatestArchivedSeason(r.Context())
+	if err != nil {
+		s.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	season := latest
+	if value := r.URL.Query().Get("season"); value != "" {
+		parsed, parseErr := strconv.Atoi(value)
+		if parseErr != nil || parsed < 1 || parsed > latest {
+			s.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "season tidak valid"})
+			return
+		}
+		season = parsed
+	}
+	entries := make([]domain.HallOfFameEntry, 0)
+	if season > 0 {
+		entries, err = repo.GetHallOfFame(r.Context(), season)
+		if err != nil {
+			s.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
+	}
+	s.writeJSON(w, http.StatusOK, domain.HallOfFameResult{LatestSeason: latest, Season: season, Entries: entries})
 }
 
 func (s *Server) HandleSummary(w http.ResponseWriter, r *http.Request) {

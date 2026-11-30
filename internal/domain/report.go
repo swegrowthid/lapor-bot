@@ -355,7 +355,75 @@ type ReportActivityEvent struct {
 	RuleVersion         int
 	Source              string
 	ActivityText        string
+	JobClass            string
 	MetadataJSON        string
+}
+
+type WeeklyWrappedEntry struct {
+	UserID           string
+	Name             string
+	ActiveDays       int
+	RegularReports   int
+	SidequestReports int
+	Points           int
+}
+
+type GuildWarEntry struct {
+	JobClass           string
+	Points             int
+	ActiveContributors int
+}
+
+type HallOfFameEntry struct {
+	SeasonNumber int    `json:"season_number"`
+	Rank         int    `json:"rank"`
+	UserID       string `json:"user_id"`
+	Name         string `json:"name"`
+	JobClass     string `json:"job_class"`
+	JobName      string `json:"job_name"`
+	JobIcon      string `json:"job_icon"`
+	Points       int    `json:"points"`
+	ActiveDays   int    `json:"active_days"`
+	MaxStreak    int    `json:"max_streak"`
+}
+
+type GuildWarScore struct {
+	JobClass           string  `json:"job_class"`
+	JobName            string  `json:"job_name"`
+	JobIcon            string  `json:"job_icon"`
+	TotalPoints        int     `json:"total_points"`
+	ActiveContributors int     `json:"active_contributors"`
+	AveragePoints      float64 `json:"average_points"`
+}
+
+type GuildWarResult struct {
+	Month  string          `json:"month"`
+	Scores []GuildWarScore `json:"scores"`
+	Winner string          `json:"winner,omitempty"`
+	Tied   bool            `json:"tied"`
+}
+
+type HallOfFameResult struct {
+	LatestSeason int               `json:"latest_season"`
+	Season       int               `json:"season"`
+	Entries      []HallOfFameEntry `json:"entries"`
+}
+
+type GuildWarRepository interface {
+	GetGuildWarEntries(context.Context, time.Time, time.Time) ([]GuildWarEntry, error)
+}
+
+type HallOfFameRepository interface {
+	GetHallOfFame(context.Context, int) ([]HallOfFameEntry, error)
+	LatestArchivedSeason(context.Context) (int, error)
+}
+
+type SeasonArchiveRepository interface {
+	ArchiveSeasonAndReset(context.Context, int) error
+}
+
+type WeeklyWrappedRepository interface {
+	GetWeeklyWrappedEntries(context.Context, time.Time, time.Time) ([]WeeklyWrappedEntry, error)
 }
 
 // GetToday returns the normalized "today" (midnight) based on the cutoff offset.
@@ -389,6 +457,11 @@ func GetStartOfISOWeekStrict(t time.Time) time.Time {
 	}
 	daysToSubtract := weekday - 1
 	return t.AddDate(0, 0, -daysToSubtract)
+}
+
+func GetPreviousISOWeek(now time.Time) (time.Time, time.Time) {
+	end := GetStartOfISOWeekStrict(now)
+	return end.AddDate(0, 0, -7), end
 }
 
 // GetStartOfSundayWeek returns the Sunday that starts the week containing t.

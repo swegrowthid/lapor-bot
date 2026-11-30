@@ -57,6 +57,7 @@ func main() {
 	resetSessionUC := usecase.NewResetSessionUsecase(repo)
 	motivationUC := usecase.NewGetMotivationUsecase()
 	helpUC := usecase.NewGetHelpUsecase()
+	weeklyWrappedUC := usecase.NewWeeklyWrappedUsecase(repo)
 	weeklyRanksAnnouncementUC := usecase.NewWeeklyHunterRanksAnnouncementUsecase(repo)
 	dailyQuestUC := usecase.NewDailyQuestUsecase(repo)
 
@@ -480,11 +481,20 @@ func main() {
 			if cfg.GroupID == "" || !waService.IsLoggedIn() || !waService.GetClient().IsConnected() {
 				return fmt.Errorf("not connected or no group configured")
 			}
-			log.Println("[SCHEDULER] Running weekly ranks announcement...")
-			response, err := weeklyRanksAnnouncementUC.Execute(ctx, time.Now().In(jakartaLoc))
+			log.Println("[SCHEDULER] Running weekly wrapped announcement...")
+			now := time.Now().In(jakartaLoc)
+			response, err := weeklyWrappedUC.Execute(ctx, now)
 			if err != nil {
-				log.Printf("[SCHEDULER] Weekly ranks announcement failed: %v", err)
+				log.Printf("[SCHEDULER] Weekly wrapped announcement failed: %v", err)
 				return err
+			}
+			rankHighlight, err := weeklyRanksAnnouncementUC.ExecuteHighlight(ctx, now)
+			if err != nil {
+				log.Printf("[SCHEDULER] Weekly rank highlight failed: %v", err)
+				return err
+			}
+			if rankHighlight != "" {
+				response += "\n\n" + rankHighlight
 			}
 
 			targetJID, err := types.ParseJID(cfg.GroupID)

@@ -110,6 +110,41 @@ export interface GlobalSummary {
   current_day: number;
 }
 
+export interface GuildWarScore {
+  job_class: string;
+  job_name: string;
+  job_icon: string;
+  total_points: number;
+  active_contributors: number;
+  average_points: number;
+}
+
+export interface GuildWarResult {
+  month: string;
+  scores: GuildWarScore[];
+  winner?: string;
+  tied: boolean;
+}
+
+export interface HallOfFameEntry {
+  season_number: number;
+  rank: number;
+  user_id: string;
+  name: string;
+  job_class: string;
+  job_name: string;
+  job_icon: string;
+  points: number;
+  active_days: number;
+  max_streak: number;
+}
+
+export interface HallOfFameResult {
+  latest_season: number;
+  season: number;
+  entries: HallOfFameEntry[];
+}
+
 export interface JobInfo {
   id: string;
   name: string;

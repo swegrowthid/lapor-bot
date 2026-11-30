@@ -121,8 +121,11 @@ func (uc *ResetSessionUsecase) Execute(ctx context.Context, client *whatsmeow.Cl
 
 	log.Printf("[SESSION RESET] Starting Season %d reset — clearing seasonal data...", sessionNumber)
 
-	// Reset all reports in the database
-	if err := uc.repo.ResetAllReports(ctx); err != nil {
+	if archiveRepo, ok := uc.repo.(domain.SeasonArchiveRepository); ok && sessionNumber >= 3 {
+		if err := archiveRepo.ArchiveSeasonAndReset(ctx, sessionNumber-1); err != nil {
+			return fmt.Errorf("failed to archive and reset season %d: %w", sessionNumber-1, err)
+		}
+	} else if err := uc.repo.ResetAllReports(ctx); err != nil {
 		return fmt.Errorf("failed to reset all reports: %w", err)
 	}
 
@@ -273,7 +276,7 @@ func ScheduleSessionReset(ctx context.Context, uc *ResetSessionUsecase, client f
 			// Startup check: did we miss a reset?
 			// If there's data but it's all from a previous session, trigger a reset now.
 			reports, err := uc.repo.GetAllReports(context.Background())
-			if err == nil && len(reports) > 0 {
+			if err == nil {
 				isAnyFromCurrentSession := false
 				for _, r := range reports {
 					if !r.LastReportDate.Before(sessionStart) {
@@ -281,8 +284,15 @@ func ScheduleSessionReset(ctx context.Context, uc *ResetSessionUsecase, client f
 						break
 					}
 				}
-				if !isAnyFromCurrentSession {
-					log.Printf("[SESSION RESET] Missed reset detected for Season %d. Executing now...", sessionNum)
+				archiveMissing := false
+				if sessionNum >= 3 {
+					if archiveRepo, ok := uc.repo.(domain.HallOfFameRepository); ok {
+						latestArchived, archiveErr := archiveRepo.LatestArchivedSeason(context.Background())
+						archiveMissing = archiveErr == nil && latestArchived < sessionNum-1
+					}
+				}
+				if (!isAnyFromCurrentSession && len(reports) > 0) || archiveMissing {
+					log.Printf("[SESSION RESET] Missed reset/archive detected for Season %d. Executing now...", sessionNum)
 					_ = uc.Execute(context.Background(), client(), groupID, sessionNum)
 				}
 			}

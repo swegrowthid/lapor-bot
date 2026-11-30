@@ -4,7 +4,19 @@ import (
 	"fmt"
 	"reflect"
 	"testing"
+	"time"
 )
+
+func TestGetPreviousISOWeek(t *testing.T) {
+	wib := time.FixedZone("WIB", 7*60*60)
+	start, end := GetPreviousISOWeek(time.Date(2026, time.March, 2, 7, 0, 0, 0, wib))
+	if got := start.Format(time.DateOnly); got != "2026-02-23" {
+		t.Fatalf("previous ISO week start = %s", got)
+	}
+	if got := end.Format(time.DateOnly); got != "2026-03-02" {
+		t.Fatalf("previous ISO week end = %s", got)
+	}
+}
 
 func TestDetermineAttributes(t *testing.T) {
 	tests := []struct {

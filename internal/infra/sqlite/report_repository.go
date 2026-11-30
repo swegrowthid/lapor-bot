@@ -271,8 +271,8 @@ func insertReportEvent(ctx context.Context, execer execContexter, event domain.R
 			event_id, user_id, season_number, kind, activity_date,
 			occurred_at_utc, recorded_at_utc, points_delta,
 			regular_count_delta, sidequest_count_delta, rule_version,
-			source, activity_text, metadata_json
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			source, activity_text, job_class, metadata_json
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`
 	result, err := execer.ExecContext(ctx, query,
 		event.EventID,
@@ -288,6 +288,7 @@ func insertReportEvent(ctx context.Context, execer execContexter, event domain.R
 		event.RuleVersion,
 		event.Source,
 		event.ActivityText,
+		event.JobClass,
 		event.MetadataJSON,
 	)
 	if err != nil {
@@ -440,6 +441,181 @@ func (r *ReportRepository) GetInactiveUsers(ctx context.Context, days int) ([]*d
 	return scanReports(rows)
 }
 
+func (r *ReportRepository) GetGuildWarEntries(ctx context.Context, start, end time.Time) ([]domain.GuildWarEntry, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT COALESCE(job_class, ''), user_id, source, points_delta, COALESCE(metadata_json, '{}')
+		FROM report_events
+		WHERE activity_date >= ? AND activity_date < ?
+	`, start.Format(time.DateOnly), end.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	pointsByJobUser := make(map[string]map[string]int)
+	for rows.Next() {
+		var job, user, source, metadataJSON string
+		var points int
+		if err := rows.Scan(&job, &user, &source, &points, &metadataJSON); err != nil {
+			return nil, err
+		}
+		if job != "" {
+			if pointsByJobUser[job] == nil {
+				pointsByJobUser[job] = make(map[string]int)
+			}
+			if source != "cancel" {
+				pointsByJobUser[job][user] += points
+			}
+		}
+		if source == "cancel" {
+			var meta struct {
+				EventPoints map[string]int `json:"event_points"`
+				JobPoints   map[string]int `json:"job_points"`
+			}
+			if json.Unmarshal([]byte(metadataJSON), &meta) == nil {
+				for canceledJob, delta := range meta.JobPoints {
+					if pointsByJobUser[canceledJob] == nil {
+						pointsByJobUser[canceledJob] = make(map[string]int)
+					}
+					pointsByJobUser[canceledJob][user] += delta
+				}
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	entries := make([]domain.GuildWarEntry, 0, len(pointsByJobUser))
+	for job, users := range pointsByJobUser {
+		entry := domain.GuildWarEntry{JobClass: job}
+		for _, points := range users {
+			if points > 0 {
+				entry.Points += points
+				entry.ActiveContributors++
+			}
+		}
+		entries = append(entries, entry)
+	}
+	return entries, nil
+}
+
+func (r *ReportRepository) GetWeeklyWrappedEntries(ctx context.Context, start, end time.Time) ([]domain.WeeklyWrappedEntry, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT al.user_id, COALESCE(NULLIF(ur.name, ''), al.user_id), COUNT(*),
+		       COALESCE(SUM(al.regular_report_count), 0), COALESCE(SUM(al.sidequest_count), 0),
+		       COALESCE((SELECT SUM(points_delta) FROM report_events re
+		                 WHERE re.user_id = al.user_id AND re.activity_date >= ? AND re.activity_date < ?), 0)
+		FROM activity_logs al
+		LEFT JOIN user_reports ur ON ur.user_id = al.user_id
+		WHERE al.activity_date >= ? AND al.activity_date < ?
+		GROUP BY al.user_id, ur.name
+	`, start.Format(time.DateOnly), end.Format(time.DateOnly), start.Format(time.DateOnly), end.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	entries := make([]domain.WeeklyWrappedEntry, 0)
+	for rows.Next() {
+		var entry domain.WeeklyWrappedEntry
+		if err := rows.Scan(&entry.UserID, &entry.Name, &entry.ActiveDays, &entry.RegularReports, &entry.SidequestReports, &entry.Points); err != nil {
+			return nil, err
+		}
+		entries = append(entries, entry)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
+func (r *ReportRepository) ArchiveSeasonAndReset(ctx context.Context, season int) error {
+	if season < 2 {
+		return r.ResetAllReports(ctx)
+	}
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var alreadyArchived int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM season_archive_markers WHERE season_number = ?`, season).Scan(&alreadyArchived); err != nil {
+		return err
+	}
+	if alreadyArchived > 0 {
+		return nil
+	}
+
+	reports, err := tx.QueryContext(ctx, `SELECT `+selectColumns+` FROM user_reports WHERE seasonal_activity_count > 0`)
+	if err != nil {
+		return err
+	}
+	seasonReports, err := scanReports(reports)
+	if closeErr := reports.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	domain.SortReports(seasonReports, domain.SortBySeasonRank)
+	for i, report := range seasonReports {
+		var jobName, jobIcon string
+		_ = tx.QueryRowContext(ctx, `SELECT name, icon FROM job_classes WHERE id = ?`, report.JobClass).Scan(&jobName, &jobIcon)
+		_, err := tx.ExecContext(ctx, `
+			INSERT OR IGNORE INTO season_hall_of_fame
+			(season_number, rank, user_id, name, job_class, job_name, job_icon, points, active_days, max_streak)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		`, season, i+1, report.UserID, report.Name, report.JobClass, jobName, jobIcon,
+			report.SeasonalPoints, report.SeasonalActivityCount, report.SeasonalMaxStreak)
+		if err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO season_archive_markers (season_number) VALUES (?)`, season); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE user_reports
+		SET streak = 0, activity_count = 0, max_streak = 0, achievements = '',
+		    comeback_streak = 0, inactive_days = 0, centurion_cycles = 0,
+		    seasonal_points = 0, seasonal_activity_count = 0, seasonal_max_streak = 0,
+		    seasonal_achievements = '', streak_freezes = 1, goals_completed = 0,
+		    seasonal_side_quests = 0, walk_steps_total = 0, seasonal_walk_steps = 0,
+		    str = 0, sta = 0, agi = 0, vit = 0, endurance = 0, luk = 0
+	`); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (r *ReportRepository) LatestArchivedSeason(ctx context.Context) (int, error) {
+	var season int
+	err := r.db.QueryRowContext(ctx, `SELECT COALESCE(MAX(season_number), 0) FROM season_archive_markers`).Scan(&season)
+	return season, err
+}
+
+func (r *ReportRepository) GetHallOfFame(ctx context.Context, season int) ([]domain.HallOfFameEntry, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT season_number, rank, user_id, name, job_class, job_name, job_icon, points, active_days, max_streak
+		FROM season_hall_of_fame WHERE season_number = ? ORDER BY rank, user_id
+	`, season)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	entries := make([]domain.HallOfFameEntry, 0)
+	for rows.Next() {
+		var entry domain.HallOfFameEntry
+		if err := rows.Scan(&entry.SeasonNumber, &entry.Rank, &entry.UserID, &entry.Name,
+			&entry.JobClass, &entry.JobName, &entry.JobIcon, &entry.Points, &entry.ActiveDays, &entry.MaxStreak); err != nil {
+			return nil, err
+		}
+		entries = append(entries, entry)
+	}
+	return entries, rows.Err()
+}
+
 // ResetAllReports wipes all progress for the new season.
 func (r *ReportRepository) ResetAllReports(ctx context.Context) error {
 	// Season reset is now a full wipe of all progress: points, streaks,
@@ -515,6 +691,7 @@ func (r *ReportRepository) InitTable(ctx context.Context) error {
 			rule_version INTEGER NOT NULL DEFAULT 1,
 			source TEXT NOT NULL DEFAULT 'whatsapp',
 			activity_text TEXT NOT NULL DEFAULT '',
+			job_class TEXT NOT NULL DEFAULT '',
 			metadata_json TEXT NOT NULL DEFAULT '{}',
 			FOREIGN KEY (user_id) REFERENCES user_reports(user_id) ON DELETE CASCADE
 		);
@@ -640,6 +817,28 @@ func (r *ReportRepository) InitTable(ctx context.Context) error {
 	_, _ = r.db.ExecContext(ctx, "ALTER TABLE activity_logs ADD COLUMN regular_report_count INTEGER NOT NULL DEFAULT 0")
 	_, _ = r.db.ExecContext(ctx, "ALTER TABLE activity_logs ADD COLUMN sidequest_count INTEGER NOT NULL DEFAULT 0")
 	_, _ = r.db.ExecContext(ctx, "ALTER TABLE activity_logs ADD COLUMN activity_text TEXT DEFAULT ''")
+	_, _ = r.db.ExecContext(ctx, "ALTER TABLE report_events ADD COLUMN job_class TEXT NOT NULL DEFAULT ''")
+	_, err = r.db.ExecContext(ctx, `
+		CREATE TABLE IF NOT EXISTS season_archive_markers (
+			season_number INTEGER PRIMARY KEY
+		);
+		CREATE TABLE IF NOT EXISTS season_hall_of_fame (
+			season_number INTEGER NOT NULL,
+			rank INTEGER NOT NULL,
+			user_id TEXT NOT NULL,
+			name TEXT NOT NULL,
+			job_class TEXT NOT NULL DEFAULT '',
+			job_name TEXT NOT NULL DEFAULT '',
+			job_icon TEXT NOT NULL DEFAULT '',
+			points INTEGER NOT NULL,
+			active_days INTEGER NOT NULL,
+			max_streak INTEGER NOT NULL,
+			PRIMARY KEY (season_number, user_id)
+		)
+	`)
+	if err != nil {
+		return err
+	}
 	// Walk steps tracking (lapor jalan kaki): accumulated per user+date;
 	// walk_steps_last remembers the latest single-report delta so cancel can
 	// reverse it.
@@ -1084,7 +1283,7 @@ func (r *ReportRepository) GetReportEvents(ctx context.Context, userID string, a
 		SELECT event_id, user_id, season_number, kind, activity_date,
 		       occurred_at_utc, points_delta, regular_count_delta,
 		       sidequest_count_delta, rule_version, source,
-		       COALESCE(activity_text, ''), COALESCE(metadata_json, '{}')
+		       COALESCE(activity_text, ''), COALESCE(job_class, ''), COALESCE(metadata_json, '{}')
 		FROM report_events
 		WHERE user_id = ? AND activity_date = ? AND kind = ?
 		ORDER BY occurred_at_utc ASC, rowid ASC
@@ -1102,7 +1301,7 @@ func (r *ReportRepository) GetReportEvents(ctx context.Context, userID string, a
 			&ev.EventID, &ev.UserID, &ev.SeasonNumber, &ev.Kind, &activityDate,
 			&occurredAt, &ev.PointsDelta, &ev.RegularCountDelta,
 			&ev.SideQuestCountDelta, &ev.RuleVersion, &ev.Source,
-			&ev.ActivityText, &ev.MetadataJSON,
+			&ev.ActivityText, &ev.JobClass, &ev.MetadataJSON,
 		); err != nil {
 			return nil, err
 		}

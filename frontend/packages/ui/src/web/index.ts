@@ -1,6 +1,7 @@
 export { AppShell } from "./AppShell";
 export type { AppRoute, AppShellProps } from "./AppShell";
 export { DashboardPage } from "./DashboardPage";
+export { GuildWarPanel, HallOfFamePanel } from "./GamificationPanels";
 export type { DashboardPageProps, DashboardRoute } from "./DashboardPage";
 export { StatsOverview } from "./StatsOverview";
 export { MotivationBanner } from "./MotivationBanner";
