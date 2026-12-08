@@ -2,8 +2,11 @@ package wa
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"time"
 
 	"github.com/mdp/qrterminal"
 	"go.mau.fi/whatsmeow"
@@ -14,6 +17,20 @@ import (
 	_ "modernc.org/sqlite"
 )
 
+const (
+	waVersionCacheFile    = "wa_version.json"
+	waVersionCacheTTL     = 24 * time.Hour
+	waVersionFetchTimeout = 10 * time.Second
+)
+
+// waVersionCache is persisted next to the WhatsApp SQLite store so the
+// version fetched from web.whatsapp.com survives restarts. Without it every
+// boot would have to hit the network before the client can connect.
+type waVersionCache struct {
+	Version   string    `json:"version"`
+	FetchedAt time.Time `json:"fetched_at"`
+}
+
 type Service struct {
 	client         *whatsmeow.Client
 	dbBasePath     string
@@ -23,12 +40,14 @@ type Service struct {
 
 func NewService(dbBasePath string, logger walog.Logger) *Service {
 	return &Service{
-		dbBasePath:  dbBasePath,
-		log:         logger,
+		dbBasePath: dbBasePath,
+		log:        logger,
 	}
 }
 
 func (s *Service) Initialize(ctx context.Context) error {
+	s.ensureWAVersion(ctx)
+
 	var device *store.Device
 	var sqlContainer *sqlstore.Container
 
@@ -145,4 +164,153 @@ func (s *Service) PrintQR() {
 			}
 		}
 	}
+}
+
+// ensureWAVersion makes sure the WhatsApp web client version used in the
+// handshake is reasonably recent, since the version compiled into whatsmeow
+// goes stale and the server rejects outdated clients.
+//
+// Resolution order:
+//  1. WA_VERSION env var (manual override).
+//  2. Cached version from a previous run (fast path, no network on boot).
+//  3. Freshly fetched version, only on a cold start without a usable cache.
+//
+// A stale cache is still applied so the current boot is not delayed; the
+// refreshed version is persisted and used from the next start onwards.
+func (s *Service) ensureWAVersion(ctx context.Context) {
+	if v := os.Getenv("WA_VERSION"); v != "" {
+		if s.applyWAVersion(v) {
+			s.log.Infof("WA version overridden from WA_VERSION env: %s", store.GetWAVersion().String())
+			return
+		}
+		s.log.Warnf("Ignoring invalid WA_VERSION %q", v)
+	}
+
+	cached, err := s.readWAVersionCache()
+	switch {
+	case err != nil:
+		s.log.Warnf("Failed to read cached WA version: %v", err)
+	case cached != nil && s.applyWAVersion(cached.Version):
+		if time.Since(cached.FetchedAt) < waVersionCacheTTL {
+			return
+		}
+		s.log.Infof("Cached WA version is older than %s, refreshing in background", waVersionCacheTTL)
+		go s.refreshWAVersionCache()
+		return
+	case cached != nil:
+		s.log.Warnf("Ignoring invalid cached WA version %q", cached.Version)
+	}
+
+	fetchCtx, cancel := context.WithTimeout(ctx, waVersionFetchTimeout)
+	defer cancel()
+	version, err := s.fetchWAVersion(fetchCtx)
+	if err != nil {
+		s.log.Warnf("Failed to fetch latest WA version, using compiled %s: %v", store.GetWAVersion().String(), err)
+		return
+	}
+	s.applyWAVersion(version)
+	if err := s.writeWAVersionCache(version); err != nil {
+		s.log.Warnf("Failed to cache WA version: %v", err)
+	}
+}
+
+// refreshWAVersionCache fetches the latest version in the background and only
+// persists it. It deliberately does not call store.SetWAVersion, because that
+// mutates process-wide state used by the handshake and could race with a live
+// connection.
+func (s *Service) refreshWAVersionCache() {
+	ctx, cancel := context.WithTimeout(context.Background(), waVersionFetchTimeout)
+	defer cancel()
+
+	version, err := s.fetchWAVersion(ctx)
+	if err != nil {
+		s.log.Warnf("Failed to refresh WA version cache: %v", err)
+		return
+	}
+	if version == store.GetWAVersion().String() {
+		// Still update the timestamp so we don't refetch on every boot.
+		s.log.Infof("WA version is up to date: %s", version)
+	} else {
+		s.log.Infof("New WA version available: %s (current %s), will be used after restart", version, store.GetWAVersion().String())
+	}
+	if err := s.writeWAVersionCache(version); err != nil {
+		s.log.Warnf("Failed to cache WA version: %v", err)
+	}
+}
+
+func (s *Service) fetchWAVersion(ctx context.Context) (string, error) {
+	latest, err := whatsmeow.GetLatestVersion(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	return latest.String(), nil
+}
+
+// applyWAVersion parses and applies a version string. It returns false if the
+// string is not a valid WhatsApp version.
+func (s *Service) applyWAVersion(version string) bool {
+	parsed, err := store.ParseVersion(version)
+	if err != nil {
+		s.log.Warnf("Invalid WA version %q: %v", version, err)
+		return false
+	}
+	current := store.GetWAVersion()
+	if parsed.String() != current.String() {
+		store.SetWAVersion(parsed)
+		s.log.Infof("Using WA version %s (compiled default %s)", parsed.String(), current.String())
+	}
+	return true
+}
+
+func (s *Service) waVersionCachePath() string {
+	return filepath.Join(filepath.Dir(s.dbBasePath), waVersionCacheFile)
+}
+
+func (s *Service) readWAVersionCache() (*waVersionCache, error) {
+	path := s.waVersionCachePath()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	var cache waVersionCache
+	if err := json.Unmarshal(data, &cache); err != nil {
+		return nil, fmt.Errorf("parse %s: %w", path, err)
+	}
+	if cache.Version == "" {
+		return nil, nil
+	}
+	return &cache, nil
+}
+
+// writeWAVersionCache writes the cache atomically so a crash mid-write cannot
+// leave a truncated file behind.
+func (s *Service) writeWAVersionCache(version string) error {
+	path := s.waVersionCachePath()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	data, err := json.Marshal(waVersionCache{
+		Version:   version,
+		FetchedAt: time.Now().UTC(),
+	})
+	if err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), waVersionCacheFile+".*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmpName, path)
 }

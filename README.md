@@ -46,6 +46,12 @@ GROUP_ID=12036xxxx@g.us
 # Format: 628xxxxxxxx (Gunakan kode negara, tanpa +)
 # Jika dikosongkan, bot akan menampilkan QR Code di terminal.
 BOT_PHONE=628123456789
+
+# (Opsional) Paksa versi WhatsApp Web client yang dipakai saat handshake.
+# Format: 2.3000.xxxxxxxxxx
+# Jika kosong, bot memakai versi terbaru yang di-cache di data/wa_version.json
+# (di-refresh otomatis maksimal sekali per 24 jam).
+WA_VERSION=
 ```
 
 ## Cara Menjalankan
