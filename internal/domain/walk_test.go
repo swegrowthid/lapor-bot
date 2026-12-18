@@ -26,6 +26,15 @@ func TestParseWalkReport(t *testing.T) {
 		{name: "absurd input rejected", text: "jalan kaki 999999999", wantSteps: 0, wantOK: false},
 		{name: "no walk keyword", text: "lari 10 km", wantSteps: 0, wantOK: false},
 		{name: "glued suffix token", text: "jalan kaki 12.500langkah", wantSteps: 12500, wantOK: true},
+		{name: "km decimal comma", text: "/lapor jalan kaki 2,5 km", wantSteps: 3250, wantOK: true},
+		{name: "km decimal dot", text: "jalan pagi 2.5 km", wantSteps: 3250, wantOK: true},
+		{name: "km glued", text: "jalan 2,5km", wantSteps: 3250, wantOK: true},
+		{name: "km integer", text: "walk 5 km", wantSteps: 6500, wantOK: true},
+		{name: "kilometer word", text: "jalan kaki 3 kilometer", wantSteps: 3900, wantOK: true},
+		{name: "km with strava link", text: "jalan 4,2 km https://www.strava.com/activities/123456789", wantSteps: 5460, wantOK: true},
+		{name: "explicit steps beat km", text: "jalan 2,5 km 3.400 langkah", wantSteps: 3400, wantOK: true},
+		{name: "km number not read as steps", text: "jalan 250 km", wantSteps: 0, wantOK: false},
+		{name: "km too short", text: "jalan 0,05 km", wantSteps: 0, wantOK: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -37,6 +46,15 @@ func TestParseWalkReport(t *testing.T) {
 				t.Fatalf("ParseWalkReport(%q) steps=%d, want %d", tt.text, steps, tt.wantSteps)
 			}
 		})
+	}
+}
+
+func TestWalkCandidateStepsDistance(t *testing.T) {
+	if got := WalkCandidateSteps("jalan 250 km"); got != 325000 {
+		t.Fatalf("WalkCandidateSteps = %d, want 325000", got)
+	}
+	if got := WalkCandidateSteps("jalan 0,05 km"); got != 65 {
+		t.Fatalf("WalkCandidateSteps = %d, want 65", got)
 	}
 }
 

@@ -149,7 +149,7 @@ func (uc *ReportActivityUsecase) ExecuteWithMessage(ctx context.Context, userID,
 			})
 		}
 		// No parseable count at all (or only non-step numbers like link IDs).
-		return "⚠️ *Jumlah langkah belum ada*\nTulis angka setelah kata jalan atau langkah:\n`/lapor jalan kaki 5000`\n`/lapor jalan kaki 8rb`\nMinimal 100, maksimal 250.000.", nil
+		return "⚠️ *Jumlah langkah belum ada*\nTulis angka setelah kata jalan atau langkah:\n`/lapor jalan kaki 5000`\n`/lapor jalan kaki 8rb`\n`/lapor jalan kaki 2,5 km`\nMinimal 100, maksimal 250.000.", nil
 	}
 	return uc.execute(ctx, userID, name, workout, reportActivityOptions{
 		activityText: message,
@@ -610,7 +610,7 @@ func (uc *ReportActivityUsecase) ExecuteYesterdayWithMessage(ctx context.Context
 		if candidate > domain.MaxWalkStepsPerReport {
 			return fmt.Sprintf("⚠️ *Langkah terlalu banyak*\nKamu menulis %s langkah, maksimal %s.\nContoh: `/lapor-kemarin jalan kaki 12.500`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MaxWalkStepsPerReport)), nil
 		}
-		return "⚠️ *Jumlah langkah belum ada*\nTulis angka setelah kata jalan atau langkah:\n`/lapor-kemarin jalan kaki 5000`\n`/lapor-kemarin jalan kaki 8rb`\nMinimal 100, maksimal 250.000.", nil
+		return "⚠️ *Jumlah langkah belum ada*\nTulis angka setelah kata jalan atau langkah:\n`/lapor-kemarin jalan kaki 5000`\n`/lapor-kemarin jalan kaki 8rb`\n`/lapor-kemarin jalan kaki 2,5 km`\nMinimal 100, maksimal 250.000.", nil
 	}
 	return uc.executeYesterday(ctx, userID, name, message, workout, 0)
 }
