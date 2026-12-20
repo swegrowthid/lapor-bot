@@ -10,6 +10,9 @@ import (
 
 type CreateReportRequest struct {
 	Message string `json:"message"`
+	// Date optionally backfills a past day (YYYY-MM-DD, max 7 days back).
+	// Empty or today means a normal /lapor for today.
+	Date string `json:"date,omitempty"`
 }
 
 type CreateReportResponse struct {
@@ -55,16 +58,35 @@ func (s *Server) HandleCreateReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	fullMessage := "/lapor " + req.Message
 	workout := domain.ParseHevy(req.Message)
 
-	responseText, err := s.reportUC.ExecuteWithMessage(
-		r.Context(),
-		phone,
-		report.Name,
-		fullMessage,
-		workout,
-	)
+	var responseText string
+	isBackfill := false
+	if req.Date != "" {
+		parsed, parseErr := time.Parse(time.DateOnly, req.Date)
+		if parseErr != nil {
+			s.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "date must be YYYY-MM-DD"})
+			return
+		}
+		// Compare calendar dates as strings: parsed is midnight UTC, so
+		// GetToday's cutoff shift would move it to the previous day.
+		if parsed.Format(time.DateOnly) != domain.GetToday(time.Now()).Format(time.DateOnly) {
+			isBackfill = true
+			// Route through the same backfill path as WhatsApp
+			// "/lapor-kemarin DD-MM-YYYY <aktivitas>".
+			backfill := parsed.Format("02-01-2006") + " " + req.Message
+			responseText, err = s.reportUC.ExecuteYesterdayWithMessage(r.Context(), phone, report.Name, backfill, workout)
+		}
+	}
+	if !isBackfill {
+		responseText, err = s.reportUC.ExecuteWithMessage(
+			r.Context(),
+			phone,
+			report.Name,
+			"/lapor "+req.Message,
+			workout,
+		)
+	}
 	if err != nil {
 		s.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return

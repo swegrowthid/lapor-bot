@@ -93,9 +93,11 @@ export class HttpReportRepository
 
   async createReport(
     message: string,
+    date?: string,
   ): Promise<{ success: boolean; message: string }> {
     return this.post<{ success: boolean; message: string }>("/api/report", {
       message,
+      ...(date ? { date } : {}),
     });
   }
 

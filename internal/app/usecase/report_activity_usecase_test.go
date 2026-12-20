@@ -1223,10 +1223,10 @@ func TestReportActivity_SideQuestDoesNotTouchActiveDays(t *testing.T) {
 	}
 }
 
-// TestReportActivity_YesterdayRejectedWhenAlreadyLogged ensures /lapor-kemarin
-// cannot award a second active day for a yesterday that already has a regular
-// report.
-func TestReportActivity_YesterdayRejectedWhenAlreadyLogged(t *testing.T) {
+// TestReportActivity_YesterdayRepeatCountsOneActiveDay ensures a second
+// catch-up for a day that already has a regular report is accepted as a
+// repeat (like /lapor) without awarding a second active day.
+func TestReportActivity_YesterdayRepeatCountsOneActiveDay(t *testing.T) {
 	repo := &mockRepo{
 		reports:       make(map[string]*domain.Report),
 		dailyCounts:   make(map[string]int),
@@ -1249,11 +1249,11 @@ func TestReportActivity_YesterdayRejectedWhenAlreadyLogged(t *testing.T) {
 	if err != nil {
 		t.Fatalf("yesterday report: %v", err)
 	}
-	if !containsSubstring(msg, "sudah tercatat") {
-		t.Fatalf("expected already-logged rejection, got: %s", msg)
+	if !containsSubstring(msg, "Laporan ke-2") {
+		t.Fatalf("expected repeat acceptance, got: %s", msg)
 	}
 	if r := repo.reports["u"]; r.ActivityCount != 30 || r.SeasonalActivityCount != 30 {
-		t.Fatalf("rejected catch-up must not change counters, got %d/%d", r.ActivityCount, r.SeasonalActivityCount)
+		t.Fatalf("repeat catch-up must not change active-day counters, got %d/%d", r.ActivityCount, r.SeasonalActivityCount)
 	}
 }
 
@@ -1319,10 +1319,9 @@ func (m *walkTrackingRepo) AddWalkSteps(ctx context.Context, userID string, date
 }
 
 // TestReportActivity_YesterdayWalkRejectedDoesNotCreditSteps is the regression
-// test for the /lapor-kemarin walk bug: the old executeYesterdayWithWalk
-// wrapper credited steps whenever err == nil, but rejections also return
-// (message, nil) — so a rejected catch-up still banked the steps. Steps must
-// only be credited on the accepted path.
+// test for the /lapor-kemarin walk bug: rejections return (message, nil),
+// so steps must only be credited on the accepted path — here the target
+// date already has the maximum 3 reports.
 func TestReportActivity_YesterdayWalkRejectedDoesNotCreditSteps(t *testing.T) {
 	repo := &walkTrackingRepo{mockRepo: &mockRepo{
 		reports:       make(map[string]*domain.Report),
@@ -1341,15 +1340,15 @@ func TestReportActivity_YesterdayWalkRejectedDoesNotCreditSteps(t *testing.T) {
 		LastReportDate:       now.AddDate(0, 0, -3),
 		WalkStepsTotal:       1000, SeasonalWalkSteps: 1000,
 	}
-	// Yesterday already has a regular report -> the catch-up is rejected.
-	repo.dailyCounts["u|"+yesterday.Format(time.DateOnly)] = 1
+	// Yesterday already has the maximum 3 reports -> the catch-up is rejected.
+	repo.dailyCounts["u|"+yesterday.Format(time.DateOnly)] = 3
 
 	msg, err := uc.ExecuteYesterdayWithMessage(ctx, "u", "Walker", "/lapor-kemarin jalan kaki 5000", nil)
 	if err != nil {
 		t.Fatalf("yesterday walk report: %v", err)
 	}
-	if !containsSubstring(msg, "sudah tercatat") {
-		t.Fatalf("expected already-logged rejection, got: %s", msg)
+	if !containsSubstring(msg, "Batas laporan tanggal ini tercapai") {
+		t.Fatalf("expected limit rejection, got: %s", msg)
 	}
 	if len(repo.walkAdds) != 0 {
 		t.Fatalf("rejected report must not credit walk steps, got %d additions: %+v", len(repo.walkAdds), repo.walkAdds)
@@ -1392,14 +1391,199 @@ func TestReportActivity_YesterdayWalkAcceptedCreditsSteps(t *testing.T) {
 		t.Fatalf("accepted report must credit walk steps exactly once, got %d: %+v", len(repo.walkAdds), repo.walkAdds)
 	}
 	add := repo.walkAdds[0]
-	if add.steps != 5000 || !add.date.Equal(yesterday) {
+	if add.steps != 5000 || add.date.Format(time.DateOnly) != yesterday.Format(time.DateOnly) {
 		t.Fatalf("walk credit = %+v, want 5000 steps on %s", add, yesterday.Format(time.DateOnly))
 	}
 	if r := repo.reports["u"]; r.WalkStepsTotal != 6000 || r.SeasonalWalkSteps != 6000 {
 		t.Fatalf("walk totals = %d/%d, want 6000/6000", r.WalkStepsTotal, r.SeasonalWalkSteps)
 	}
-	if !containsSubstring(msg, "5.000 langkah kemarin · total 6.000") {
+	if !containsSubstring(msg, "5.000 langkah · total 6.000") {
 		t.Fatalf("response should announce the credited steps, got: %s", msg)
+	}
+}
+
+func backfillToken(daysAgo int) string {
+	return domain.GetToday(time.Now()).AddDate(0, 0, -daysAgo).Format("02-01-2006")
+}
+
+func newBackfillRepo(userID, name string, lastReportDaysAgo int, activityCount int) *mockRepo {
+	repo := &mockRepo{
+		reports:       make(map[string]*domain.Report),
+		dailyCounts:   make(map[string]int),
+		activityDates: make(map[string][]time.Time),
+	}
+	repo.reports[userID] = &domain.Report{
+		UserID: userID, Name: name, JobClass: "fighter",
+		Streak: 3, MaxStreak: 5, SeasonalMaxStreak: 5,
+		ActivityCount: activityCount, SeasonalActivityCount: activityCount,
+		SeasonalAchievements: allSeasonBadgeIDs(),
+		Achievements:         allSeasonBadgeIDs(),
+		LastReportDate:       time.Now().AddDate(0, 0, -lastReportDaysAgo),
+	}
+	return repo
+}
+
+// TestBackfill_DateOutsideWindowRejected covers the 7-day window and the
+// strict DD-MM-YYYY token: too old, today, future, and malformed dates are
+// rejected without creating a report.
+func TestBackfill_DateOutsideWindowRejected(t *testing.T) {
+	cases := []struct {
+		name    string
+		message string
+		want    string
+	}{
+		{"eight days ago", "/lapor-kemarin " + backfillToken(8) + " lari pagi", "Sudah lewat 7 hari"},
+		{"today", "/lapor-kemarin " + backfillToken(0) + " lari pagi", "Tanggal hari ini"},
+		{"future", "/lapor-kemarin " + backfillToken(-1) + " lari pagi", "masa depan"},
+		{"impossible date", "/lapor-kemarin 32-13-2026 lari pagi", "Format tanggal salah"},
+		{"slash format", "/lapor-kemarin 20/12/2026 lari pagi", "Format tanggal salah"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := newBackfillRepo("u", "Backfill", 10, 30)
+			uc := usecase.NewReportActivityUsecase(repo)
+			msg, err := uc.ExecuteYesterdayWithMessage(context.Background(), "u", "Backfill", tc.message, nil)
+			if err != nil {
+				t.Fatalf("backfill: %v", err)
+			}
+			if !containsSubstring(msg, tc.want) {
+				t.Fatalf("expected %q rejection, got: %s", tc.want, msg)
+			}
+			if r := repo.reports["u"]; r.ActivityCount != 30 {
+				t.Fatalf("rejected backfill must not change counters, got %d", r.ActivityCount)
+			}
+		})
+	}
+}
+
+// TestBackfill_DatedWalkCreditsTargetDate: a dated backfill five days ago
+// credits walk steps (steps + distance together) on the target date, not
+// on today, and moves LastReportDate to the target date.
+func TestBackfill_DatedWalkCreditsTargetDate(t *testing.T) {
+	repo := &walkTrackingRepo{mockRepo: newBackfillRepo("u", "Walker", 10, 30)}
+	repo.reports["u"].WalkStepsTotal = 1000
+	repo.reports["u"].SeasonalWalkSteps = 1000
+	uc := usecase.NewReportActivityUsecase(repo)
+
+	target := domain.GetToday(time.Now()).AddDate(0, 0, -5)
+	msg, err := uc.ExecuteYesterdayWithMessage(context.Background(), "u", "Walker",
+		"/lapor-kemarin "+backfillToken(5)+" jalan kaki 8000 langkah 6,2 km", nil)
+	if err != nil {
+		t.Fatalf("dated backfill: %v", err)
+	}
+	if !containsSubstring(msg, "Laporan "+backfillToken(5)+" diterima") {
+		t.Fatalf("expected dated acceptance title, got: %s", msg)
+	}
+	if !containsSubstring(msg, "8.000 langkah · 6,2 km · total 9.000") {
+		t.Fatalf("response should show steps and distance, got: %s", msg)
+	}
+	if len(repo.walkAdds) != 1 || repo.walkAdds[0].steps != 8000 || repo.walkAdds[0].date.Format(time.DateOnly) != target.Format(time.DateOnly) {
+		t.Fatalf("walk adds = %+v, want 8000 steps on %s", repo.walkAdds, target.Format(time.DateOnly))
+	}
+	// Stored LastReportDate must read back as the target date through the
+	// cutoff-aware GetToday (regression: UTC-midnight targets shifted a day).
+	if got := domain.GetToday(repo.reports["u"].LastReportDate); got.Format(time.DateOnly) != target.Format(time.DateOnly) {
+		t.Fatalf("GetToday(LastReportDate) = %s, want %s", got.Format(time.DateOnly), target.Format(time.DateOnly))
+	}
+	r := repo.reports["u"]
+	if r.ActivityCount != 31 {
+		t.Fatalf("first backfill for the day must count one active day, got %d", r.ActivityCount)
+	}
+	if r.LastReportDate.Format(time.DateOnly) != target.Format(time.DateOnly) {
+		t.Fatalf("LastReportDate = %v, want %s", r.LastReportDate, target.Format(time.DateOnly))
+	}
+}
+
+// TestBackfill_DateTokenAnywhere: the date token is found even when the
+// activity text comes first (position-flexible command form).
+func TestBackfill_DateTokenAnywhere(t *testing.T) {
+	repo := newBackfillRepo("u", "Backfill", 10, 30)
+	uc := usecase.NewReportActivityUsecase(repo)
+
+	msg, err := uc.ExecuteYesterdayWithMessage(context.Background(), "u", "Backfill",
+		"/lapor-kemarin lari pagi "+backfillToken(3), nil)
+	if err != nil {
+		t.Fatalf("trailing-date backfill: %v", err)
+	}
+	if !containsSubstring(msg, "Laporan "+backfillToken(3)+" diterima") {
+		t.Fatalf("expected acceptance on the dated day, got: %s", msg)
+	}
+}
+
+// TestBackfill_MaxThreePerTargetDate: the 3rd report for a target date is
+// accepted as a repeat; the 4th is rejected.
+func TestBackfill_MaxThreePerTargetDate(t *testing.T) {
+	repo := newBackfillRepo("u", "Backfill", 10, 30)
+	target := domain.GetToday(time.Now()).AddDate(0, 0, -2)
+	key := "u|" + target.Format(time.DateOnly)
+	repo.dailyCounts[key] = 2
+	// The mock's ByKind lookup prefers activityKindCounts once present,
+	// so seed both counters like two real persisted reports would.
+	repo.activityKindCounts = map[string]map[string]int{key: {domain.ActivityKindRegularReport: 2}}
+	uc := usecase.NewReportActivityUsecase(repo)
+	ctx := context.Background()
+
+	msg, err := uc.ExecuteYesterdayWithMessage(ctx, "u", "Backfill", "/lapor-kemarin "+backfillToken(2)+" gym kedua", nil)
+	if err != nil {
+		t.Fatalf("third backfill: %v", err)
+	}
+	if !containsSubstring(msg, "Laporan ke-3") {
+		t.Fatalf("expected third-report acceptance, got: %s", msg)
+	}
+	if r := repo.reports["u"]; r.ActivityCount != 30 {
+		t.Fatalf("repeat must not change counters, got %d", r.ActivityCount)
+	}
+
+	msg, err = uc.ExecuteYesterdayWithMessage(ctx, "u", "Backfill", "/lapor-kemarin "+backfillToken(2)+" gym keempat", nil)
+	if err != nil {
+		t.Fatalf("fourth backfill: %v", err)
+	}
+	if !containsSubstring(msg, "Batas laporan tanggal ini tercapai") {
+		t.Fatalf("expected limit rejection, got: %s", msg)
+	}
+}
+
+// TestBackfill_IntoGapKeepsStreak: backfilling a day before the latest
+// report counts the active day but must not move streak or LastReportDate.
+func TestBackfill_IntoGapKeepsStreak(t *testing.T) {
+	repo := newBackfillRepo("u", "Backfill", 0, 30)
+	repo.reports["u"].StreakFreezes = 1
+	uc := usecase.NewReportActivityUsecase(repo)
+
+	msg, err := uc.ExecuteYesterdayWithMessage(context.Background(), "u", "Backfill", "/lapor-kemarin "+backfillToken(3)+" lari pagi", nil)
+	if err != nil {
+		t.Fatalf("gap backfill: %v", err)
+	}
+	if !containsSubstring(msg, "diterima") {
+		t.Fatalf("expected acceptance, got: %s", msg)
+	}
+	r := repo.reports["u"]
+	if r.ActivityCount != 31 {
+		t.Fatalf("gap backfill must count the active day, got %d", r.ActivityCount)
+	}
+	if r.Streak != 3 {
+		t.Fatalf("gap backfill must not change streak, got %d", r.Streak)
+	}
+	if !domain.GetToday(r.LastReportDate).Equal(domain.GetToday(time.Now())) {
+		t.Fatalf("gap backfill must not move LastReportDate, got %v", r.LastReportDate)
+	}
+}
+
+// TestLaporWalkStepsAndDistanceResponse: /lapor with steps + distance shows
+// both and credits only the explicit steps.
+func TestLaporWalkStepsAndDistanceResponse(t *testing.T) {
+	repo := &walkTrackingRepo{mockRepo: newBackfillRepo("u", "Walker", 0, 30)}
+	uc := usecase.NewReportActivityUsecase(repo)
+
+	msg, err := uc.ExecuteWithMessage(context.Background(), "u", "Walker", "/lapor jalan kaki 8000 langkah 6,2 km", nil)
+	if err != nil {
+		t.Fatalf("walk report: %v", err)
+	}
+	if !containsSubstring(msg, "8.000 langkah · 6,2 km") {
+		t.Fatalf("response should show steps and distance, got: %s", msg)
+	}
+	if r := repo.reports["u"]; r.WalkStepsTotal != 8000 {
+		t.Fatalf("explicit steps credited once (no km double count), got total %d", r.WalkStepsTotal)
 	}
 }
 

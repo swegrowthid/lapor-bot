@@ -37,7 +37,7 @@ export interface IReportRepository {
   createStravaLink(): Promise<{ auth_url: string }>;
   disconnectStrava(): Promise<{ success: boolean; message: string }>;
   resetGoal?(): Promise<{ success: boolean; message: string }>;
-  createReport(message: string): Promise<ReportResult>;
+  createReport(message: string, date?: string): Promise<ReportResult>;
   createSidequestReport(activities: string[]): Promise<ReportResult>;
 }
 

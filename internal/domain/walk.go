@@ -48,17 +48,57 @@ func HasWalkKeyword(text string) bool {
 	return containsAnyActivityKeyword(normalized, walkKeywords)
 }
 
+// WalkReport is a parsed walk report. Steps is the credited step count:
+// the explicit step count when present, otherwise the distance converted
+// with WalkStepsPerKm. DistanceKm keeps the user-reported distance so a
+// combined report ("jalan kaki 8000 langkah 6,2 km") can show both; it is
+// never added on top of explicit steps (that would double count the walk).
+type WalkReport struct {
+	Steps         int
+	DistanceKm    float64
+	HasDistance   bool
+	ExplicitSteps bool
+}
+
 // WalkCandidateSteps returns the largest numeric step candidate found in the
 // raw text (thousand separators and rb/ribu/k suffixes expanded, km distances
 // converted to steps), regardless of keyword presence or range. 0 means no
 // number found. Used to tailor the validation message when HasWalkKeyword is
 // true but ParseWalkReport fails.
 func WalkCandidateSteps(text string) int {
-	steps, distanceSteps := walkCandidates(text)
+	steps, _, distanceSteps := walkCandidates(text)
 	if steps >= MinWalkSteps || distanceSteps == 0 {
 		return steps
 	}
 	return distanceSteps
+}
+
+// ParseWalkReportDetail is ParseWalkReport plus the reported distance.
+// A report may carry explicit steps, a distance, or both
+// ("jalan kaki 8000 langkah 6,2 km"): explicit steps win the credit and
+// the distance is kept for display. Distance alone converts to steps.
+func ParseWalkReportDetail(text string) (WalkReport, bool) {
+	if !HasWalkKeyword(text) {
+		return WalkReport{}, false
+	}
+	steps, distanceKm, distanceSteps := walkCandidates(text)
+	report := WalkReport{DistanceKm: distanceKm, HasDistance: distanceKm > 0}
+	if steps >= MinWalkSteps {
+		report.Steps = steps
+		report.ExplicitSteps = true
+	} else if distanceSteps > 0 {
+		report.Steps = distanceSteps
+	}
+	if report.Steps < MinWalkSteps || report.Steps > MaxWalkStepsPerReport {
+		return WalkReport{}, false
+	}
+	// An absurd distance paired with valid explicit steps is dropped for
+	// display instead of being shown/stored ("8000 langkah 250 km").
+	if report.ExplicitSteps && distanceSteps > MaxWalkStepsPerReport {
+		report.DistanceKm = 0
+		report.HasDistance = false
+	}
+	return report, true
 }
 
 // ParseWalkReport extracts a step count from a walk activity text such as
@@ -73,21 +113,16 @@ func WalkCandidateSteps(text string) int {
 //   - the LARGEST candidate wins so digits inside pasted Strava links can
 //     never beat the real step count (real counts dwarf URL digits);
 //   - a number followed by "km"/"kilometer" is a distance (decimal "2,5" or
-//     "2.5") converted with WalkStepsPerKm; a valid explicit step count still
-//     wins over the distance;
+//     "2.5"); a valid explicit step count wins the credit over the distance
+//     and the two are never summed — use ParseWalkReportDetail to also get
+//     the reported distance;
 //   - result must fall within [MinWalkSteps, MaxWalkStepsPerReport].
 //
 // Returns steps=0, ok=false when the text is not a steps report; callers
 // then fall through to the regular /lapor flow unchanged.
 func ParseWalkReport(text string) (int, bool) {
-	if !HasWalkKeyword(text) {
-		return 0, false
-	}
-	steps := WalkCandidateSteps(text)
-	if steps < MinWalkSteps || steps > MaxWalkStepsPerReport {
-		return 0, false
-	}
-	return steps, true
+	report, ok := ParseWalkReportDetail(text)
+	return report.Steps, ok
 }
 
 // walkCandidates scans the raw text once and returns the largest step
@@ -96,11 +131,14 @@ func ParseWalkReport(text string) (int, bool) {
 // "12 500" which would corrupt the count. A space is inserted at digit->letter
 // boundaries so "12500langkah" and "2,5km" still parse. Numbers consumed as a
 // distance are excluded from the step candidates.
-func walkCandidates(text string) (steps, distanceSteps int) {
+func walkCandidates(text string) (steps int, distanceKm float64, distanceSteps int) {
 	tokens := strings.Fields(splitDigitLetterBoundaries(strings.ToLower(text)))
 	for i := 0; i < len(tokens); i++ {
 		if i+1 < len(tokens) && isWalkDistanceUnit(tokens[i+1]) {
 			if km, ok := parseDistanceToken(tokens[i]); ok {
+				if km > distanceKm {
+					distanceKm = km
+				}
 				if converted := int(math.Round(km * WalkStepsPerKm)); converted > distanceSteps {
 					distanceSteps = converted
 				}
@@ -112,7 +150,7 @@ func walkCandidates(text string) (steps, distanceSteps int) {
 			steps = value
 		}
 	}
-	return steps, distanceSteps
+	return steps, distanceKm, distanceSteps
 }
 
 // isWalkDistanceUnit reports whether token is a km unit word, tolerating
@@ -201,6 +239,12 @@ func parseStepToken(token string) (int, bool) {
 func stripStepSeparators(token string) string {
 	token = strings.ReplaceAll(token, ".", "")
 	return strings.ReplaceAll(token, ",", "")
+}
+
+// FormatKmID renders a distance in kilometres with an Indonesian decimal
+// comma, e.g. 6.5 -> "6,5" and 6 -> "6".
+func FormatKmID(km float64) string {
+	return strings.ReplaceAll(strconv.FormatFloat(km, 'f', -1, 64), ".", ",")
 }
 
 // FormatStepsID renders a step count with Indonesian dot separators,
