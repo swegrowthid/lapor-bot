@@ -91,7 +91,7 @@ Bot hanya merespon perintah berikut di dalam grup yang telah dikonfigurasi (`GRO
 | Perintah | Fungsi |
 | --- | --- |
 | `/lapor` | Merekam aktivitas harian user. Menambah streak jika laporan hari ini. |
-| `/lapor-kemarin` | Merekam laporan khusus hari kemarin. |
+| `/lapor-kemarin [DD-MM-YYYY] [aktivitas]` | Laporan susulan s.d. 7 hari ke belakang (maks 3 per hari tujuan). Tanpa tanggal = kemarin. Contoh: `/lapor-kemarin 20-12-2026 lari pagi`. Jalan kaki boleh langkah, jarak (km), atau keduanya: `/lapor jalan kaki 8000 langkah 6,2 km`. |
 | `/lapor sidequest` | Menampilkan side quest harian untuk user yang sudah punya job. |
 | `/lapor sidequest [kegiatan] [jumlah]` | Melaporkan side quest. Reward bonus kecil, tetap dihitung ke streak, stats, dan leaderboard. |
 | `/cancel` | Membatalkan laporan terakhir hari ini. Hanya bisa digunakan di hari yang sama. |

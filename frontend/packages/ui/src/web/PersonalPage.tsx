@@ -291,9 +291,9 @@ export function PersonalPage({
   const activeWindowDays = dailyActivity.length || 35;
 
   const quickReportCallbacks: QuickReportCallbacks = {
-    createReport: (msg) =>
+    createReport: (msg, date) =>
       repo.createReport
-        ? repo.createReport(msg)
+        ? repo.createReport(msg, date)
         : Promise.reject(new Error("createReport not available")),
     createSidequestReport: (activities) =>
       repo.createSidequestReport

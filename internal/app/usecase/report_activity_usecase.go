@@ -89,6 +89,10 @@ type reportActivityOptions struct {
 	now             time.Time
 	sideQuestPoints int // total points from side quest difficulty multipliers (computed in DailyQuestUsecase)
 	walkSteps       int // parsed from "jalan kaki N" messages; 0 means "not a walk-steps report"
+	// walkDistanceKm is the user-reported distance paired with walkSteps
+	// ("jalan kaki 8000 langkah 6,2 km"). Display + ledger metadata only;
+	// explicit steps stay the credited value.
+	walkDistanceKm float64
 }
 
 func NewReportActivityUsecase(repo domain.ReportRepository) *ReportActivityUsecase {
@@ -118,10 +122,11 @@ func (uc *ReportActivityUsecase) ExecuteWithMessage(ctx context.Context, userID,
 	// /lapor" or "/lapor jalan kaki 5000 extra text" both work); only the
 	// presence of a walk keyword plus a valid number matters.
 	if domain.HasWalkKeyword(message) {
-		if steps, ok := domain.ParseWalkReport(message); ok {
+		if walk, ok := domain.ParseWalkReportDetail(message); ok {
 			return uc.execute(ctx, userID, name, workout, reportActivityOptions{
-				activityText: message,
-				walkSteps:    steps,
+				activityText:   message,
+				walkSteps:      walk.Steps,
+				walkDistanceKm: walk.DistanceKm,
 			})
 		}
 		candidate := domain.WalkCandidateSteps(message)
@@ -149,7 +154,7 @@ func (uc *ReportActivityUsecase) ExecuteWithMessage(ctx context.Context, userID,
 			})
 		}
 		// No parseable count at all (or only non-step numbers like link IDs).
-		return "⚠️ *Jumlah langkah belum ada*\nTulis angka setelah kata jalan atau langkah:\n`/lapor jalan kaki 5000`\n`/lapor jalan kaki 8rb`\n`/lapor jalan kaki 2,5 km`\nMinimal 100, maksimal 250.000.", nil
+		return "⚠️ *Jumlah langkah belum ada*\nTulis langkah atau jarak setelah kata jalan:\n`/lapor jalan kaki 5000`\n`/lapor jalan kaki 2,5 km`\n`/lapor jalan kaki 8000 langkah 6,2 km`\nMinimal 100 langkah, maksimal 250.000.", nil
 	}
 	return uc.execute(ctx, userID, name, workout, reportActivityOptions{
 		activityText: message,
@@ -453,6 +458,7 @@ func (uc *ReportActivityUsecase) execute(ctx context.Context, userID, name strin
 		activityText:        goalActivityTextWithFallback(workout, opts.activityText),
 		jobClass:            report.JobClass,
 		walkSteps:           opts.walkSteps,
+		walkDistanceKm:      opts.walkDistanceKm,
 		attribute:           chosenAttribute,
 	}); err != nil {
 		return "", err
@@ -532,7 +538,8 @@ func (uc *ReportActivityUsecase) execute(ctx context.Context, userID, name strin
 			response += fmt.Sprintf("\n🧭 %s", domain.JobClassName(report.JobClass))
 		}
 		if opts.walkSteps > 0 {
-			response += fmt.Sprintf("\n🚶 %s langkah · total %s", domain.FormatStepsID(opts.walkSteps), domain.FormatStepsID(report.WalkStepsTotal))
+			response += "\n🚶 " + formatWalkCreditID(opts.walkSteps, opts.walkDistanceKm) +
+				fmt.Sprintf(" · total %s", domain.FormatStepsID(report.WalkStepsTotal))
 		}
 		if !attributesActive {
 			response += "\n\nℹ️ *Atribut belum aktif*\nPilih Job di lapor-bot.web.id agar atribut naik."
@@ -595,27 +602,158 @@ func (uc *ReportActivityUsecase) execute(ctx context.Context, userID, name strin
 }
 
 func (uc *ReportActivityUsecase) ExecuteYesterday(ctx context.Context, userID, name string, workout *domain.HevyWorkout) (string, error) {
-	return uc.executeYesterday(ctx, userID, name, "", workout, 0)
+	now := time.Now()
+	return uc.executePast(ctx, userID, name, "", workout, domain.WalkReport{}, domain.GetToday(now).AddDate(0, 0, -1), now)
 }
 
+// ExecuteYesterdayWithMessage handles "/lapor-kemarin [DD-MM-YYYY] aktivitas".
+// The optional date token backfills any of the last 7 days (not today);
+// without a date token the target defaults to yesterday for backward
+// compatibility. Walk validation mirrors the main /lapor flow, including
+// the duration fallthrough ("jalan 30 menit" stays a regular report).
 func (uc *ReportActivityUsecase) ExecuteYesterdayWithMessage(ctx context.Context, userID, name, message string, workout *domain.HevyWorkout) (string, error) {
-	if domain.HasWalkKeyword(message) {
-		if steps, ok := domain.ParseWalkReport(message); ok {
-			return uc.executeYesterday(ctx, userID, name, message, workout, steps)
+	now := time.Now()
+	today := domain.GetToday(now)
+	targetDate, activityText, errText := parseBackfillDate(message, today)
+	if errText != "" {
+		return errText, nil
+	}
+	exampleDate := today.AddDate(0, 0, -1).Format(backfillDateLayout)
+	if domain.HasWalkKeyword(activityText) {
+		if walk, ok := domain.ParseWalkReportDetail(activityText); ok {
+			return uc.executePast(ctx, userID, name, activityText, workout, walk, targetDate, now)
 		}
-		candidate := domain.WalkCandidateSteps(message)
+		candidate := domain.WalkCandidateSteps(activityText)
+		lowerMsg := strings.ToLower(activityText)
+		isDuration := strings.Contains(lowerMsg, "menit") || strings.Contains(lowerMsg, "jam") || strings.Contains(lowerMsg, "detik") || strings.Contains(lowerMsg, "minute") || strings.Contains(lowerMsg, "hour")
 		if candidate > 0 && candidate < domain.MinWalkSteps {
-			return fmt.Sprintf("⚠️ *Langkah di bawah minimum*\nKamu menulis %s langkah, minimal %s.\nCoba: `/lapor-kemarin jalan kaki 5000`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MinWalkSteps)), nil
+			if isDuration {
+				return uc.executePast(ctx, userID, name, activityText, workout, domain.WalkReport{}, targetDate, now)
+			}
+			return fmt.Sprintf("⚠️ *Langkah di bawah minimum*\nKamu menulis %s langkah, minimal %s.\nCoba: `/lapor-kemarin %s jalan kaki 5000`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MinWalkSteps), exampleDate), nil
 		}
 		if candidate > domain.MaxWalkStepsPerReport {
-			return fmt.Sprintf("⚠️ *Langkah terlalu banyak*\nKamu menulis %s langkah, maksimal %s.\nContoh: `/lapor-kemarin jalan kaki 12.500`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MaxWalkStepsPerReport)), nil
+			return fmt.Sprintf("⚠️ *Langkah terlalu banyak*\nKamu menulis %s langkah, maksimal %s.\nContoh: `/lapor-kemarin %s jalan kaki 12.500`", domain.FormatStepsID(candidate), domain.FormatStepsID(domain.MaxWalkStepsPerReport), exampleDate), nil
 		}
-		return "⚠️ *Jumlah langkah belum ada*\nTulis angka setelah kata jalan atau langkah:\n`/lapor-kemarin jalan kaki 5000`\n`/lapor-kemarin jalan kaki 8rb`\n`/lapor-kemarin jalan kaki 2,5 km`\nMinimal 100, maksimal 250.000.", nil
+		if candidate == 0 && isDuration {
+			return uc.executePast(ctx, userID, name, activityText, workout, domain.WalkReport{}, targetDate, now)
+		}
+		return fmt.Sprintf("⚠️ *Jumlah langkah belum ada*\nTulis langkah atau jarak setelah kata jalan:\n`/lapor-kemarin %s jalan kaki 5000`\n`/lapor-kemarin %s jalan kaki 2,5 km`\n`/lapor-kemarin %s jalan kaki 8000 langkah 6,2 km`\nMinimal 100 langkah, maksimal 250.000.", exampleDate, exampleDate, exampleDate), nil
 	}
-	return uc.executeYesterday(ctx, userID, name, message, workout, 0)
+	return uc.executePast(ctx, userID, name, activityText, workout, domain.WalkReport{}, targetDate, now)
 }
 
-func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, name, activityText string, workout *domain.HevyWorkout, walkSteps int) (string, error) {
+const backfillDateLayout = "02-01-2006"
+
+// MaxBackfillDays is how many previous days /lapor-kemarin may target,
+// counted back from today (today-7 .. today-1 inclusive).
+const MaxBackfillDays = 7
+
+// parseBackfillDate reads an optional leading DD-MM-YYYY token from a
+// /lapor-kemarin message. Returns the target date, the remaining message
+// (date token removed), and a user-facing error text when the date is
+// malformed or outside the 7-day window. A message whose first token is
+// not date-like defaults to yesterday (old format kept working).
+func parseBackfillDate(message string, today time.Time) (targetDate time.Time, activityText string, errText string) {
+	trimmed := strings.TrimSpace(message)
+	fields := strings.Fields(trimmed)
+	// Skip a leading command token so "#lapor-kemarin 20-12-2026 gym" and
+	// "20-12-2026 gym" (HTTP handler) parse the same way.
+	start := 0
+	if len(fields) > 0 {
+		first := strings.ToLower(fields[0])
+		if first == "/lapor-kemarin" || first == "#lapor-kemarin" {
+			start = 1
+		}
+	}
+	rest := strings.Join(fields[start:], " ")
+	if start >= len(fields) {
+		return today.AddDate(0, 0, -1), rest, ""
+	}
+	// Scan every remaining token for a strict DD-MM-YYYY date so both
+	// "/lapor-kemarin 20-12-2026 lari" and the position-flexible
+	// "lari /lapor-kemarin 20-12-2026" (command already stripped by the
+	// WA router) land on the intended day instead of silently yesterday.
+	dateIdx := -1
+	var parsed time.Time
+	for i := start; i < len(fields); i++ {
+		token := strings.TrimRight(fields[i], ",.;")
+		if p, ok := parseBackfillDateToken(token); ok {
+			dateIdx = i
+			parsed = p
+			break
+		}
+	}
+	if dateIdx == -1 {
+		if looksLikeBackfillDate(strings.TrimRight(fields[start], ",.;")) {
+			return time.Time{}, "", fmt.Sprintf("⚠️ *Format tanggal salah*\nTulis tanggal seperti `20-12-2026` (DD-MM-YYYY):\n`/lapor-kemarin 20-12-2026 lari pagi`\nTanpa tanggal, laporan masuk untuk kemarin.")
+		}
+		return today.AddDate(0, 0, -1), rest, ""
+	}
+	remaining := make([]string, 0, len(fields)-start-1)
+	remaining = append(remaining, fields[start:dateIdx]...)
+	remaining = append(remaining, fields[dateIdx+1:]...)
+	rest = strings.Join(remaining, " ")
+	// Parse at midday UTC so GetToday's cutoff shift can never move the
+	// intended calendar date.
+	target := domain.GetToday(time.Date(parsed.Year(), parsed.Month(), parsed.Day(), 12, 0, 0, 0, time.UTC))
+	if target.Equal(today) {
+		return time.Time{}, "", "⚠️ *Tanggal hari ini*\nUntuk laporan hari ini pakai `/lapor`.\n`/lapor-kemarin` hanya untuk 7 hari sebelumnya."
+	}
+	if target.After(today) {
+		return time.Time{}, "", "⚠️ *Tanggal di masa depan*\n`/lapor-kemarin` hanya untuk 7 hari sebelumnya, contoh:\n`/lapor-kemarin 20-12-2026 lari pagi`"
+	}
+	earliest := today.AddDate(0, 0, -MaxBackfillDays)
+	if target.Before(earliest) {
+		return time.Time{}, "", fmt.Sprintf("⚠️ *Sudah lewat 7 hari*\nTanggal %s tidak bisa dilaporkan lagi.\n`/lapor-kemarin` hanya untuk %s sampai %s.", target.Format(backfillDateLayout), earliest.Format(backfillDateLayout), today.AddDate(0, 0, -1).Format(backfillDateLayout))
+	}
+	return target, rest, ""
+}
+
+func parseBackfillDateToken(token string) (time.Time, bool) {
+	parsed, err := time.Parse(backfillDateLayout, token)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return parsed, true
+}
+
+// looksLikeBackfillDate reports whether token is shaped like a date attempt
+// in day-first or ISO order ("20/12/2026", "2026-12-20", "32-13-2026")
+// rather than plain activity text ("0812345678", "12.500").
+func looksLikeBackfillDate(token string) bool {
+	parts := strings.FieldsFunc(token, func(r rune) bool {
+		return r == '-' || r == '/' || r == '.'
+	})
+	if len(parts) != 3 {
+		return false
+	}
+	for _, part := range parts {
+		if len(part) == 0 {
+			return false
+		}
+		for _, r := range part {
+			if r < '0' || r > '9' {
+				return false
+			}
+		}
+	}
+	// Day-first with a 2-4 digit year, or ISO order with a 4-digit year.
+	return (len(parts[0]) <= 2 && len(parts[1]) <= 2 && len(parts[2]) >= 2 && len(parts[2]) <= 4) ||
+		(len(parts[0]) == 4 && len(parts[1]) <= 2 && len(parts[2]) <= 2)
+}
+
+// formatWalkCreditID renders the credited walk line shared by /lapor and
+// /lapor-kemarin replies: steps, plus the reported distance when given.
+func formatWalkCreditID(steps int, distanceKm float64) string {
+	text := fmt.Sprintf("%s langkah", domain.FormatStepsID(steps))
+	if distanceKm > 0 {
+		text += fmt.Sprintf(" · %s km", domain.FormatKmID(distanceKm))
+	}
+	return text
+}
+
+func (uc *ReportActivityUsecase) executePast(ctx context.Context, userID, name, activityText string, workout *domain.HevyWorkout, walk domain.WalkReport, targetDate time.Time, now time.Time) (string, error) {
 	lock := uc.userLock(userID)
 	lock.Lock()
 	defer lock.Unlock()
@@ -625,40 +763,49 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 		return "", err
 	}
 
-	now := time.Now()
 	today := domain.GetToday(now)
-	yesterday := today.AddDate(0, 0, -1)
+	// Pin the target to midday UTC. Midnight would shift back a day
+	// wherever GetToday's cutoff is applied later (LastReportDate reads,
+	// goal logging, ISO week math); midday reads back as the intended
+	// calendar date everywhere, and Format(DateOnly) stays correct.
+	targetDate = time.Date(targetDate.Year(), targetDate.Month(), targetDate.Day(), 12, 0, 0, 0, time.UTC)
+	walkSteps := walk.Steps
 
-	dailyCount, err := uc.getDailyActivityCount(ctx, userID, yesterday, domain.ActivityKindRegularReport)
+	dailyCount, err := uc.getDailyActivityCount(ctx, userID, targetDate, domain.ActivityKindRegularReport)
 	if err != nil {
 		return "", err
 	}
 	if dailyCount >= MaxDailyReports {
-		return fmt.Sprintf("⚠️ *Batas kemarin tercapai*\n%s sudah %dx laporan untuk kemarin.", report.Name, MaxDailyReports), nil
-	}
-	if dailyCount > 0 {
-		// Yesterday already has an accepted regular report, so it is already
-		// counted as one active day. Reject the catch-up instead of awarding
-		// the same calendar day twice (same one-active-day-per-day invariant
-		// as /lapor).
-		return fmt.Sprintf("⚠️ *Kemarin sudah tercatat*\n%s, laporan utama kemarin sudah masuk.\nHari kemarin dihitung 1 hari aktif.", name), nil
-	}
-
-	if report != nil && domain.GetToday(report.LastReportDate).Equal(today) {
-		return fmt.Sprintf("⚠️ *Sudah lapor hari ini*\n%s, pakai `/lapor` untuk laporan tambahan.", report.Name), nil
-	}
-
-	if report != nil {
-		lastReportDate := domain.GetToday(report.LastReportDate)
-		daysSinceLastReport := int(math.Round(today.Sub(lastReportDate).Hours() / 24))
-		if daysSinceLastReport < 2 {
-			return fmt.Sprintf("⚠️ *Terlalu dekat*\n%s sudah lapor dalam 2 hari terakhir.\n`/lapor-kemarin` hanya untuk hari kemarin.", report.Name), nil
+		displayName := name
+		if report != nil {
+			displayName = report.Name
 		}
+		return fmt.Sprintf("⚠️ *Batas laporan tanggal ini tercapai*\n%s sudah %dx laporan untuk %s.", displayName, MaxDailyReports, targetDate.Format(backfillDateLayout)), nil
+	}
+	// Same one-active-day invariant as /lapor: the first report for the
+	// target date counts the active day; the 2nd/3rd are repeats (halved
+	// points, no counters) instead of a second active day. Fail closed
+	// like the main flow: if LastReportDate already is the target date
+	// while the ledger count is 0, treat it as a repeat too.
+	isFullReport := dailyCount == 0
+	if isFullReport && report != nil &&
+		domain.GetToday(report.LastReportDate).Format(time.DateOnly) == targetDate.Format(time.DateOnly) {
+		isFullReport = false
 	}
 
 	streakFreezeUsed := false
 
-	if report != nil {
+	if report != nil && !isFullReport {
+		// Repeat backfill: never touch counters or streaks.
+		storedName := report.Name
+		name = reportName(storedName, name)
+		if isUnknownName(storedName) && strings.TrimSpace(storedName) != name {
+			report.Name = name
+			_ = uc.repo.UpsertReport(ctx, report)
+		} else {
+			name = report.Name
+		}
+	} else if report != nil {
 		storedName := report.Name
 		name = reportName(storedName, name)
 		shouldUpdateStoredName := isUnknownName(storedName) && strings.TrimSpace(storedName) != name
@@ -667,24 +814,37 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 		}
 
 		lastReportDate := domain.GetToday(report.LastReportDate)
-		currentWeekStart := domain.GetStartOfISOWeek(yesterday)
-		lastWeekStart := domain.GetStartOfISOWeek(lastReportDate)
-		weeksSinceLastReport := int(math.Round(currentWeekStart.Sub(lastWeekStart).Hours() / (24 * 7)))
+		if targetDate.Format(time.DateOnly) > lastReportDate.Format(time.DateOnly) {
+			// Forward backfill (target is the newest active day): advance
+			// streak by ISO weeks between last report and target, exactly
+			// like the old yesterday-only flow, and move LastReportDate
+			// to the target date.
+			currentWeekStart := domain.GetStartOfISOWeek(targetDate)
+			lastWeekStart := domain.GetStartOfISOWeek(lastReportDate)
+			weeksSinceLastReport := int(math.Round(currentWeekStart.Sub(lastWeekStart).Hours() / (24 * 7)))
 
-		if currentWeekStart.Equal(lastWeekStart) {
-		} else if weeksSinceLastReport == 1 {
-			report.Streak++
-			report.ComebackStreak++
-		} else if weeksSinceLastReport == 2 && report.StreakFreezes > 0 {
-			report.StreakFreezes--
-			report.Streak++
-			report.ComebackStreak++
-			streakFreezeUsed = true
-		} else {
-			report.InactiveDays = int(math.Round(today.Sub(lastReportDate).Hours()/24)) - 1
-			report.ComebackStreak = 1
-			report.Streak = 1
+			if currentWeekStart.Equal(lastWeekStart) {
+			} else if weeksSinceLastReport == 1 {
+				report.Streak++
+				report.ComebackStreak++
+			} else if weeksSinceLastReport == 2 && report.StreakFreezes > 0 {
+				report.StreakFreezes--
+				report.Streak++
+				report.ComebackStreak++
+				streakFreezeUsed = true
+			} else {
+				// Keep the old yesterday-flow formula (today-based) so
+				// comeback thresholds behave exactly as before.
+				report.InactiveDays = int(math.Round(today.Sub(lastReportDate).Hours()/24)) - 1
+				report.ComebackStreak = 1
+				report.Streak = 1
+			}
+			report.LastReportDate = targetDate
 		}
+		// targetDate <= lastReportDate: backfill into an earlier gap. The
+		// day still counts as active (counters below) but streak and
+		// LastReportDate keep pointing at the newest report — rewriting
+		// them backwards would corrupt later streak math.
 		report.ActivityCount++
 		report.SeasonalActivityCount++
 		if report.Streak > report.SeasonalMaxStreak {
@@ -696,7 +856,6 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 			report.CenturionCycles++
 		}
 
-		report.LastReportDate = now.AddDate(0, 0, -1)
 		name = report.Name
 	} else {
 		name = reportName("", name)
@@ -707,7 +866,7 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 			ActivityCount:         1,
 			SeasonalActivityCount: 1,
 			SeasonalMaxStreak:     1,
-			LastReportDate:        now.AddDate(0, 0, -1),
+			LastReportDate:        targetDate,
 			MaxStreak:             0,
 			SeasonalPoints:        0,
 			Achievements:          "",
@@ -723,7 +882,7 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 	}
 
 	newRecord := false
-	if report.Streak > report.MaxStreak {
+	if isFullReport && report.Streak > report.MaxStreak {
 		report.MaxStreak = report.Streak
 		if report.Streak > 1 {
 			newRecord = true
@@ -733,19 +892,23 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 	basePoints := 5
 	weeklyStreakBonus := 0
 	seasonalFirstBonus := 0
-	if report.Streak > 1 {
-		// Yesterday catch-up reports earn ½ XP: halve the (already capped)
-		// weekly streak bonus so inflation stays bounded here too.
+	if isFullReport && report.Streak > 1 {
+		// Backfill reports earn ½ XP: halve the (already capped) weekly
+		// streak bonus so inflation stays bounded here too.
 		weeklyStreakBonus = cappedStreakBonus(int64(report.Streak)-1, weeklyStreakBonusCap, weeklyStreakBonusPerStep) / 2
 		if weeklyStreakBonus < 0 {
 			weeklyStreakBonus = 0
 		}
 	}
-	if report.SeasonalActivityCount == 1 {
+	if isFullReport && report.SeasonalActivityCount == 1 {
 		seasonalFirstBonus = 2
 	}
 	streakBonus := weeklyStreakBonus
 	reportPoints := basePoints + streakBonus + seasonalFirstBonus
+	if !isFullReport {
+		// Repeat backfill mirrors /lapor repeats: halved base points.
+		reportPoints = basePoints / 2
+	}
 	report.SeasonalPoints += reportPoints
 
 	activityForParse := activityText
@@ -765,52 +928,59 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 		// them diversity while preventing them from outpacing specialists.
 		attrs, _ := domain.ResolveReportAttributes(activityForParse, report.JobClass)
 		chosenAttrs := selectMageAttributes(attrs, report.JobClass,
-			attributeSelectionSeed(userID, domain.ActivityKindRegularReport, yesterday.Format(time.DateOnly), dailyCount+1, activityForParse))
+			attributeSelectionSeed(userID, domain.ActivityKindRegularReport, targetDate.Format(time.DateOnly), dailyCount+1, activityForParse))
 		if len(chosenAttrs) > 0 {
 			chosenAttribute = string(chosenAttrs[0])
 		}
 		statGains = applyAttributeGains(report, chosenAttrs, AttributeGainPerReport)
 	}
 
-	newAchievements := domain.CheckNewSeasonAchievements(report)
+	// Achievements are full-report only, mirroring /lapor repeats.
+	var newAchievements []domain.Achievement
+	var comebackAchievements []domain.ComebackAchievement
+	var partialAchievements []domain.PartialAchievement
 	pointsGained := 0
-
-	for _, ach := range newAchievements {
-		report.SeasonalAchievements = domain.AddAchievement(report.SeasonalAchievements, ach.ID)
-		if !domain.HasAchievement(report.Achievements, ach.ID) {
-			report.Achievements = domain.AddAchievement(report.Achievements, ach.ID)
+	if isFullReport {
+		newAchievements = domain.CheckNewSeasonAchievements(report)
+		for _, ach := range newAchievements {
+			report.SeasonalAchievements = domain.AddAchievement(report.SeasonalAchievements, ach.ID)
+			if !domain.HasAchievement(report.Achievements, ach.ID) {
+				report.Achievements = domain.AddAchievement(report.Achievements, ach.ID)
+			}
+			report.SeasonalPoints += ach.Points
+			pointsGained += ach.Points
 		}
-		report.SeasonalPoints += ach.Points
-		pointsGained += ach.Points
-	}
 
-	comebackAchievements := domain.CheckComebackAchievements(report)
-	for _, ach := range comebackAchievements {
-		report.Achievements = domain.AddAchievement(report.Achievements, ach.ID)
-		report.SeasonalPoints += ach.Points
-		pointsGained += ach.Points
-	}
+		comebackAchievements = domain.CheckComebackAchievements(report)
+		for _, ach := range comebackAchievements {
+			report.Achievements = domain.AddAchievement(report.Achievements, ach.ID)
+			report.SeasonalPoints += ach.Points
+			pointsGained += ach.Points
+		}
 
-	// Partial achievements: 25% points at 75% progress
-	partialAchievements := domain.CheckPartialAchievements(report)
-	for _, ach := range partialAchievements {
-		report.Achievements = domain.AddAchievement(report.Achievements, ach.ID)
-		report.SeasonalPoints += ach.Points
-		pointsGained += ach.Points
+		// Partial achievements: 25% points at 75% progress
+		partialAchievements = domain.CheckPartialAchievements(report)
+		for _, ach := range partialAchievements {
+			report.Achievements = domain.AddAchievement(report.Achievements, ach.ID)
+			report.SeasonalPoints += ach.Points
+			pointsGained += ach.Points
+		}
 	}
 
 	freezeAwarded := false
-	for _, ach := range newAchievements {
-		if ach.ID == "streak_4" && report.StreakFreezes < 2 {
-			report.StreakFreezes++
-			freezeAwarded = true
+	if isFullReport {
+		for _, ach := range newAchievements {
+			if ach.ID == "streak_4" && report.StreakFreezes < 2 {
+				report.StreakFreezes++
+				freezeAwarded = true
+			}
 		}
 	}
 
 	totalPointsGained := reportPoints + pointsGained
 
 	if err := uc.upsertReportWithActivity(ctx, report, reportActivityEventInput{
-		activityDate:        yesterday,
+		activityDate:        targetDate,
 		kind:                domain.ActivityKindRegularReport,
 		occurredAt:          now,
 		pointsDelta:         totalPointsGained,
@@ -819,29 +989,30 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 		activityText:        goalActivityTextWithFallback(workout, activityText),
 		jobClass:            report.JobClass,
 		walkSteps:           walkSteps,
+		walkDistanceKm:      walk.DistanceKm,
 		attribute:           chosenAttribute,
 	}); err != nil {
 		return "", err
 	}
 	// Walk steps are credited ONLY here, on the accepted path, after the
-	// report is persisted. Rejections above (duplicate report, already
-	// reported today, <2 days since last report) return before this point,
-	// so a rejected /lapor-kemarin can never credit steps. Mirrors the main
-	// /lapor flow: best-effort so the report never fails for a steps error.
+	// report is persisted. Rejections above (limit reached for the target
+	// date) return before this point, so a rejected /lapor-kemarin can
+	// never credit steps. Mirrors the main /lapor flow: best-effort so the
+	// report never fails for a steps error.
 	if walkSteps > 0 {
 		if wa, ok := uc.repo.(walkActivityRepository); ok {
-			_ = wa.AddWalkSteps(ctx, userID, yesterday, walkSteps)
+			_ = wa.AddWalkSteps(ctx, userID, targetDate, walkSteps)
 		}
 		report.WalkStepsTotal += walkSteps
 		report.SeasonalWalkSteps += walkSteps
 		_ = uc.repo.UpsertReport(ctx, report)
 	}
-	goalCompleted, err := NewGoalUsecase(uc.repo).RecordActivity(ctx, userID, yesterday, goalActivityText(workout))
+	goalCompleted, err := NewGoalUsecase(uc.repo).RecordActivity(ctx, userID, targetDate, goalActivityTextWithFallback(workout, activityText))
 	if err != nil {
 		return "", err
 	}
 
-	isComeback := report.InactiveDays > 3 && report.Streak == 1
+	isComeback := isFullReport && report.InactiveDays > 3 && report.Streak == 1
 	var response string
 
 	if isComeback {
@@ -875,7 +1046,14 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 			gained = totalPointsGained
 		}
 
-		response = "✅ *Laporan kemarin diterima*\n"
+		title := "Laporan kemarin diterima"
+		if targetDate.Format(time.DateOnly) != today.AddDate(0, 0, -1).Format(time.DateOnly) {
+			title = fmt.Sprintf("Laporan %s diterima", targetDate.Format(backfillDateLayout))
+		}
+		if !isFullReport {
+			title = fmt.Sprintf("Laporan ke-%d (%s) diterima", dailyCount+1, targetDate.Format(backfillDateLayout))
+		}
+		response = fmt.Sprintf("✅ *%s*\n", title)
 		response += fmt.Sprintf("%s%s\n", cyclePrefix, name)
 		response += fmt.Sprintf("📅 Hari aktif %d · streak %d minggu\n", report.ActivityCount, report.Streak)
 		response += fmt.Sprintf("⭐ +%d poin · season %d", gained, report.SeasonalPoints)
@@ -886,7 +1064,8 @@ func (uc *ReportActivityUsecase) executeYesterday(ctx context.Context, userID, n
 			response += fmt.Sprintf("\n🧭 %s", domain.JobClassName(report.JobClass))
 		}
 		if walkSteps > 0 {
-			response += fmt.Sprintf("\n🚶 %s langkah kemarin · total %s", domain.FormatStepsID(walkSteps), domain.FormatStepsID(report.WalkStepsTotal))
+			response += "\n🚶 " + formatWalkCreditID(walkSteps, walk.DistanceKm) +
+				fmt.Sprintf(" · total %s", domain.FormatStepsID(report.WalkStepsTotal))
 		}
 	}
 	if !attributesActive {
@@ -961,6 +1140,7 @@ type reportActivityEventInput struct {
 	activityText        string
 	jobClass            string
 	walkSteps           int
+	walkDistanceKm      float64
 	// attribute is the chosen attribute granted by this report ("" when the
 	// user has no job). Recorded in event metadata so a future cancellation
 	// can reverse the exact attribute gain instead of guessing.
@@ -974,6 +1154,9 @@ func (uc *ReportActivityUsecase) upsertReportWithActivity(ctx context.Context, r
 		meta := make(map[string]any, 2)
 		if input.walkSteps > 0 {
 			meta["walk_steps"] = input.walkSteps
+		}
+		if input.walkDistanceKm > 0 {
+			meta["walk_distance_km"] = input.walkDistanceKm
 		}
 		if input.attribute != "" {
 			meta["attr"] = input.attribute

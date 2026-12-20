@@ -840,6 +840,17 @@ func TestHandleMessage_LaporCommandPriority(t *testing.T) {
 		}
 	})
 
+	t.Run("/lapor-kemarin with date routes to backfill handler", func(t *testing.T) {
+		dateToken := domain.GetToday(time.Now()).AddDate(0, 0, -3).Format("02-01-2006")
+		msg, err := handleUC.Execute(ctx, "user1", "User", "/lapor-kemarin "+dateToken+" lari pagi", false)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if msg.Text == "" {
+			t.Errorf("expected dated /lapor-kemarin to produce a response, got empty")
+		}
+	})
+
 	t.Run("/lapor sidequest still routes to sidequest handler", func(t *testing.T) {
 		msg, err := handleUC.Execute(ctx, "user1", "User", "/lapor sidequest push up 20x", false)
 		if err != nil {

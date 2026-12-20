@@ -14,8 +14,29 @@ import {
 import type { ReportResult } from "@lapor-bot/shared";
 
 export interface QuickReportCallbacks {
-  createReport(message: string): Promise<ReportResult>;
+  /** date is YYYY-MM-DD for backfill (max 7 days back); omit for today. */
+  createReport(message: string, date?: string): Promise<ReportResult>;
   createSidequestReport(activities: string[]): Promise<ReportResult>;
+}
+
+function jakartaToday(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+}
+
+function jakartaMinDate(today: string): string {
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 7);
+  return d.toISOString().slice(0, 10);
+}
+
+function formatTanggalID(date: string): string {
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(`${date}T00:00:00`));
 }
 
 interface QuickReportProps {
@@ -32,6 +53,7 @@ const QUICK_CHIPS = [
   { label: "Lari", icon: Footprints, message: "Lari" },
   { label: "Sepeda", icon: Bike, message: "Sepeda" },
   { label: "5rb langkah", icon: Footprints, message: "jalan kaki 5000" },
+  { label: "Jalan 6,2 km", icon: Footprints, message: "jalan kaki 8000 langkah 6,2 km" },
   { label: "Olahraga", icon: Activity, message: "Olahraga" },
 ];
 
@@ -48,6 +70,9 @@ export function QuickReport({
   hasReportedToday,
 }: QuickReportProps) {
   const [message, setMessage] = useState("");
+  const todayJakarta = jakartaToday();
+  const [reportDate, setReportDate] = useState(todayJakarta);
+  const isBackfill = reportDate !== todayJakarta;
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
     text: string;
@@ -71,9 +96,13 @@ export function QuickReport({
     setSubmitting(true);
     setFeedback(null);
     try {
-      const result = await callbacks.createReport(text || "Olahraga");
+      const result = await callbacks.createReport(
+        text || "Olahraga",
+        isBackfill ? reportDate : undefined,
+      );
       showFeedback(result.message, "success");
       setMessage("");
+      setReportDate(todayJakarta);
       inputRef.current?.focus();
       await onReported();
     } catch (err) {
@@ -117,12 +146,16 @@ export function QuickReport({
         <div>
           <h3 className="text-lg font-bold text-ink flex items-center gap-2">
             <Sparkles className="text-accent" size={18} />
-            Lapor Hari Ini
+            {isBackfill
+              ? `Lapor Tanggal ${formatTanggalID(reportDate)}`
+              : "Lapor Hari Ini"}
           </h3>
           <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-            {hasReportedToday
-              ? "Kamu masih bisa menambah laporan hari ini. Batas total 3 laporan per hari."
-              : "Catat aktivitas pertamamu hari ini. Batas total 3 laporan per hari."}
+            {isBackfill
+              ? "Laporan susulan maksimal 7 hari ke belakang, 3 laporan per hari tujuan."
+              : hasReportedToday
+                ? "Kamu masih bisa menambah laporan hari ini. Batas total 3 laporan per hari."
+                : "Catat aktivitas pertamamu hari ini. Batas total 3 laporan per hari. Lupa lapor? Ubah tanggalnya di bawah."}
           </p>
         </div>
         <span
@@ -136,6 +169,35 @@ export function QuickReport({
         </span>
       </div>
 
+      {/* Report date (today by default; past dates backfill max 7 days) */}
+      <div className="flex items-center gap-2 mb-3">
+        <label
+          htmlFor="quick-report-date"
+          className="text-xs text-ink-muted shrink-0"
+        >
+          Tanggal laporan
+        </label>
+        <input
+          id="quick-report-date"
+          type="date"
+          value={reportDate}
+          min={jakartaMinDate(todayJakarta)}
+          max={todayJakarta}
+          onChange={(e) => setReportDate(e.target.value || todayJakarta)}
+          disabled={submitting}
+          className="px-3 py-2 rounded-md bg-page-sunken border border-border text-ink text-sm focus:border-border-strong transition-colors disabled:opacity-50 min-h-[44px]"
+        />
+        {isBackfill && (
+          <button
+            type="button"
+            onClick={() => setReportDate(todayJakarta)}
+            className="text-xs text-ink-muted underline shrink-0"
+          >
+            Kembali ke hari ini
+          </button>
+        )}
+      </div>
+
       {/* Main report form */}
       <form onSubmit={handleSubmit} className="mb-3">
         <div className="flex gap-2">
@@ -145,7 +207,11 @@ export function QuickReport({
               type="text"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Apa aktivitasmu hari ini?"
+              placeholder={
+                isBackfill
+                  ? `Aktivitas tanggal ${formatTanggalID(reportDate)}?`
+                  : "Apa aktivitasmu hari ini?"
+              }
               disabled={submitting}
               className="w-full px-4 py-3 rounded-md bg-page-sunken border border-border text-ink text-base sm:text-sm placeholder:text-ink-muted focus:border-border-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
             />
@@ -183,6 +249,13 @@ export function QuickReport({
           );
         })}
       </div>
+
+      <p className="text-xs text-ink-muted mb-3">
+        Jalan kaki: tulis langkah, jarak (km), atau keduanya. Contoh:{" "}
+        <span className="text-ink-soft">
+          jalan kaki 8000 langkah 6,2 km
+        </span>
+      </p>
 
       {/* Sidequest expandable section */}
       <div>
