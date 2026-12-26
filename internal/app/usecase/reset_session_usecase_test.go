@@ -56,4 +56,7 @@ func TestBuildSeasonResetAnnouncement_DoesNotMentionSeasonZero(t *testing.T) {
 	if !strings.Contains(announcement, "SEASON 1 TELAH DIMULAI") {
 		t.Fatalf("expected season 1 start announcement, got %s", announcement)
 	}
+	if !strings.Contains(announcement, "challenger") || strings.Contains(announcement, "hunter") {
+		t.Fatalf("season 1 announcement must use challenger copy, got %s", announcement)
+	}
 }

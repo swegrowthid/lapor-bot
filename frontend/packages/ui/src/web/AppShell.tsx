@@ -1,7 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   BookOpen,
-  HeartPulse,
   LogIn,
   Moon,
   Sun,
@@ -10,6 +9,7 @@ import {
 } from "lucide-react";
 import type { ThemeName } from "@lapor-bot/design-system";
 import type { EnrichedReport } from "@lapor-bot/shared";
+import { BrandMark } from "./BrandMark";
 
 export type AppRoute = "dashboard" | "commands" | "login" | "personal";
 
@@ -98,7 +98,7 @@ export function AppShell({
             aria-label="SWEG Healthy Club - ke klasemen"
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-panel text-accent shadow-sm">
-              <HeartPulse size={20} aria-hidden="true" />
+              <BrandMark className="h-8 w-8" />
             </span>
             <span className="min-w-0">
               <span className="block truncate text-base font-bold leading-tight md:text-lg">

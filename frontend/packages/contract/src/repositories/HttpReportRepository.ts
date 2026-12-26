@@ -48,6 +48,18 @@ export class HttpReportRepository
     });
   }
 
+  async updateMentionPreference(
+    allowMention: boolean,
+  ): Promise<{ success: boolean; message: string; allow_mention?: boolean }> {
+    return this.patch<{
+      success: boolean;
+      message: string;
+      allow_mention?: boolean;
+    }>("/api/user/mention", {
+      allow_mention: allowMention,
+    });
+  }
+
   async selectJob(
     jobId: string,
   ): Promise<{ success: boolean; message: string }> {

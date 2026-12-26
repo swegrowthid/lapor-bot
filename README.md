@@ -133,6 +133,10 @@ Aplikasi ini menggunakan arsitektur monorepo untuk frontend dan backend Go:
 - `frontend/apps/mobile`: Aplikasi Mobile (React Native + Expo).
 - `frontend/packages/*`: Shared packages untuk UI, API contracts, dan design system. **Semua logic view dan API calls diletakkan di sini, bukan di dalam apps/.**
 
+## Atribusi
+
+Job icons use Twemoji graphics by Twitter, Inc and other contributors, licensed under CC-BY 4.0.
+
 ## Troubleshooting
 
 - **Database Locked**: Pastikan tidak ada proses lain yang membuka file `.db`.

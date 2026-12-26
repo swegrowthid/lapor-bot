@@ -17,7 +17,7 @@ export const useReports = () => {
 
   return {
     summary: summaryQuery.data,
-    hunters: leaderboardQuery.data || [],
+    challengers: leaderboardQuery.data || [],
     loading: summaryQuery.isPending || leaderboardQuery.isPending,
     refreshing: summaryQuery.isRefetching || leaderboardQuery.isRefetching,
     error: summaryQuery.error || leaderboardQuery.error,

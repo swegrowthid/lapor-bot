@@ -14,6 +14,7 @@ var ErrActiveGoalExists = errors.New("active goal exists")
 type Report struct {
 	UserID                string    `json:"user_id" db:"user_id"`
 	Name                  string    `json:"name" db:"name"`
+	AllowMention          bool      `json:"allow_mention" db:"allow_mention"`
 	JobClass              string    `json:"job_class" db:"job_class"`
 	Streak                int       `json:"streak" db:"streak"`
 	ActivityCount         int       `json:"activity_count" db:"activity_count"`
@@ -46,6 +47,19 @@ type WalkStepsEntry struct {
 	UserID string
 	Name   string
 	Steps  int
+}
+
+// WalkDistanceEntry is one user's aggregated net walking distance over a time
+// window, sourced from report_events metadata.
+type WalkDistanceEntry struct {
+	UserID     string
+	Name       string
+	DistanceKm float64
+}
+
+type DailyActivityCountEntry struct {
+	Date  string
+	Count int
 }
 
 type ActivityLeaderboardEntry struct {
@@ -503,6 +517,11 @@ type ReportRepository interface {
 	// GetWalkStepsTotals aggregates steps per user since the given date
 	// (zero time = all-time). Rows are ordered by steps DESC.
 	GetWalkStepsTotals(ctx context.Context, since time.Time) ([]WalkStepsEntry, error)
+	// GetWalkDistanceTotals aggregates net walking distance per user since
+	// the given date (zero time = all-time) from report_events metadata.
+	GetWalkDistanceTotals(ctx context.Context, since time.Time) ([]WalkDistanceEntry, error)
+	UpdateAllowMention(ctx context.Context, userID string, allowMention bool) (bool, error)
+	GetUserDailyActivityCounts(ctx context.Context, userID string, startDate, endDate time.Time) ([]DailyActivityCountEntry, error)
 
 	GetDailyActivityCount(ctx context.Context, userID string, date time.Time) (int, error)
 	GetDailyActivityCountByKind(ctx context.Context, userID string, date time.Time, kind string) (int, error)

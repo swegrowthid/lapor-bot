@@ -27,8 +27,9 @@ import type {
   LeaderboardTab,
   AttributeTab,
   StreakTab,
+  WalkTab,
 } from "@lapor-bot/shared";
-import { HunterCard } from "./HunterCard";
+import { ChallengerCard } from "./ChallengerCard";
 import { SeasonalRow } from "./leaderboard/rows/SeasonalRow";
 import { StreakRow } from "./leaderboard/rows/StreakRow";
 import { WalkRow } from "./leaderboard/rows/WalkRow";
@@ -37,8 +38,8 @@ import { AttributeRow } from "./leaderboard/rows/AttributeRow";
 import { useLeaderboardData } from "./leaderboard/useLeaderboardData";
 
 interface LeaderboardTableProps {
-  hunters: EnrichedReport[];
-  onSelectHunter: (hunter: EnrichedReport) => void;
+  challengers: EnrichedReport[];
+  onSelectChallenger: (challenger: EnrichedReport) => void;
   refreshing: boolean;
   onRefresh: () => void;
   updatedAt: number;
@@ -82,10 +83,24 @@ const STREAK_SUB_TABS: { id: StreakTab; label: string }[] = [
   { id: "daily", label: "Harian" },
 ];
 
+const WALK_SUB_TABS: { id: WalkTab; label: string }[] = [
+  { id: "steps", label: "Langkah" },
+  { id: "distance", label: "Jarak" },
+];
+
+const WALK_DISTANCE_HEADERS = [
+  "Rank",
+  "Challenger",
+  "Job",
+  "Jarak Minggu Ini",
+  "Jarak Season",
+  "Jarak Total",
+];
+
 const TABLE_HEADERS: Record<LeaderboardTab, string[]> = {
   walk: [
     "Rank",
-    "Hunter",
+    "Challenger",
     "Job",
     "Langkah Minggu Ini",
     "Langkah Season",
@@ -93,7 +108,7 @@ const TABLE_HEADERS: Record<LeaderboardTab, string[]> = {
   ],
   seasonal: [
     "Rank",
-    "Hunter",
+    "Challenger",
     "Job",
     "Rank Season",
     "Streak",
@@ -104,7 +119,7 @@ const TABLE_HEADERS: Record<LeaderboardTab, string[]> = {
   ],
   streak: [
     "Rank",
-    "Hunter",
+    "Challenger",
     "Job",
     "Streak Saat Ini",
     "Streak Terbaik",
@@ -115,7 +130,7 @@ const TABLE_HEADERS: Record<LeaderboardTab, string[]> = {
   ],
   week: [
     "Rank",
-    "Hunter",
+    "Challenger",
     "Job",
     "Hari Minggu Ini",
     "Kehadiran 7 Hari",
@@ -124,7 +139,7 @@ const TABLE_HEADERS: Record<LeaderboardTab, string[]> = {
   ],
   attributes: [
     "Rank",
-    "Hunter",
+    "Challenger",
     "Job",
     "Nilai Atribut",
     "STR",
@@ -260,8 +275,8 @@ function formatUpdatedAt(updatedAt: number) {
 }
 
 export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
-  hunters,
-  onSelectHunter,
+  challengers,
+  onSelectChallenger,
   refreshing,
   onRefresh,
   updatedAt,
@@ -277,6 +292,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     setAttributeTab,
     streakTab,
     setStreakTab,
+    walkTab,
+    setWalkTab,
     sortColumn,
     sortDir,
     sortKeys,
@@ -286,9 +303,9 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     totalPages,
     pageStartRank,
     totalCount,
-    visibleHunters,
+    visibleChallengers,
     goToPage,
-  } = useLeaderboardData(hunters);
+  } = useLeaderboardData(challengers);
 
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
   const updatedLabel = formatUpdatedAt(updatedAt);
@@ -319,61 +336,70 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     [setStreakTab, goToPage],
   );
 
+  const handleWalkSubTabChange = useCallback(
+    (sub: WalkTab) => {
+      setWalkTab(sub);
+      goToPage(1);
+    },
+    [setWalkTab, goToPage],
+  );
+
   const renderRows = () =>
-    visibleHunters.map((hunter, idx) => {
+    visibleChallengers.map((challenger, idx) => {
       const rank = pageStartRank + idx;
       const rc = rowClass(rank);
       switch (activeTab) {
         case "seasonal":
           return (
             <SeasonalRow
-              key={hunter.user_id}
-              hunter={hunter}
+              key={challenger.user_id}
+              challenger={challenger}
               rank={rank}
               rowClass={rc}
-              onSelectHunter={onSelectHunter}
+              onSelectChallenger={onSelectChallenger}
             />
           );
         case "streak":
           return (
             <StreakRow
-              key={hunter.user_id}
-              hunter={hunter}
+              key={challenger.user_id}
+              challenger={challenger}
               rank={rank}
               rowClass={rc}
               streakTab={streakTab}
-              onSelectHunter={onSelectHunter}
+              onSelectChallenger={onSelectChallenger}
             />
           );
         case "walk":
           return (
             <WalkRow
-              key={hunter.user_id}
-              hunter={hunter}
+              key={challenger.user_id}
+              challenger={challenger}
               rank={rank}
               rowClass={rc}
-              onSelectHunter={onSelectHunter}
+              walkTab={walkTab}
+              onSelectChallenger={onSelectChallenger}
             />
           );
         case "week":
           return (
             <WeekRow
-              key={hunter.user_id}
-              hunter={hunter}
+              key={challenger.user_id}
+              challenger={challenger}
               rank={rank}
               rowClass={rc}
-              onSelectHunter={onSelectHunter}
+              onSelectChallenger={onSelectChallenger}
             />
           );
         case "attributes":
           return (
             <AttributeRow
-              key={hunter.user_id}
-              hunter={hunter}
+              key={challenger.user_id}
+              challenger={challenger}
               rank={rank}
               rowClass={rc}
               attributeTab={attributeTab}
-              onSelectHunter={onSelectHunter}
+              onSelectChallenger={onSelectChallenger}
             />
           );
         default:
@@ -381,7 +407,10 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       }
     });
 
-  const tableHeaders = TABLE_HEADERS[activeTab];
+  const tableHeaders =
+    activeTab === "walk" && walkTab === "distance"
+      ? WALK_DISTANCE_HEADERS
+      : TABLE_HEADERS[activeTab];
 
   const renderTabStrip = (
     items: { id: string; label: string; icon?: typeof Trophy }[],
@@ -398,8 +427,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       >
         <p className="text-xs text-ink-muted tabular-nums">
           Menampilkan {pageStartRank + 1}-
-          {Math.min(pageStartRank + visibleHunters.length, totalCount)} dari{" "}
-          {totalCount} hunter
+          {Math.min(pageStartRank + visibleChallengers.length, totalCount)} dari{" "}
+          {totalCount} challenger
         </p>
         <div className="flex items-center gap-2">
           <button
@@ -431,16 +460,16 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   const renderCards = () => (
     <>
       <div className="stagger-children grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-3 xl:grid-cols-4">
-        {visibleHunters.map((hunter, idx) => (
+        {visibleChallengers.map((challenger, idx) => (
           <div
-            key={hunter.user_id}
+            key={challenger.user_id}
             style={{ "--stagger-i": idx } as CSSProperties}
             className="animate-fade-in-up"
           >
-            <HunterCard
-              hunter={hunter}
+            <ChallengerCard
+              challenger={challenger}
               rank={pageStartRank + idx}
-              onClick={() => onSelectHunter(hunter)}
+              onClick={() => onSelectChallenger(challenger)}
             />
           </div>
         ))}
@@ -507,8 +536,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari hunter..."
-                aria-label="Cari hunter"
+                placeholder="Cari challenger..."
+                aria-label="Cari challenger"
                 className="min-h-[44px] w-full rounded-none border border-border bg-panel pl-9 pr-3 py-2 text-sm text-ink shadow-sm transition-colors placeholder:text-ink-faint focus:border-accent xl:w-48"
               />
             </div>
@@ -568,7 +597,9 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         </div>
       </div>
 
-      {(activeTab === "attributes" || activeTab === "streak") && (
+      {(activeTab === "attributes" ||
+        activeTab === "streak" ||
+        activeTab === "walk") && (
         <div className="flex flex-wrap gap-1 px-3 pt-4 sm:px-4 md:px-6">
           {activeTab === "attributes" &&
             renderSubStrip(ATTRIBUTE_SUB_TABS, attributeTab, (id) =>
@@ -578,12 +609,19 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             renderSubStrip(STREAK_SUB_TABS, streakTab, (id) =>
               handleStreakSubTabChange(id as StreakTab),
             )}
+          {activeTab === "walk" &&
+            renderSubStrip(WALK_SUB_TABS, walkTab, (id) =>
+              handleWalkSubTabChange(id as WalkTab),
+            )}
         </div>
       )}
 
       <div className={viewMode === "table" ? "hidden lg:block" : "hidden"}>
         <div className="p-2 md:p-3">
-          <div key={activeTab} className="animate-fade-in overflow-x-auto">
+          <div
+            key={`${activeTab}-${walkTab}`}
+            className="animate-fade-in overflow-x-auto"
+          >
             <table
               className="w-full min-w-[900px] tabular-nums"
               aria-label="Tabel klasemen"
@@ -653,8 +691,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           <div className="px-6 py-16 text-center text-sm text-ink-muted">
             <p>
               {search || selectedJob !== "all"
-                ? "Tidak ada hunter yang cocok dengan filter ini."
-                : "Belum ada hunter aktif untuk kategori ini."}
+                ? "Tidak ada challenger yang cocok dengan filter ini."
+                : "Belum ada challenger aktif untuk kategori ini."}
             </p>
             {(search || selectedJob !== "all") && (
               <button
@@ -675,14 +713,14 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       </div>
 
       <div className={viewMode === "cards" ? "block" : "lg:hidden"}>
-        {visibleHunters.length > 0 ? (
+        {visibleChallengers.length > 0 ? (
           renderCards()
         ) : (
           <div className="px-6 py-16 text-center text-sm text-ink-muted">
             <p>
               {search || selectedJob !== "all"
-                ? "Tidak ada hunter yang cocok dengan filter ini."
-                : "Belum ada hunter aktif untuk kategori ini."}
+                ? "Tidak ada challenger yang cocok dengan filter ini."
+                : "Belum ada challenger aktif untuk kategori ini."}
             </p>
             {(search || selectedJob !== "all") && (
               <button

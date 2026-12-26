@@ -118,16 +118,14 @@ func (uc *CancelReportUsecase) cancelToday(ctx context.Context, userID, name str
 func (uc *CancelReportUsecase) cancelRepeatReport(ctx context.Context, report *domain.Report, today, now time.Time, dates []time.Time, dailyCount int) (string, error) {
 	events := uc.todayEvents(ctx, report.UserID, today, domain.ActivityKindRegularReport)
 
-	pointsReversed, walkReversed, texts := repeatReversalAmounts(events)
+	pointsReversed, walkReversed, distanceReversed, texts := repeatReversalAmounts(events)
 	jobPointsReversed := jobPointsForCancellation(events, false)
 	if len(events) == 0 {
 		// Pre-ledger fallback: a same-day repeat always granted base/2 points.
 		pointsReversed = repeatCancelPoints
 		if text := uc.latestActivityText(ctx, report.UserID, today, domain.ActivityKindRegularReport); text != "" {
 			texts = []string{text}
-			if steps, ok := domain.ParseWalkReport(text); ok && steps > 0 {
-				walkReversed = steps
-			}
+			walkReversed, distanceReversed = walkReversalFromText(text)
 		}
 	}
 
@@ -139,7 +137,7 @@ func (uc *CancelReportUsecase) cancelRepeatReport(ctx context.Context, report *d
 	if len(events) > 0 {
 		if cr, ok := uc.repo.(cancelActivityRepository); ok {
 			cancelEvent := buildCancelEvent(report.UserID, today, now, domain.ActivityKindRegularReport,
-				-pointsReversed, -1, 0, -walkReversed, strings.Join(texts, "\n"), jobPointsReversed)
+				-pointsReversed, -1, 0, -walkReversed, -distanceReversed, strings.Join(texts, "\n"), jobPointsReversed)
 			rem, err := cr.CancelActivityEvents(ctx, report, cancelEvent, domain.ActivityKindRegularReport, false)
 			if err != nil {
 				return "", err
@@ -192,7 +190,7 @@ func (uc *CancelReportUsecase) cancelFullDay(ctx context.Context, report *domain
 	}
 
 	events := uc.todayEvents(ctx, report.UserID, today, domain.ActivityKindRegularReport)
-	pointsReversed, walkReversed, texts := netReversalAmounts(events)
+	pointsReversed, walkReversed, distanceReversed, texts := netReversalAmounts(events)
 	jobPointsReversed := jobPointsForCancellation(events, true)
 	if len(events) == 0 {
 		// Pre-ledger fallback estimate: first report base + repeat halves.
@@ -201,9 +199,7 @@ func (uc *CancelReportUsecase) cancelFullDay(ctx context.Context, report *domain
 		pointsReversed = baseReportPoints + repeatCancelPoints*(dailyCount-1)
 		if text := uc.latestActivityText(ctx, report.UserID, today, domain.ActivityKindRegularReport); text != "" {
 			texts = []string{text}
-			if steps, ok := domain.ParseWalkReport(text); ok && steps > 0 {
-				walkReversed = steps
-			}
+			walkReversed, distanceReversed = walkReversalFromText(text)
 		}
 	}
 
@@ -245,7 +241,7 @@ func (uc *CancelReportUsecase) cancelFullDay(ctx context.Context, report *domain
 	if len(events) > 0 {
 		if cr, ok := uc.repo.(cancelActivityRepository); ok {
 			cancelEvent := buildCancelEvent(report.UserID, today, now, domain.ActivityKindRegularReport,
-				-pointsReversed, -dailyCount, 0, -walkReversed, strings.Join(texts, "\n"), jobPointsReversed)
+				-pointsReversed, -dailyCount, 0, -walkReversed, -distanceReversed, strings.Join(texts, "\n"), jobPointsReversed)
 			if _, err := cr.CancelActivityEvents(ctx, newReport, cancelEvent, domain.ActivityKindRegularReport, true); err != nil {
 				return "", err
 			}
@@ -292,13 +288,14 @@ func (uc *CancelReportUsecase) cancelSideQuestToday(ctx context.Context, report 
 
 	countReversed := 1
 	var pointsReversed, walkReversed int
+	var distanceReversed float64
 	var texts []string
 	jobPointsReversed := jobPointsForCancellation(events, cancelAll)
 	if cancelAll {
 		countReversed = dailyCount
-		pointsReversed, walkReversed, texts = netReversalAmounts(events)
+		pointsReversed, walkReversed, distanceReversed, texts = netReversalAmounts(events)
 	} else {
-		pointsReversed, walkReversed, texts = repeatReversalAmounts(events)
+		pointsReversed, walkReversed, distanceReversed, texts = repeatReversalAmounts(events)
 	}
 	if len(texts) == 0 {
 		// Pre-ledger fallback: read the newest stored text BEFORE the logs are
@@ -319,6 +316,9 @@ func (uc *CancelReportUsecase) cancelSideQuestToday(ctx context.Context, report 
 		if walkReversed <= 0 {
 			walkReversed = walkStepsFromTexts(texts)
 		}
+		if distanceReversed <= 0 {
+			distanceReversed = walkDistanceFromTexts(texts)
+		}
 	}
 
 	decrementSideQuestCount(report, countReversed)
@@ -333,7 +333,7 @@ func (uc *CancelReportUsecase) cancelSideQuestToday(ctx context.Context, report 
 	if len(events) > 0 {
 		if cr, ok := uc.repo.(cancelActivityRepository); ok {
 			cancelEvent := buildCancelEvent(report.UserID, today, now, domain.ActivityKindSideQuest,
-				-pointsReversed, 0, -countReversed, -walkReversed, strings.Join(texts, "\n"), jobPointsReversed)
+				-pointsReversed, 0, -countReversed, -walkReversed, -distanceReversed, strings.Join(texts, "\n"), jobPointsReversed)
 			rem, err := cr.CancelActivityEvents(ctx, report, cancelEvent, domain.ActivityKindSideQuest, cancelAll)
 			if err != nil {
 				return "", err
@@ -465,6 +465,24 @@ func walkStepsFromTexts(texts []string) int {
 	return total
 }
 
+func walkReversalFromText(text string) (steps int, distance float64) {
+	walk, ok := domain.ParseWalkReportDetail(text)
+	if !ok {
+		return 0, 0
+	}
+	return walk.Steps, walk.DistanceKm
+}
+
+func walkDistanceFromTexts(texts []string) float64 {
+	total := 0.0
+	for _, text := range texts {
+		if _, distance := walkReversalFromText(text); distance > 0 {
+			total += distance
+		}
+	}
+	return normalizeWalkDistance(total)
+}
+
 // todayEvents fetches today's ledger events for exact reversals. Returns nil
 // when the repo has no ledger support or the day predates the ledger.
 func (uc *CancelReportUsecase) todayEvents(ctx context.Context, userID string, date time.Time, kind string) []domain.ReportActivityEvent {
@@ -513,12 +531,15 @@ type jobPointReversal struct {
 	byEvent map[string]int
 }
 
-func buildCancelEvent(userID string, activityDate, occurredAt time.Time, kind string, pointsDelta, regularDelta, sideQuestDelta, walkDelta int, activityText string, jobPoints jobPointReversal) domain.ReportActivityEvent {
+func buildCancelEvent(userID string, activityDate, occurredAt time.Time, kind string, pointsDelta, regularDelta, sideQuestDelta, walkDelta int, walkDistanceKm float64, activityText string, jobPoints jobPointReversal) domain.ReportActivityEvent {
 	seasonNumber, _ := GetCurrentSessionInfo(occurredAt)
 	metadata := "{}"
 	meta := make(map[string]any)
 	if walkDelta != 0 {
 		meta["walk_steps"] = walkDelta
+	}
+	if walkDistanceKm != 0 {
+		meta["walk_distance_km"] = walkDistanceKm
 	}
 	if len(jobPoints.byJob) > 0 {
 		meta["job_points"] = jobPoints.byJob
@@ -551,12 +572,13 @@ func buildCancelEvent(userID string, activityDate, occurredAt time.Time, kind st
 // repeatReversalAmounts returns the points/steps granted by the LATEST forward
 // (non-cancel) event — the counterpart of "delete the latest report". The
 // event's own activity text rides along for quest-state reversal.
-func repeatReversalAmounts(events []domain.ReportActivityEvent) (points, walk int, texts []string) {
+func repeatReversalAmounts(events []domain.ReportActivityEvent) (points, walk int, distance float64, texts []string) {
 	latest := latestForwardEvent(events)
 	if latest == nil {
-		return 0, 0, nil
+		return 0, 0, 0, nil
 	}
-	return max(0, latest.PointsDelta), max(0, walkStepsFromEventMetadata(latest.MetadataJSON)), []string{latest.ActivityText}
+	return max(0, latest.PointsDelta), max(0, walkStepsFromEventMetadata(latest.MetadataJSON)),
+		normalizeWalkDistance(max(0, walkDistanceFromEventMetadata(latest.MetadataJSON))), []string{latest.ActivityText}
 }
 
 func jobPointsForCancellation(events []domain.ReportActivityEvent, cancelAll bool) jobPointReversal {
@@ -638,18 +660,19 @@ func jobPointsFromMetadata(metadataJSON string) map[string]int {
 // netReversalAmounts sums ALL of today's events (forward grants plus earlier
 // compensations) so a full-day cancel reverses exactly the remaining credited
 // value. Texts come from forward events only.
-func netReversalAmounts(events []domain.ReportActivityEvent) (points, walk int, texts []string) {
+func netReversalAmounts(events []domain.ReportActivityEvent) (points, walk int, distance float64, texts []string) {
 	if len(events) == 0 {
-		return 0, 0, nil
+		return 0, 0, 0, nil
 	}
 	for _, ev := range events {
 		points += ev.PointsDelta
 		walk += walkStepsFromEventMetadata(ev.MetadataJSON)
+		distance += walkDistanceFromEventMetadata(ev.MetadataJSON)
 		if ev.Source != cancelEventSource && ev.ActivityText != "" {
 			texts = append(texts, ev.ActivityText)
 		}
 	}
-	return max(0, points), max(0, walk), texts
+	return max(0, points), max(0, walk), normalizeWalkDistance(max(0, distance)), texts
 }
 
 func latestForwardEvent(events []domain.ReportActivityEvent) *domain.ReportActivityEvent {
@@ -686,6 +709,26 @@ func walkStepsFromEventMetadata(metadataJSON string) int {
 		return 0
 	}
 	return m.WalkSteps
+}
+
+func walkDistanceFromEventMetadata(metadataJSON string) float64 {
+	if metadataJSON == "" {
+		return 0
+	}
+	var m struct {
+		WalkDistanceKm float64 `json:"walk_distance_km"`
+	}
+	if err := json.Unmarshal([]byte(metadataJSON), &m); err != nil {
+		return 0
+	}
+	return m.WalkDistanceKm
+}
+
+func normalizeWalkDistance(distance float64) float64 {
+	if math.Abs(distance) <= 1e-9 {
+		return 0
+	}
+	return distance
 }
 
 // applyPointReversal subtracts reversed points from the seasonal total
@@ -743,6 +786,7 @@ func cancelItemLabel(kind string) string {
 }
 
 func preserveNonReportFields(next, current *domain.Report) {
+	next.AllowMention = current.AllowMention
 	next.JobClass = current.JobClass
 	next.StreakFreezes = current.StreakFreezes
 	next.GoalsCompleted = current.GoalsCompleted

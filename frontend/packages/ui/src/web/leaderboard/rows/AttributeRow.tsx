@@ -2,39 +2,42 @@ import React from "react";
 import type { EnrichedReport, AttributeTab } from "@lapor-bot/shared";
 import { getAttributeAverage, getAttributeValue } from "@lapor-bot/shared";
 import { RankBadge } from "../RankBadge";
-import { HunterCell } from "../HunterCell";
+import { ChallengerCell } from "../ChallengerCell";
 import { JobCell } from "../JobCell";
 import { AttributeBar } from "../AttributeBar";
 
 interface AttributeRowProps {
-  hunter: EnrichedReport;
+  challenger: EnrichedReport;
   rank: number;
   rowClass: string;
   attributeTab: AttributeTab;
-  onSelectHunter: (hunter: EnrichedReport) => void;
+  onSelectChallenger: (challenger: EnrichedReport) => void;
 }
 
 export const AttributeRow: React.FC<AttributeRowProps> = ({
-  hunter,
+  challenger,
   rank,
   rowClass,
   attributeTab,
-  onSelectHunter,
+  onSelectChallenger,
 }) => {
   const isOverall = attributeTab === "overall";
   const primaryValue = isOverall
-    ? getAttributeAverage(hunter)
-    : getAttributeValue(hunter, attributeTab);
+    ? getAttributeAverage(challenger)
+    : getAttributeValue(challenger, attributeTab);
 
   return (
-    <tr onClick={() => onSelectHunter(hunter)} className={rowClass}>
+    <tr onClick={() => onSelectChallenger(challenger)} className={rowClass}>
       <td className="py-3 px-3 lg:px-2.5 align-middle">
         <div className="flex justify-center">
           <RankBadge rank={rank} />
         </div>
       </td>
-      <HunterCell hunter={hunter} onSelect={() => onSelectHunter(hunter)} />
-      <JobCell hunter={hunter} />
+      <ChallengerCell
+        challenger={challenger}
+        onSelect={() => onSelectChallenger(challenger)}
+      />
+      <JobCell challenger={challenger} />
       <td className="py-3 px-3 lg:px-2.5 align-middle">
         <AttributeBar
           value={primaryValue}
@@ -55,7 +58,7 @@ export const AttributeRow: React.FC<AttributeRowProps> = ({
               key === attributeTab ? "font-bold text-ink" : "text-ink-soft"
             }`}
           >
-            {hunter[key]}
+            {challenger[key]}
           </span>
         </td>
       ))}

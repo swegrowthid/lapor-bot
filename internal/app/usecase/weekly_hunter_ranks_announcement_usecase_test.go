@@ -63,7 +63,7 @@ func TestWeeklyHunterRanksAnnouncement(t *testing.T) {
 
 	// Verify header and contents
 	for _, expected := range []string{
-		"📢 *Rank Hunter Minggu Ini*",
+		"📢 *Rank Challenger Minggu Ini*",
 		fmt.Sprintf("🥇 Alice · %s · 300", domain.GetSeasonRank(300).Name),
 		fmt.Sprintf("🥈 Bob · %s · 120", domain.GetSeasonRank(120).Name),
 		fmt.Sprintf("🥉 Charlie · %s · 50", domain.GetSeasonRank(50).Name),

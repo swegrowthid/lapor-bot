@@ -25,6 +25,9 @@ export interface IReportRepository {
   getGuildWar(month?: string): Promise<GuildWarResult>;
   getHallOfFame(season?: number): Promise<HallOfFameResult>;
   updateName(name: string): Promise<{ success: boolean; message: string }>;
+  updateMentionPreference(
+    allowMention: boolean,
+  ): Promise<{ success: boolean; message: string; allow_mention?: boolean }>;
   selectJob(jobId: string): Promise<{ success: boolean; message: string }>;
   setGoal(
     targetDays: number,

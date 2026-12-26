@@ -27,11 +27,17 @@ export function DashboardPage({
   onNavigate,
   personalUser,
 }: DashboardPageProps) {
-  const { summary, hunters, loading, refreshing, error, refresh, updatedAt } =
-    useReports();
-  const [selectedHunter, setSelectedHunter] = useState<EnrichedReport | null>(
-    null,
-  );
+  const {
+    summary,
+    challengers,
+    loading,
+    refreshing,
+    error,
+    refresh,
+    updatedAt,
+  } = useReports();
+  const [selectedChallenger, setSelectedChallenger] =
+    useState<EnrichedReport | null>(null);
 
   const goToReport = () => onNavigate(personalUser ? "personal" : "commands");
   const reportLabel = personalUser ? "Lapor sekarang" : "Cara lapor";
@@ -128,7 +134,7 @@ export function DashboardPage({
               />
               <p className="text-sm text-ink-muted">Memuat klasemen...</p>
             </div>
-          ) : error ? null : hunters.length === 0 ? (
+          ) : error ? null : challengers.length === 0 ? (
             <div className="rounded-lg border border-border bg-panel p-10 text-center shadow-md">
               <Trophy
                 size={36}
@@ -153,8 +159,8 @@ export function DashboardPage({
             </div>
           ) : (
             <LeaderboardTable
-              hunters={hunters}
-              onSelectHunter={setSelectedHunter}
+              challengers={challengers}
+              onSelectChallenger={setSelectedChallenger}
               refreshing={refreshing}
               onRefresh={refresh}
               updatedAt={updatedAt}
@@ -162,17 +168,17 @@ export function DashboardPage({
           )}
         </div>
 
-        {!loading && !error && hunters.length > 0 && (
+        {!loading && !error && challengers.length > 0 && (
           <div className="order-3">
             <MotivationBanner />
           </div>
         )}
       </div>
 
-      {selectedHunter && (
+      {selectedChallenger && (
         <ProfileModal
-          hunter={selectedHunter}
-          onClose={() => setSelectedHunter(null)}
+          challenger={selectedChallenger}
+          onClose={() => setSelectedChallenger(null)}
         />
       )}
     </div>

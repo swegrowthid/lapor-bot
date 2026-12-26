@@ -73,22 +73,22 @@ export const ATTRIBUTE_META: Record<
  * so no additional clamping is needed here.
  */
 export function getAttributeValue(
-  hunter: EnrichedReport,
+  challenger: EnrichedReport,
   attr: AttributeType,
 ): number {
   switch (attr) {
     case "STR":
-      return hunter.str;
+      return challenger.str;
     case "STA":
-      return hunter.sta;
+      return challenger.sta;
     case "AGI":
-      return hunter.agi;
+      return challenger.agi;
     case "VIT":
-      return hunter.vit;
+      return challenger.vit;
     case "END":
-      return hunter.end;
+      return challenger.end;
     case "LUK":
-      return hunter.luk;
+      return challenger.luk;
   }
 }
 
@@ -96,14 +96,14 @@ export function getAttributeValue(
  * Computes the rounded average of all six RPG attributes.
  * Mirrors backend `Report.AttributeAverage()`.
  */
-export function getAttributeAverage(hunter: EnrichedReport): number {
+export function getAttributeAverage(challenger: EnrichedReport): number {
   return Math.floor(
-    (hunter.str +
-      hunter.sta +
-      hunter.agi +
-      hunter.vit +
-      hunter.end +
-      hunter.luk) /
+    (challenger.str +
+      challenger.sta +
+      challenger.agi +
+      challenger.vit +
+      challenger.end +
+      challenger.luk) /
       6,
   );
 }
@@ -113,26 +113,26 @@ export function getAttributeAverage(hunter: EnrichedReport): number {
  * Mirrors backend `Report.AttributeValue(attr)`.
  */
 export function getAttributeScore(
-  hunter: EnrichedReport,
+  challenger: EnrichedReport,
   key: AttributeSortKey,
 ): number {
   if (key === ATTRIBUTE_OVERALL) {
-    return getAttributeAverage(hunter);
+    return getAttributeAverage(challenger);
   }
-  return getAttributeValue(hunter, key);
+  return getAttributeValue(challenger, key);
 }
 
 /**
- * Returns true if the hunter has at least one attribute point.
+ * Returns true if the challenger has at least one attribute point.
  * Mirrors backend `HasAttributeActivity()`.
  */
-export function hasAttributeActivity(hunter: EnrichedReport): boolean {
+export function hasAttributeActivity(challenger: EnrichedReport): boolean {
   return (
-    hunter.str > 0 ||
-    hunter.sta > 0 ||
-    hunter.agi > 0 ||
-    hunter.vit > 0 ||
-    hunter.end > 0 ||
-    hunter.luk > 0
+    challenger.str > 0 ||
+    challenger.sta > 0 ||
+    challenger.agi > 0 ||
+    challenger.vit > 0 ||
+    challenger.end > 0 ||
+    challenger.luk > 0
   );
 }

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useRepositories } from "@lapor-bot/shared";
 import type { EnrichedReport } from "@lapor-bot/shared";
+import { JobIcon } from "./JobIcon";
 
 interface JobInfo {
   id: string;
@@ -190,7 +191,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                 <User size={20} />
               </div>
               <h1 className="text-lg font-bold tracking-tight text-ink">
-                Nama Hunter
+                Nama Challenger
               </h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
@@ -199,20 +200,20 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
             <div className="space-y-4">
               <div>
                 <label
-                  htmlFor="hunter-name"
+                  htmlFor="challenger-name"
                   className="label-mono mb-1.5 block text-ink-muted"
                 >
                   Nama Kamu
                 </label>
                 <input
-                  id="hunter-name"
+                  id="challenger-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && name.trim()) handleStep1();
                   }}
-                  placeholder="Masukkan nama hunter..."
+                  placeholder="Masukkan nama challenger..."
                   className="w-full min-h-[44px] rounded-none border border-border bg-panel px-4 text-sm text-ink shadow-sm placeholder:text-ink-faint focus:border-accent"
                   autoFocus
                 />
@@ -246,8 +247,8 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               </h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
-              Job menentukan peran hunter kamu. Pilih satu, atau lewati untuk
-              melanjutkan.
+              Job menentukan peran challenger kamu. Pilih satu, atau lewati
+              untuk melanjutkan.
             </p>
 
             {jobsLoading ? (
@@ -279,7 +280,14 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                           className="absolute right-3 top-3 text-accent"
                         />
                       )}
-                      <div className="text-2xl mb-1.5">{job.icon}</div>
+                      <div className="mb-1.5 flex h-9 w-9 items-center justify-center">
+                        <JobIcon
+                          jobId={job.id}
+                          fallbackIcon={job.icon}
+                          className="h-7 w-7 text-2xl"
+                          animated
+                        />
+                      </div>
                       <div className="text-sm font-bold text-ink">
                         {job.name}
                       </div>

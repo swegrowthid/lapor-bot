@@ -148,7 +148,7 @@ func TestBuildReminderMessage(t *testing.T) {
 	if !strings.Contains(msg, "+7 lain") {
 		t.Errorf("hall of fame should cap its name list, got %q", msg)
 	}
-	if !strings.Contains(msg, "👏 *2 hunter* sudah olahraga hari ini.") {
+	if !strings.Contains(msg, "👏 *2 challenger* sudah olahraga hari ini.") {
 		t.Error("expected reminder to appreciate active users collectively")
 	}
 	if !strings.Contains(msg, "/lapor sidequest") {
@@ -168,13 +168,115 @@ func TestDisplayNameNeverReturnsPhoneNumber(t *testing.T) {
 	}{
 		{"Kyomel", "Kyomel"},
 		{"  Aufa Wibowo  ", "Aufa Wibowo"},
-		{"", "hunter tanpa nama"},
-		{"6281234567890", "hunter tanpa nama"},
+		{"", "challenger tanpa nama"},
+		{"6281234567890", "challenger tanpa nama"},
 	}
 	for _, tc := range cases {
 		got := displayName(&domain.Report{Name: tc.name})
 		if got != tc.want {
 			t.Errorf("displayName(%q) = %q, want %q", tc.name, got, tc.want)
 		}
+	}
+}
+
+func TestReminderMentionsOnlyOptedInInactiveUsers(t *testing.T) {
+	now := time.Now()
+	users := []inactiveUserInfo{
+		{
+			user: &domain.Report{
+				UserID: "628111111111", Name: "Opted In", AllowMention: true,
+				LastReportDate: now.AddDate(0, 0, -10),
+			},
+			daysInactive: 10,
+		},
+		{
+			user: &domain.Report{
+				UserID: "628222222222", Name: "Plain Name", AllowMention: false,
+				LastReportDate: now.AddDate(0, 0, -10),
+			},
+			daysInactive: 10,
+		},
+	}
+	groups := groupInactiveUsersByWeeks(users)
+
+	text, jids := BuildReminderContent(users, groups, nil, nil, nil)
+
+	if !strings.Contains(text, "@628111111111") {
+		t.Fatalf("opted-in user must appear as @phone token, got: %s", text)
+	}
+	if strings.Contains(text, "@628222222222") {
+		t.Fatalf("non-opted user must not appear as @phone token, got: %s", text)
+	}
+	if !strings.Contains(text, "Plain Name") {
+		t.Fatalf("non-opted user must stay a plain display name, got: %s", text)
+	}
+	if len(jids) != 1 || jids[0] != "628111111111@s.whatsapp.net" {
+		t.Fatalf("MentionedJID payload = %v, want opted-in JID only", jids)
+	}
+
+	msg := buildReminderWAMessage(text, jids)
+	if msg.ExtendedTextMessage == nil || msg.Conversation != nil {
+		t.Fatalf("opted-in reminder must use ExtendedTextMessage, got %+v", msg)
+	}
+	if msg.ExtendedTextMessage.GetText() != text {
+		t.Fatalf("ExtendedTextMessage text mismatch")
+	}
+	if got := msg.ExtendedTextMessage.GetContextInfo().GetMentionedJID(); len(got) != 1 || got[0] != jids[0] {
+		t.Fatalf("ContextInfo.MentionedJID = %v, want %v", got, jids)
+	}
+}
+
+func TestReminderWithoutOptInKeepsPlainConversation(t *testing.T) {
+	now := time.Now()
+	users := []inactiveUserInfo{
+		{
+			user: &domain.Report{
+				UserID: "628333333333", Name: "Plain Only", AllowMention: false,
+				LastReportDate: now.AddDate(0, 0, -10),
+			},
+			daysInactive: 10,
+		},
+	}
+	groups := groupInactiveUsersByWeeks(users)
+
+	text, jids := BuildReminderContent(users, groups, nil, nil, nil)
+
+	if len(jids) != 0 {
+		t.Fatalf("no opted-in user should produce no JIDs, got %v", jids)
+	}
+	if strings.Contains(text, "@") {
+		t.Fatalf("no opted-in user must keep text free of @ tokens, got: %s", text)
+	}
+
+	msg := buildReminderWAMessage(text, jids)
+	if msg.Conversation == nil || msg.ExtendedTextMessage != nil {
+		t.Fatalf("empty mention payload must use plain Conversation, got %+v", msg)
+	}
+	if msg.GetConversation() != text {
+		t.Fatalf("Conversation text mismatch")
+	}
+}
+
+func TestReminderMentionsAreCapped(t *testing.T) {
+	now := time.Now()
+	users := make([]inactiveUserInfo, 0, maxReminderMentions+5)
+	for i := 0; i < maxReminderMentions+5; i++ {
+		users = append(users, inactiveUserInfo{
+			user: &domain.Report{
+				UserID: fmt.Sprintf("6289000%05d", i), Name: fmt.Sprintf("User %d", i),
+				AllowMention: true, LastReportDate: now.AddDate(0, 0, -10),
+			},
+			daysInactive: 10,
+		})
+	}
+	groups := groupInactiveUsersByWeeks(users)
+
+	text, jids := BuildReminderContent(users, groups, nil, nil, nil)
+
+	if len(jids) != maxReminderMentions {
+		t.Fatalf("mentioned JIDs = %d, want cap %d", len(jids), maxReminderMentions)
+	}
+	if strings.Contains(text, "@"+users[maxReminderMentions].user.UserID) {
+		t.Fatalf("users beyond the mention cap must stay plain display names")
 	}
 }

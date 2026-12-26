@@ -98,7 +98,7 @@ func (u *DailyQuestUsecase) SendDailyQuests(ctx context.Context, now time.Time, 
 	}
 
 	dateStr := domain.GetToday(now).Format("02 Jan 2006")
-	msgText := AppendMotivation(fmt.Sprintf("🌅 *Side quest hari ini*\nSelamat pagi, Hunters.\n%d hunter sudah punya job.\n\nLihat pilihan: `/lapor sidequest`\n%s · lapor-bot.web.id", eligibleCount, dateStr))
+	msgText := AppendMotivation(fmt.Sprintf("🌅 *Side quest hari ini*\nSelamat pagi, Challengers.\n%d challenger sudah punya job.\n\nLihat pilihan: `/lapor sidequest`\n%s · lapor-bot.web.id", eligibleCount, dateStr))
 
 	targetJID, err := types.ParseJID(groupID)
 	if err != nil {
@@ -210,6 +210,7 @@ func (u *DailyQuestUsecase) UpdateProgress(ctx context.Context, userID, name str
 	// same walk-step ledger used by the main /lapor (leaderboard + totals),
 	// so side-quest walking shows up on the walk ranking.
 	walkStepsForCredit := 0
+	walkDistanceKm := 0.0
 
 	for _, line := range inputLines {
 		namePart, val := parseLineFloat(line)
@@ -227,7 +228,7 @@ func (u *DailyQuestUsecase) UpdateProgress(ctx context.Context, userID, name str
 				matched = true
 				added := 0
 				if task.ID == "easycardio" {
-					if !completeEasyCardio(namePart, line, val, &walkStepsForCredit) {
+					if !completeEasyCardio(namePart, line, val, &walkStepsForCredit, &walkDistanceKm) {
 						rejected = append(rejected, fmt.Sprintf("%s: %s dari %s.", easyCardioLabel(namePart), formatEasyCardioReport(namePart, val), easyCardioTarget(namePart)))
 						if retryExample == "" {
 							retryExample = questExampleCommand(task)
@@ -299,10 +300,17 @@ func (u *DailyQuestUsecase) UpdateProgress(ctx context.Context, userID, name str
 	}
 
 	activityText := "Side quest: " + strings.Join(completedTasks, ", ")
-	if walkStepsForCredit > 0 {
-		activityText += fmt.Sprintf(" (%s langkah)", domain.FormatStepsID(walkStepsForCredit))
+	if walkStepsForCredit > 0 || walkDistanceKm > 0 {
+		var walkParts []string
+		if walkStepsForCredit > 0 {
+			walkParts = append(walkParts, fmt.Sprintf("%s langkah", domain.FormatStepsID(walkStepsForCredit)))
+		}
+		if walkDistanceKm > 0 {
+			walkParts = append(walkParts, fmt.Sprintf("%s km", domain.FormatKmID(walkDistanceKm)))
+		}
+		activityText += fmt.Sprintf(" (%s)", strings.Join(walkParts, ", "))
 	}
-	reportResult, err := reportUC.ExecuteSideQuest(ctx, userID, name, activityText, len(completedTasks), totalSideQuestPoints, walkStepsForCredit, now)
+	reportResult, err := reportUC.ExecuteSideQuest(ctx, userID, name, activityText, len(completedTasks), totalSideQuestPoints, walkStepsForCredit, walkDistanceKm, now)
 	if err != nil {
 		return "", err
 	}
@@ -407,17 +415,21 @@ func formatQuestValue(task domain.QuestTask, value int) string {
 }
 
 // completeEasyCardio reports whether an easy-cardio line satisfies the quest
-// and records the earned walk steps. Walking uses the robust walk parser
-// (thousand separators, rb/ribu/k suffixes, Strava links) so "jalan 4.000",
-// "jalan 4rb" and pasted links all parse; the step count is credited to the
-// walk ledger. Cycling stays all-or-nothing at 5 km with no step credit.
-func completeEasyCardio(namePart, line string, val float64, walkSteps *int) bool {
+// and records the earned walk steps and distance. Walking uses the robust walk
+// parser (thousand separators, rb/ribu/k suffixes, Strava links) so "jalan
+// 4.000", "jalan 4rb" and pasted links all parse; the step count and distance
+// are credited to the walk ledger. Cycling stays all-or-nothing at 5 km with
+// no step credit.
+func completeEasyCardio(namePart, line string, val float64, walkSteps *int, walkDistanceKm *float64) bool {
 	if domain.MatchTask(namePart, "sepeda") {
 		return val >= easyCardioBikeKm
 	}
-	if steps, ok := domain.ParseWalkReport(line); ok {
-		if steps >= easyCardioWalkSteps {
-			*walkSteps += steps
+	if walk, ok := domain.ParseWalkReportDetail(line); ok {
+		if walk.Steps >= easyCardioWalkSteps {
+			*walkSteps += walk.Steps
+			if walk.DistanceKm > 0 {
+				*walkDistanceKm += walk.DistanceKm
+			}
 			return true
 		}
 		return false

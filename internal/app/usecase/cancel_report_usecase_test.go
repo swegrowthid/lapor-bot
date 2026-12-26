@@ -548,7 +548,7 @@ func TestCancelReport_MultiDay_PreservesSeasonProgress(t *testing.T) {
 			Kind: domain.ActivityKindRegularReport, ActivityDate: today,
 			OccurredAt: time.Now(), PointsDelta: 17, RegularCountDelta: 1,
 			Source: "whatsapp", ActivityText: "gym",
-			MetadataJSON: `{"walk_steps": 4000}`,
+			MetadataJSON: `{"walk_steps": 4000, "walk_distance_km": 3.2}`,
 		}},
 	}
 	uc := NewCancelReportUsecase(repo)
@@ -570,6 +570,9 @@ func TestCancelReport_MultiDay_PreservesSeasonProgress(t *testing.T) {
 	}
 	if !strings.Contains(ce.MetadataJSON, `"walk_steps":-4000`) {
 		t.Fatalf("compensating event must carry negative walk metadata, got %s", ce.MetadataJSON)
+	}
+	if !strings.Contains(ce.MetadataJSON, `"walk_distance_km":-3.2`) {
+		t.Fatalf("compensating event must carry negated walk distance metadata, got %s", ce.MetadataJSON)
 	}
 
 	r := repo.cancelReport
@@ -623,7 +626,7 @@ func TestCancelSideQuest_ReversesPointsAndQuestState(t *testing.T) {
 			Kind: domain.ActivityKindSideQuest, ActivityDate: today,
 			OccurredAt: time.Now(), PointsDelta: 3, SideQuestCountDelta: 1,
 			Source: "whatsapp", ActivityText: "Side quest: Chair Squat",
-			MetadataJSON: "{}",
+			MetadataJSON: `{"walk_steps": 4000, "walk_distance_km": 2.5}`,
 		}},
 	}
 	uc := NewCancelReportUsecase(repo)
@@ -638,6 +641,8 @@ func TestCancelSideQuest_ReversesPointsAndQuestState(t *testing.T) {
 	}
 	if ce := repo.cancelEvent; ce == nil || ce.PointsDelta != -3 || ce.SideQuestCountDelta != -1 {
 		t.Fatalf("compensating event wrong: %+v", ce)
+	} else if !strings.Contains(ce.MetadataJSON, `"walk_distance_km":-2.5`) || !strings.Contains(ce.MetadataJSON, `"walk_steps":-4000`) {
+		t.Fatalf("sidequest cancel must negate walk distance and steps metadata, got %s", ce.MetadataJSON)
 	}
 	r := repo.cancelReport
 	if r.SeasonalPoints != 37 {
@@ -730,5 +735,103 @@ func TestCancelAllSideQuest_DeletesOnlySideQuestKind(t *testing.T) {
 	}
 	if repo.upsertedReport.SeasonalSideQuests != 0 {
 		t.Fatalf("expected SeasonalSideQuests=0, got %d", repo.upsertedReport.SeasonalSideQuests)
+	}
+}
+
+func TestCancelReport_FullDayPreservesAllowMention(t *testing.T) {
+	today := domain.GetToday(time.Now())
+	lastWeek := today.AddDate(0, 0, -7)
+	cases := []struct {
+		name  string
+		dates []time.Time
+	}{
+		{name: "single active day", dates: []time.Time{today}},
+		{name: "earlier active day remains", dates: []time.Time{lastWeek, today}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := &cancelReportRepoStub{
+				report: &domain.Report{
+					UserID:         "user1",
+					Name:           "Budi",
+					AllowMention:   true,
+					LastReportDate: time.Now(),
+					ActivityCount:  len(tc.dates),
+					Streak:         len(tc.dates),
+					MaxStreak:      len(tc.dates),
+					SeasonalPoints: 20,
+				},
+				dates:      tc.dates,
+				dailyCount: 1,
+			}
+			uc := NewCancelReportUsecase(repo)
+
+			if _, err := uc.Execute(context.Background(), "user1", "Budi"); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if repo.upsertedReport == nil {
+				t.Fatal("full-day cancel must persist the recalculated report")
+			}
+			if !repo.upsertedReport.AllowMention {
+				t.Fatal("full-day cancel must preserve AllowMention=true")
+			}
+		})
+	}
+}
+
+func TestCancelReport_Repeat_CarriesNegatedWalkDistance(t *testing.T) {
+	today := domain.GetToday(time.Now())
+	base := &cancelReportRepoStub{
+		report: &domain.Report{
+			UserID: "user1", Name: "Budi",
+			LastReportDate: time.Now(),
+			ActivityCount:  1,
+			Streak:         1,
+			SeasonalPoints: 25,
+			WalkStepsTotal: 9000, SeasonalWalkSteps: 9000,
+		},
+		dates: []time.Time{today},
+		dailyCountByKind: map[string]int{
+			domain.ActivityKindRegularReport: 2,
+		},
+	}
+	repo := &cancelLedgerRepoStub{
+		cancelReportRepoStub: base,
+		events: []domain.ReportActivityEvent{
+			{
+				EventID: "ev-1", UserID: "user1", SeasonNumber: 1,
+				Kind: domain.ActivityKindRegularReport, ActivityDate: today,
+				OccurredAt: time.Now().Add(-2 * time.Minute), PointsDelta: 10, RegularCountDelta: 1,
+				Source: "whatsapp", ActivityText: "jalan kaki 4000 langkah 3,1 km",
+				MetadataJSON: `{"walk_steps": 4000, "walk_distance_km": 3.1}`,
+			},
+			{
+				EventID: "ev-2", UserID: "user1", SeasonNumber: 1,
+				Kind: domain.ActivityKindRegularReport, ActivityDate: today,
+				OccurredAt: time.Now().Add(-time.Minute), PointsDelta: 5, RegularCountDelta: 1,
+				Source: "whatsapp", ActivityText: "jalan kaki 3000 langkah 2,4 km",
+				MetadataJSON: `{"walk_steps": 3000, "walk_distance_km": 2.4}`,
+			},
+		},
+	}
+	uc := NewCancelReportUsecase(repo)
+
+	if _, err := uc.Execute(context.Background(), "user1", "Budi"); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if !repo.cancelCalled || repo.cancelDeleteAll {
+		t.Fatalf("expected repeat cancel, called=%v deleteAll=%v", repo.cancelCalled, repo.cancelDeleteAll)
+	}
+	ce := repo.cancelEvent
+	if ce == nil || ce.PointsDelta != -5 || ce.RegularCountDelta != -1 {
+		t.Fatalf("compensating repeat event wrong: %+v", ce)
+	}
+	if !strings.Contains(ce.MetadataJSON, `"walk_steps":-3000`) ||
+		!strings.Contains(ce.MetadataJSON, `"walk_distance_km":-2.4`) {
+		t.Fatalf("repeat cancel must negate latest report distance metadata, got %s", ce.MetadataJSON)
+	}
+	if r := repo.cancelReport; r == nil || r.WalkStepsTotal != 6000 || r.SeasonalWalkSteps != 6000 {
+		t.Fatalf("repeat cancel must keep earlier walk steps, got %+v", r)
 	}
 }

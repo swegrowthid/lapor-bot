@@ -75,7 +75,7 @@ func (uc *GetLeaderboardUsecase) ExecuteRanks(ctx context.Context) (string, erro
 	sb.WriteString(fmt.Sprintf("Reset badge/rank: %s\n\n", nextReset.Format("02-01-2006")))
 
 	if len(active) == 0 {
-		sb.WriteString("Belum ada hunter aktif season ini. Mulai dengan /lapor 💪")
+		sb.WriteString("Belum ada challenger aktif season ini. Mulai dengan /lapor 💪")
 		return sb.String(), nil
 	}
 
@@ -147,7 +147,7 @@ func (uc *GetLeaderboardUsecase) ExecuteStreakMasters(ctx context.Context, strea
 	sb.WriteString(fmt.Sprintf("Season %d\n\n", seasonNumber))
 
 	if len(active) == 0 {
-		sb.WriteString("Belum ada hunter dengan streak. Mulai dengan /lapor! 💪")
+		sb.WriteString("Belum ada challenger dengan streak. Mulai dengan /lapor! 💪")
 		return sb.String(), nil
 	}
 
@@ -190,7 +190,7 @@ func (uc *GetLeaderboardUsecase) ExecuteAttribute(ctx context.Context, attrType 
 	sb.WriteString(fmt.Sprintf("Season %d\n\n", seasonNumber))
 
 	if len(active) == 0 {
-		sb.WriteString("Belum ada hunter dengan attribute. Laporkan aktivitas untuk naikin attribute! 💪")
+		sb.WriteString("Belum ada challenger dengan attribute. Laporkan aktivitas untuk naikin attribute! 💪")
 		return sb.String(), nil
 	}
 
@@ -280,7 +280,7 @@ func (uc *GetLeaderboardUsecase) executeWeeklyStreakMasters(ctx context.Context,
 	sb.WriteString(fmt.Sprintf("Season %d\n\n", seasonNumber))
 
 	if len(entries) == 0 {
-		sb.WriteString("Belum ada hunter dengan streak. Mulai dengan /lapor! 💪")
+		sb.WriteString("Belum ada challenger dengan streak. Mulai dengan /lapor! 💪")
 		return sb.String(), nil
 	}
 
@@ -341,7 +341,7 @@ func (uc *GetLeaderboardUsecase) executeDailyStreakMasters(ctx context.Context, 
 	sb.WriteString(fmt.Sprintf("Season %d\n\n", seasonNumber))
 
 	if len(entries) == 0 {
-		sb.WriteString("Belum ada hunter dengan streak harian aktif. Mulai dengan /lapor! 💪")
+		sb.WriteString("Belum ada challenger dengan streak harian aktif. Mulai dengan /lapor! 💪")
 		return sb.String(), nil
 	}
 

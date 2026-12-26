@@ -277,7 +277,7 @@ func TestSendDailyQuests(t *testing.T) {
 	}
 
 	text := *fakeClient.sentMsg.Conversation
-	if !strings.Contains(text, "Selamat pagi, Hunters") {
+	if !strings.Contains(text, "Selamat pagi, Challengers") {
 		t.Errorf("expected text to contain title, got: %s", text)
 	}
 	if !strings.Contains(text, "/lapor sidequest") {
@@ -286,7 +286,7 @@ func TestSendDailyQuests(t *testing.T) {
 	if strings.Contains(text, "@") || strings.Contains(text, "Alice") || strings.Contains(text, "Bob") || strings.Contains(text, "Charlie") {
 		t.Errorf("daily side quest prompt should not mention or name users, got: %s", text)
 	}
-	if !strings.Contains(text, "2 hunter") {
+	if !strings.Contains(text, "2 challenger") {
 		t.Errorf("expected only users with job to be counted, got: %s", text)
 	}
 }

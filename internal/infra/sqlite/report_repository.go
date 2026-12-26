@@ -23,7 +23,7 @@ func NewReportRepository(db *sql.DB) *ReportRepository {
 	return &ReportRepository{db: db}
 }
 
-const selectColumns = `user_id, name, COALESCE(job_class, ''), streak, activity_count, last_report_date, 
+const selectColumns = `user_id, name, COALESCE(allow_mention, 0), COALESCE(job_class, ''), streak, activity_count, last_report_date,
 	COALESCE(max_streak, 0), COALESCE(achievements, ''),
 	COALESCE(comeback_streak, 0), COALESCE(inactive_days, 0), COALESCE(centurion_cycles, 0),
 	COALESCE(seasonal_points, 0), COALESCE(seasonal_activity_count, 0),
@@ -38,7 +38,7 @@ func scanReport(scanner interface{ Scan(dest ...any) error }) (*domain.Report, e
 	var report domain.Report
 	var lastReportDate string
 	err := scanner.Scan(
-		&report.UserID, &report.Name, &report.JobClass, &report.Streak, &report.ActivityCount,
+		&report.UserID, &report.Name, &report.AllowMention, &report.JobClass, &report.Streak, &report.ActivityCount,
 		&lastReportDate, &report.MaxStreak, &report.Achievements,
 		&report.ComebackStreak, &report.InactiveDays, &report.CenturionCycles,
 		&report.SeasonalPoints, &report.SeasonalActivityCount,
@@ -76,10 +76,11 @@ func upsertReport(ctx context.Context, execer execContexter, report *domain.Repo
 	// of which usecase produced the Report.
 	report.EnsureAttributeBaseline()
 	query := `
-		INSERT INTO user_reports (user_id, name, job_class, streak, activity_count, last_report_date, max_streak, achievements, comeback_streak, inactive_days, centurion_cycles, seasonal_points, seasonal_activity_count, seasonal_max_streak, seasonal_achievements, streak_freezes, goals_completed, seasonal_side_quests, walk_steps_total, seasonal_walk_steps, str, sta, agi, vit, endurance, luk)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		INSERT INTO user_reports (user_id, name, allow_mention, job_class, streak, activity_count, last_report_date, max_streak, achievements, comeback_streak, inactive_days, centurion_cycles, seasonal_points, seasonal_activity_count, seasonal_max_streak, seasonal_achievements, streak_freezes, goals_completed, seasonal_side_quests, walk_steps_total, seasonal_walk_steps, str, sta, agi, vit, endurance, luk)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(user_id) DO UPDATE SET
 			name = excluded.name,
+			allow_mention = excluded.allow_mention,
 			job_class = excluded.job_class,
 			streak = excluded.streak,
 			activity_count = excluded.activity_count,
@@ -105,7 +106,7 @@ func upsertReport(ctx context.Context, execer execContexter, report *domain.Repo
 			luk = excluded.luk
 	`
 	_, err := execer.ExecContext(ctx, query,
-		report.UserID, report.Name, report.JobClass, report.Streak, report.ActivityCount,
+		report.UserID, report.Name, report.AllowMention, report.JobClass, report.Streak, report.ActivityCount,
 		report.LastReportDate.Format(time.RFC3339), report.MaxStreak,
 		report.Achievements, report.ComebackStreak, report.InactiveDays, report.CenturionCycles,
 		report.SeasonalPoints, report.SeasonalActivityCount, report.SeasonalMaxStreak,
@@ -813,6 +814,7 @@ func (r *ReportRepository) InitTable(ctx context.Context) error {
 	_, _ = r.db.ExecContext(ctx, `UPDATE user_reports SET luk = 1 WHERE luk < 1`)
 	_, _ = r.db.ExecContext(ctx, "ALTER TABLE user_reports ADD COLUMN walk_steps_total INTEGER DEFAULT 0")
 	_, _ = r.db.ExecContext(ctx, "ALTER TABLE user_reports ADD COLUMN seasonal_walk_steps INTEGER DEFAULT 0")
+	_, _ = r.db.ExecContext(ctx, "ALTER TABLE user_reports ADD COLUMN allow_mention INTEGER NOT NULL DEFAULT 0")
 	_, _ = r.db.ExecContext(ctx, "ALTER TABLE activity_logs ADD COLUMN report_count INTEGER NOT NULL DEFAULT 1")
 	_, _ = r.db.ExecContext(ctx, "ALTER TABLE activity_logs ADD COLUMN regular_report_count INTEGER NOT NULL DEFAULT 0")
 	_, _ = r.db.ExecContext(ctx, "ALTER TABLE activity_logs ADD COLUMN sidequest_count INTEGER NOT NULL DEFAULT 0")
@@ -929,13 +931,13 @@ func (r *ReportRepository) InitTable(ctx context.Context) error {
 			sort_order  INTEGER NOT NULL DEFAULT 0
 		);
 		INSERT INTO job_classes (id, name, icon, description, trait, sort_order) VALUES
-		  ('fighter','Fighter','⚔️','Melee hunter yang mengandalkan kekuatan, disiplin, dan tenaga raw.','cocok untuk yang suka latihan strength/functional — STR',0),
+		  ('fighter','Fighter','⚔️','Melee challenger yang mengandalkan kekuatan, disiplin, dan tenaga raw.','cocok untuk yang suka latihan strength/functional — STR',0),
 		  ('tank','Tanker','🛡️','Frontliner yang kuat bertahan dan konsisten menjaga formasi jarak jauh.','cocok untuk yang fokus endurance, hiking, trekking, dan habit jangka panjang — END',1),
-		  ('assassin','Assassin','🗡️','Hunter cepat, gesit, dan tajam mengeksekusi sesi singkat tapi intens.','cocok untuk HIIT, sprint, olahraga raket, atau workout cepat — AGI',2),
-		  ('mage','Mage','🔥','Damage dealer jarak jauh dengan energi eksplosif dan variasi latihan.','cocok untuk yang suka eksplor banyak jenis olahraga — ALL attributes',3),
-		  ('ranger','Ranger','🏹','Hunter presisi yang unggul di stamina, pace, dan jarak.','cocok untuk lari, sepeda, jalan kaki, renang, kardio — STA',4),
-		  ('healer','Healer','💚','Support hunter yang menjaga recovery, mobilitas, dan kesehatan jangka panjang.','cocok untuk yoga, mobility, recovery, meditasi, pola hidup sehat — VIT',5),
-		  ('necromancer','Necromancer','🌑','Hidden job yang bangkit dari kegagalan dan mengubah comeback jadi kekuatan.','cocok untuk movement challenge, exploration, comeback workout, dan adaptability — LUK',6)
+		  ('assassin','Assassin','🗡️','Challenger cepat, gesit, dan tajam mengeksekusi sesi singkat tapi intens.','cocok untuk HIIT, sprint, olahraga raket, atau workout cepat — AGI',2),
+		  ('mage','Mage','🧙','Damage dealer jarak jauh dengan energi eksplosif dan variasi latihan.','cocok untuk yang suka eksplor banyak jenis olahraga — ALL attributes',3),
+		  ('ranger','Ranger','🏹','Challenger presisi yang unggul di stamina, pace, dan jarak.','cocok untuk lari, sepeda, jalan kaki, renang, kardio — STA',4),
+		  ('healer','Healer','🩺','Support challenger yang menjaga recovery, mobilitas, dan kesehatan jangka panjang.','cocok untuk yoga, mobility, recovery, meditasi, pola hidup sehat — VIT',5),
+		  ('necromancer','Necromancer','💀','Hidden job yang bangkit dari kegagalan dan mengubah comeback jadi kekuatan.','cocok untuk movement challenge, exploration, comeback workout, dan adaptability — LUK',6)
 		ON CONFLICT(id) DO UPDATE SET
 			name = excluded.name,
 			icon = excluded.icon,
@@ -945,6 +947,10 @@ func (r *ReportRepository) InitTable(ctx context.Context) error {
 	`
 	_, err = r.db.ExecContext(ctx, jobClassesQuery)
 	if err != nil {
+		return err
+	}
+
+	if err := r.backfillHistoricalWalkCancelDistance(ctx); err != nil {
 		return err
 	}
 
@@ -1755,6 +1761,187 @@ func (r *ReportRepository) GetWalkStepsTotals(ctx context.Context, since time.Ti
 		entries = append(entries, entry)
 	}
 	return entries, rows.Err()
+}
+
+// GetWalkDistanceTotals aggregates net walking distance per user since the
+// given date (zero time = all-time) from report_events metadata. Forward
+// events carry positive walk_distance_km; compensating cancel events carry the
+// negated amount, so SUM nets cancellations to zero.
+func (r *ReportRepository) GetWalkDistanceTotals(ctx context.Context, since time.Time) ([]domain.WalkDistanceEntry, error) {
+	query := `
+		SELECT re.user_id,
+		       COALESCE(NULLIF(ur.name, ''), re.user_id) AS name,
+		       SUM(CAST(json_extract(re.metadata_json, '$.walk_distance_km') AS REAL)) AS distance_km
+		FROM report_events re
+		LEFT JOIN user_reports ur ON ur.user_id = re.user_id
+		WHERE json_valid(re.metadata_json)
+		  AND json_extract(re.metadata_json, '$.walk_distance_km') IS NOT NULL
+	`
+	args := []any{}
+	if !since.IsZero() {
+		query += ` AND re.activity_date >= ?`
+		args = append(args, since.Format(time.DateOnly))
+	}
+	query += `
+		GROUP BY re.user_id, COALESCE(NULLIF(ur.name, ''), re.user_id)
+		HAVING distance_km > 0
+		ORDER BY distance_km DESC, name ASC
+	`
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var entries []domain.WalkDistanceEntry
+	for rows.Next() {
+		var entry domain.WalkDistanceEntry
+		if err := rows.Scan(&entry.UserID, &entry.Name, &entry.DistanceKm); err != nil {
+			return nil, err
+		}
+		entries = append(entries, entry)
+	}
+	return entries, rows.Err()
+}
+
+func (r *ReportRepository) UpdateAllowMention(ctx context.Context, userID string, allowMention bool) (bool, error) {
+	value := 0
+	if allowMention {
+		value = 1
+	}
+	result, err := r.db.ExecContext(ctx, `UPDATE user_reports SET allow_mention = ? WHERE user_id = ?`, value, userID)
+	if err != nil {
+		return false, err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return affected == 1, nil
+}
+
+func (r *ReportRepository) GetUserDailyActivityCounts(ctx context.Context, userID string, startDate, endDate time.Time) ([]domain.DailyActivityCountEntry, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT activity_date, COALESCE(report_count, 1)
+		FROM activity_logs
+		WHERE user_id = ? AND activity_date >= ? AND activity_date <= ?
+		ORDER BY activity_date ASC
+	`, userID, startDate.Format(time.DateOnly), endDate.Format(time.DateOnly))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var entries []domain.DailyActivityCountEntry
+	for rows.Next() {
+		var entry domain.DailyActivityCountEntry
+		if err := rows.Scan(&entry.Date, &entry.Count); err != nil {
+			return nil, err
+		}
+		entries = append(entries, entry)
+	}
+	return entries, rows.Err()
+}
+
+type walkEventMetadata struct {
+	WalkSteps      int      `json:"walk_steps"`
+	WalkDistanceKm *float64 `json:"walk_distance_km"`
+}
+
+type walkGrant struct {
+	steps    int
+	distance float64
+}
+
+func (r *ReportRepository) backfillHistoricalWalkCancelDistance(ctx context.Context) error {
+	rows, err := r.db.QueryContext(ctx, `
+		WITH bad_groups AS (
+			SELECT DISTINCT user_id, activity_date, kind
+			FROM report_events
+			WHERE source = 'cancel'
+			  AND json_valid(metadata_json)
+			  AND json_extract(metadata_json, '$.walk_distance_km') IS NULL
+			  AND COALESCE(CAST(json_extract(metadata_json, '$.walk_steps') AS INTEGER), 0) < 0
+		)
+		SELECT re.event_id, re.user_id, re.activity_date, re.kind, re.source, re.metadata_json
+		FROM report_events re
+		JOIN bad_groups bg
+		  ON bg.user_id = re.user_id AND bg.activity_date = re.activity_date AND bg.kind = re.kind
+		WHERE json_valid(re.metadata_json)
+		  AND (re.source = 'cancel' OR COALESCE(CAST(json_extract(re.metadata_json, '$.walk_steps') AS INTEGER), 0) > 0)
+		ORDER BY re.user_id ASC, re.activity_date ASC, re.kind ASC, re.occurred_at_utc ASC, re.recorded_at_utc ASC, re.rowid ASC
+	`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	type pendingUpdate struct {
+		eventID  string
+		distance float64
+	}
+	var updates []pendingUpdate
+	stacks := make(map[string][]walkGrant)
+	for rows.Next() {
+		var eventID, userID, activityDate, kind, source, metadataJSON string
+		if err := rows.Scan(&eventID, &userID, &activityDate, &kind, &source, &metadataJSON); err != nil {
+			return err
+		}
+		var meta walkEventMetadata
+		if err := json.Unmarshal([]byte(metadataJSON), &meta); err != nil {
+			continue
+		}
+		key := userID + "|" + activityDate + "|" + kind
+		if source != "cancel" {
+			if meta.WalkSteps > 0 {
+				distance := 0.0
+				if meta.WalkDistanceKm != nil {
+					distance = *meta.WalkDistanceKm
+				}
+				stacks[key] = append(stacks[key], walkGrant{steps: meta.WalkSteps, distance: distance})
+			}
+			continue
+		}
+		if meta.WalkSteps >= 0 {
+			continue
+		}
+		remaining := -meta.WalkSteps
+		selectedDistance := 0.0
+		stack := stacks[key]
+		for remaining > 0 && len(stack) > 0 {
+			top := stack[len(stack)-1]
+			if top.steps <= remaining {
+				selectedDistance += top.distance
+				remaining -= top.steps
+				stack = stack[:len(stack)-1]
+			} else {
+				selectedDistance += top.distance * float64(remaining) / float64(top.steps)
+				remaining = 0
+				stack = stack[:len(stack)-1]
+			}
+		}
+		stacks[key] = stack
+		if meta.WalkDistanceKm == nil {
+			updates = append(updates, pendingUpdate{eventID: eventID, distance: -selectedDistance})
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+
+	for _, update := range updates {
+		if _, err := r.db.ExecContext(ctx, `
+			UPDATE report_events
+			SET metadata_json = json_set(metadata_json, '$.walk_distance_km', ?)
+			WHERE event_id = ?
+		`, update.distance, update.eventID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (r *ReportRepository) GetDailyActivityCount(ctx context.Context, userID string, date time.Time) (int, error) {

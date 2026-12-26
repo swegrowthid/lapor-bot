@@ -42,13 +42,13 @@ var AllSeasonRanks = []Rank{
 // JobClassPrimaryAttribute) so specializations are diverse - no two jobs share
 // the same primary stat, except Mage which stays mixed across all attributes.
 var AllJobClasses = []JobClass{
-	{ID: "fighter", Name: "Fighter", Icon: "⚔️", Description: "Melee hunter yang mengandalkan kekuatan, disiplin, dan tenaga raw.", Trait: "cocok untuk yang suka latihan strength/functional — STR"},
+	{ID: "fighter", Name: "Fighter", Icon: "⚔️", Description: "Melee challenger yang mengandalkan kekuatan, disiplin, dan tenaga raw.", Trait: "cocok untuk yang suka latihan strength/functional — STR"},
 	{ID: "tank", Name: "Tanker", Icon: "🛡️", Description: "Frontliner yang kuat bertahan dan konsisten menjaga formasi jarak jauh.", Trait: "cocok untuk yang fokus endurance, hiking, trekking, dan habit jangka panjang — END"},
-	{ID: "assassin", Name: "Assassin", Icon: "🗡️", Description: "Hunter cepat, gesit, dan tajam mengeksekusi sesi singkat tapi intens.", Trait: "cocok untuk HIIT, sprint, olahraga raket, atau workout cepat — AGI"},
-	{ID: "mage", Name: "Mage", Icon: "🔥", Description: "Damage dealer jarak jauh dengan energi eksplosif dan variasi latihan.", Trait: "cocok untuk yang suka eksplor banyak jenis olahraga — ALL attributes"},
-	{ID: "ranger", Name: "Ranger", Icon: "🏹", Description: "Hunter presisi yang unggul di stamina, pace, dan jarak.", Trait: "cocok untuk lari, sepeda, jalan kaki, renang, kardio — STA"},
-	{ID: "healer", Name: "Healer", Icon: "💚", Description: "Support hunter yang menjaga recovery, mobilitas, dan kesehatan jangka panjang.", Trait: "cocok untuk yoga, mobility, recovery, meditasi, pola hidup sehat — VIT"},
-	{ID: "necromancer", Name: "Necromancer", Icon: "🌑", Description: "Hidden job yang bangkit dari kegagalan dan mengubah comeback jadi kekuatan.", Trait: "cocok untuk movement challenge, exploration, comeback workout, dan adaptability — LUK"},
+	{ID: "assassin", Name: "Assassin", Icon: "🗡️", Description: "Challenger cepat, gesit, dan tajam mengeksekusi sesi singkat tapi intens.", Trait: "cocok untuk HIIT, sprint, olahraga raket, atau workout cepat — AGI"},
+	{ID: "mage", Name: "Mage", Icon: "🧙", Description: "Damage dealer jarak jauh dengan energi eksplosif dan variasi latihan.", Trait: "cocok untuk yang suka eksplor banyak jenis olahraga — ALL attributes"},
+	{ID: "ranger", Name: "Ranger", Icon: "🏹", Description: "Challenger presisi yang unggul di stamina, pace, dan jarak.", Trait: "cocok untuk lari, sepeda, jalan kaki, renang, kardio — STA"},
+	{ID: "healer", Name: "Healer", Icon: "🩺", Description: "Support challenger yang menjaga recovery, mobilitas, dan kesehatan jangka panjang.", Trait: "cocok untuk yoga, mobility, recovery, meditasi, pola hidup sehat — VIT"},
+	{ID: "necromancer", Name: "Necromancer", Icon: "💀", Description: "Hidden job yang bangkit dari kegagalan dan mengubah comeback jadi kekuatan.", Trait: "cocok untuk movement challenge, exploration, comeback workout, dan adaptability — LUK"},
 }
 
 // GetSeasonRank returns the current season rank for seasonal points.
@@ -62,7 +62,7 @@ func GetSeasonRank(seasonalPoints int) Rank {
 	return current
 }
 
-// FormatSeasonRank returns a display string like "C-Rank Hunter 🟦".
+// FormatSeasonRank returns a display string like "C-Rank Challenger 🟦".
 func FormatSeasonRank(seasonalPoints int) string {
 	rank := GetSeasonRank(seasonalPoints)
 	return fmt.Sprintf("%s %s", rank.Name, rank.Icon)
