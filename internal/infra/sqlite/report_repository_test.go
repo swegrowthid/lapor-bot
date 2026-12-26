@@ -821,7 +821,7 @@ func TestReportRepository_InitTable_RefreshesJobMetadata(t *testing.T) {
 	defer cleanup()
 
 	ctx := context.Background()
-	if _, err := db.ExecContext(ctx, `UPDATE job_classes SET trait = 'stale' WHERE id = 'necromancer'`); err != nil {
+	if _, err := db.ExecContext(ctx, `UPDATE job_classes SET trait = 'stale', icon = 'stale' WHERE id = 'necromancer'`); err != nil {
 		t.Fatalf("seed stale job metadata: %v", err)
 	}
 	if err := repo.InitTable(ctx); err != nil {
@@ -829,12 +829,15 @@ func TestReportRepository_InitTable_RefreshesJobMetadata(t *testing.T) {
 	}
 
 	const want = "cocok untuk movement challenge, exploration, comeback workout, dan adaptability — LUK"
-	var got string
-	if err := db.QueryRowContext(ctx, `SELECT trait FROM job_classes WHERE id = 'necromancer'`).Scan(&got); err != nil {
+	var got, icon string
+	if err := db.QueryRowContext(ctx, `SELECT trait, icon FROM job_classes WHERE id = 'necromancer'`).Scan(&got, &icon); err != nil {
 		t.Fatalf("read refreshed job metadata: %v", err)
 	}
 	if got != want {
 		t.Fatalf("necromancer trait = %q, want %q", got, want)
+	}
+	if icon != "💀" {
+		t.Fatalf("necromancer icon = %q, want %q", icon, "💀")
 	}
 }
 

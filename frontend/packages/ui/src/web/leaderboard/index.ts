@@ -1,6 +1,6 @@
 export { ProgressBar } from "./ProgressBar";
 export { RankBadge } from "./RankBadge";
-export { HunterCell } from "./HunterCell";
+export { ChallengerCell } from "./ChallengerCell";
 export { JobCell } from "./JobCell";
 export { StreakCell } from "./StreakCell";
 export { WeekDots } from "./WeekDots";

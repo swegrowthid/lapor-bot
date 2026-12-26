@@ -129,11 +129,13 @@ export interface LeaderboardData {
   totalPages: number;
   pageStartRank: number;
   totalCount: number;
-  visibleHunters: EnrichedReport[];
+  visibleChallengers: EnrichedReport[];
   goToPage: (page: number) => void;
 }
 
-export function useLeaderboardData(hunters: EnrichedReport[]): LeaderboardData {
+export function useLeaderboardData(
+  challengers: EnrichedReport[],
+): LeaderboardData {
   const [search, setSearch] = useState("");
   const [selectedJob, setSelectedJob] = useState("all");
   const [activeTab, setActiveTab] = useState<LeaderboardTab>("seasonal");
@@ -175,7 +177,7 @@ export function useLeaderboardData(hunters: EnrichedReport[]): LeaderboardData {
         : activeTab === "walk" && walkTab === "distance"
           ? hasWalkDistanceActivity
           : TAB_FILTER[activeTab];
-    const filtered = hunters.filter(
+    const filtered = challengers.filter(
       (h) => passesTabFilter(h) && matchesSearch(h) && matchesJob(h),
     );
 
@@ -188,7 +190,7 @@ export function useLeaderboardData(hunters: EnrichedReport[]): LeaderboardData {
     const dir = sortDir === "asc" ? 1 : -1;
     return [...canonical].sort((a, b) => dir * (getter(a) - getter(b)));
   }, [
-    hunters,
+    challengers,
     activeTab,
     attributeTab,
     streakTab,
@@ -206,7 +208,7 @@ export function useLeaderboardData(hunters: EnrichedReport[]): LeaderboardData {
   );
   const safePage = Math.min(page, totalPages);
 
-  const visibleHunters = useMemo(() => {
+  const visibleChallengers = useMemo(() => {
     const start = (safePage - 1) * PAGE_SIZE;
     return filteredAndSorted.slice(start, start + PAGE_SIZE);
   }, [filteredAndSorted, safePage]);
@@ -254,7 +256,7 @@ export function useLeaderboardData(hunters: EnrichedReport[]): LeaderboardData {
     totalPages,
     totalCount: filteredAndSorted.length,
     pageStartRank: (safePage - 1) * PAGE_SIZE,
-    visibleHunters,
+    visibleChallengers,
     goToPage,
   };
 }

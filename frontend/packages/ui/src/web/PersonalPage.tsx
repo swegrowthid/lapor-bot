@@ -9,7 +9,6 @@ import {
   ScrollText,
   CheckCircle2,
   Circle,
-  Flame,
   Target,
   Award,
   TrendingUp,
@@ -27,7 +26,6 @@ import { QuickReport } from "../QuickReport";
 import type { QuickReportCallbacks } from "../QuickReport";
 import { StravaConnectPanel } from "../StravaConnectPanel";
 import type {
-  DailyActivity,
   EnrichedReport,
   QuestTask,
   JobInfo,
@@ -35,6 +33,8 @@ import type {
   GoalDay,
 } from "@lapor-bot/shared";
 import { JobPickerModal } from "./JobPickerModal";
+import { JobIcon } from "./JobIcon";
+import { StreakMap } from "./StreakMap";
 import { Toast } from "./Toast";
 import type { ToastData, ToastTone } from "./Toast";
 interface PersonalPageProps {
@@ -87,13 +87,6 @@ function formatQuestProgress(task: QuestTask) {
   return `${task.progress} / ${task.target} ${task.unit}`;
 }
 
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "2-digit",
-    month: "short",
-  }).format(new Date(`${date}T00:00:00`));
-}
-
 const jakartaDateFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Jakarta",
 });
@@ -106,14 +99,6 @@ function addDaysToDateString(dateStr: string, days: number): string {
   const [year, month, day] = dateStr.split("-").map(Number);
   const shifted = new Date(Date.UTC(year, month - 1, day + days));
   return shifted.toISOString().slice(0, 10);
-}
-
-function chunkWeeks(days: DailyActivity[]) {
-  const weeks: DailyActivity[][] = [];
-  for (let i = 0; i < days.length; i += 7) {
-    weeks.push(days.slice(i, i + 7));
-  }
-  return weeks;
 }
 
 /** Build a best-effort optimistic PersonalGoal from form inputs.
@@ -352,7 +337,7 @@ export function PersonalPage({
     <div>
       <header className="mb-6">
         <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
-          Profil Hunter
+          Profil Challenger
         </h1>
         <p className="text-xs sm:text-sm text-ink-muted mt-1">
           Ringkasan progres, target, dan aktivitasmu season ini.
@@ -362,8 +347,13 @@ export function PersonalPage({
       <section className="rounded-xl border border-border bg-panel shadow-md p-4 sm:p-6 md:p-8 mb-6">
         <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-none bg-yellow text-on-fill border border-border shadow-sm flex items-center justify-center text-3xl shrink-0">
-              {localUser.job_icon}
+            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-none bg-yellow text-on-fill border border-border shadow-sm flex items-center justify-center shrink-0">
+              <JobIcon
+                jobId={localUser.job_class}
+                fallbackIcon={localUser.job_icon}
+                className="h-8 w-8 text-3xl sm:h-10 sm:w-10"
+                animated
+              />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -389,7 +379,7 @@ export function PersonalPage({
                     value={nameValue}
                     onChange={(e) => setNameValue(e.target.value)}
                     className="min-w-0 flex-1 rounded-none border border-border bg-panel px-3 py-1.5 text-sm text-ink shadow-sm placeholder:text-ink-faint focus:border-accent"
-                    placeholder="Nama hunter"
+                    placeholder="Nama challenger"
                   />
                   <button
                     disabled={nameLoading}
@@ -505,145 +495,12 @@ export function PersonalPage({
 
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-6">
-          {/* Streak map - monthly view with day labels + weekly streak hero */}
-          <div className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
-            <div className="flex items-start justify-between gap-4 mb-5">
-              <div>
-                <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2">
-                  <Flame className="text-accent" size={18} />
-                  Peta Streak
-                </h3>
-                <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-                  Harimu mendukung streak mingguanmu.
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <div className="text-2xl font-bold text-positive tabular-nums">
-                  {localUser.streak} minggu
-                </div>
-                <div className="label-mono text-[10px] text-ink-muted">
-                  Streak Mingguan
-                </div>
-                <div className="mt-1 text-xs text-ink-muted tabular-nums">
-                  Terbaik: {localUser.longest_daily_streak ?? 0} hari
-                </div>
-              </div>
-            </div>
-
-            {/* Monthly calendar heatmap with day labels */}
-            {dailyActivity.length > 0 &&
-              (() => {
-                const DAY_LABELS = [
-                  "Min",
-                  "Sen",
-                  "Sel",
-                  "Rab",
-                  "Kam",
-                  "Jum",
-                  "Sab",
-                ];
-                const startDate = new Date(dailyActivity[0].date + "T00:00:00");
-                const startDay = startDate.getDay(); // 0=Sun
-                const rowLabels = Array.from(
-                  { length: 7 },
-                  (_, i) => DAY_LABELS[(startDay + i) % 7],
-                );
-                const weeks = chunkWeeks(dailyActivity);
-
-                return (
-                  <div className="flex justify-center overflow-x-auto pb-2">
-                    <div
-                      role="group"
-                      className="inline-flex items-start gap-1.5 p-3 rounded-lg bg-page-sunken border border-border"
-                      aria-label={`Peta streak ${dailyActivity.length} hari terakhir, ${
-                        dailyActivity.filter((day) => day.active).length
-                      } hari aktif`}
-                    >
-                      {/* Day labels column */}
-                      <div className="flex flex-col gap-[5px] pt-0 shrink-0">
-                        {rowLabels.map((label, i) => (
-                          <div
-                            key={i}
-                            className="h-[22px] w-[26px] flex items-center justify-center"
-                          >
-                            <span className="label-mono text-[10px] text-ink-muted">
-                              {label}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Week columns */}
-                      {weeks.map((week, weekIdx) => {
-                        const activeDays = week.filter((d) => d.active).length;
-                        return (
-                          <div
-                            key={`week-${weekIdx}`}
-                            className="flex flex-col items-center gap-[3px]"
-                          >
-                            <div className="grid grid-rows-7 gap-[5px]">
-                              {week.map((day) => {
-                                const intensity =
-                                  !day.active || day.count <= 0
-                                    ? "empty"
-                                    : day.count >= 3
-                                      ? "high"
-                                      : day.count === 2
-                                        ? "mid"
-                                        : "low";
-                                const cellClass =
-                                  intensity === "high"
-                                    ? "bg-positive border-positive"
-                                    : intensity === "mid"
-                                      ? "bg-positive/70 border-positive/60"
-                                      : intensity === "low"
-                                        ? "bg-positive/40 border-positive/40"
-                                        : "bg-panel border-border";
-                                return (
-                                  <span
-                                    key={day.date}
-                                    title={`${formatDate(day.date)}: ${
-                                      day.active ? "aktif" : "istirahat"
-                                    }`}
-                                    aria-hidden="true"
-                                    className={`h-[22px] w-[22px] border transition-transform hover:scale-110 hover:brightness-110 ${cellClass}`}
-                                  />
-                                );
-                              })}
-                            </div>
-                            {/* Per-week active count */}
-                            <span
-                              className={`text-[8px] leading-none tabular-nums ${activeDays > 0 ? "text-positive" : "text-ink-muted"}`}
-                            >
-                              {activeDays}/7
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })()}
-
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 text-xs font-medium text-ink-muted">
-              <div className="label-mono text-[10px] text-ink-soft tabular-nums">
-                {dailyActivity[0] ? formatDate(dailyActivity[0].date) : "-"} →{" "}
-                {dailyActivity.at(-1)
-                  ? formatDate(dailyActivity.at(-1)!.date)
-                  : "-"}
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-3.5 w-3.5 bg-panel border border-border" />
-                  <span className="label-mono text-[10px]">Istirahat</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <span className="h-3.5 w-3.5 bg-positive border border-positive/60" />
-                  <span className="label-mono text-[10px]">Aktif</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <StreakMap
+            dailyActivity={dailyActivity}
+            streakWeeks={localUser.streak}
+            longestDailyStreak={localUser.longest_daily_streak ?? 0}
+            todayStr={todayStr}
+          />
 
           {/* Weekly target - atur, lacak, raih */}
           <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
@@ -1055,7 +912,7 @@ export function PersonalPage({
           {/* Job Profile - same layout as public leaderboard click (ProfileModal) */}
           <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="label-mono text-ink-muted">Job Hunter</h3>
+              <h3 className="label-mono text-ink-muted">Job Challenger</h3>
               <button
                 onClick={async () => {
                   setJobError(null);
@@ -1080,7 +937,12 @@ export function PersonalPage({
               </button>
             </div>
             <div className="mb-3 flex items-center gap-3">
-              <span className="text-2xl">{localUser.job_icon}</span>
+              <JobIcon
+                jobId={localUser.job_class}
+                fallbackIcon={localUser.job_icon}
+                className="h-7 w-7 text-2xl"
+                animated
+              />
               <span
                 className={`label-mono inline-flex items-center rounded-none border border-border px-2 py-0.5 text-[10px] ${jobTone(localUser.job_class)}`}
               >

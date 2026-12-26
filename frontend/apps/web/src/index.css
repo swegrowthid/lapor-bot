@@ -248,11 +248,19 @@
 }
 @keyframes brand-mark-lift {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1.8px); }
+  50% { transform: translateY(-2px); }
 }
-.brand-mark-motion {
+@keyframes brand-mark-orbit {
+  0%, 100% { transform: rotate(-14deg); }
+  50% { transform: rotate(14deg); }
+}
+.brand-mark-arrow {
   transform-box: fill-box;
   transform-origin: center;
+}
+.brand-mark-orbit {
+  transform-box: view-box;
+  transform-origin: 24px 24px;
 }
 .animate-fade-in {
   animation: fade-in 0.2s ease-out both;
@@ -265,6 +273,102 @@
 }
 .animate-pop {
   animation: pop 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Per-job 2D motion for animated JobIcon emblems. The wrapper keeps the
+   caller's sizing class so the icon never shifts layout. */
+.job-icon-motion {
+  filter: drop-shadow(0 0 3px var(--job-glow, transparent));
+  transform-origin: center;
+}
+.job-motion-fighter {
+  --job-glow: rgba(255, 107, 94, 0.55);
+}
+.job-motion-tank {
+  --job-glow: rgba(78, 168, 255, 0.55);
+}
+.job-motion-assassin {
+  --job-glow: rgba(255, 169, 77, 0.55);
+}
+.job-motion-mage {
+  --job-glow: rgba(183, 148, 246, 0.55);
+}
+.job-motion-ranger {
+  --job-glow: rgba(163, 230, 53, 0.5);
+}
+.job-motion-healer {
+  --job-glow: rgba(45, 212, 191, 0.5);
+}
+.job-motion-necromancer {
+  --job-glow: rgba(209, 215, 224, 0.55);
+}
+@keyframes job-motion-fighter {
+  0%, 60%, 100% { transform: rotate(0deg) translate(0, 0); }
+  30% { transform: rotate(-10deg) translate(-4%, 2%); }
+  42% { transform: rotate(8deg) translate(6%, -3%); }
+  50% { transform: rotate(-3deg) translate(2%, -1%); }
+}
+@keyframes job-motion-tank {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+@keyframes job-motion-assassin {
+  0%, 70%, 100% { transform: translateX(0) scaleX(1); }
+  20% { transform: translateX(16%) scaleX(0.92); }
+  32% { transform: translateX(0) scaleX(1.04); }
+  50% { transform: translateX(0) scaleX(1); }
+}
+@keyframes job-motion-mage {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-9%) rotate(2deg); }
+}
+@keyframes job-motion-ranger {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-5%) rotate(-4deg); }
+  50% { transform: translateY(0) rotate(1.5deg); }
+  75% { transform: translateY(-4%) rotate(-2.5deg); }
+}
+@keyframes job-motion-healer {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.14); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.09); }
+  56% { transform: scale(1); }
+}
+@keyframes job-motion-necromancer {
+  0%, 100% {
+    transform: translateY(4%) scale(0.97);
+    opacity: 0.9;
+    filter: drop-shadow(0 0 2px var(--job-glow));
+  }
+  50% {
+    transform: translateY(-6%) scale(1.03);
+    opacity: 1;
+    filter: drop-shadow(0 0 6px var(--job-glow));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .job-motion-fighter {
+    animation: job-motion-fighter 2.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .job-motion-tank {
+    animation: job-motion-tank 3s ease-in-out infinite;
+  }
+  .job-motion-assassin {
+    animation: job-motion-assassin 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .job-motion-mage {
+    animation: job-motion-mage 3.2s ease-in-out infinite;
+  }
+  .job-motion-ranger {
+    animation: job-motion-ranger 3s ease-in-out infinite;
+  }
+  .job-motion-healer {
+    animation: job-motion-healer 1.8s ease-in-out infinite;
+  }
+  .job-motion-necromancer {
+    animation: job-motion-necromancer 2.8s ease-in-out infinite;
+  }
 }
 
 /* Respect reduced-motion preferences. */
@@ -280,8 +384,14 @@
   .brutal-press:active {
     transform: none;
   }
-  .brand-mark-motion {
+  .brand-mark-arrow,
+  .brand-mark-orbit,
+  .job-icon-motion {
     animation: none !important;
     transform: none !important;
+  }
+  .job-icon-motion {
+    filter: none !important;
+    opacity: 1 !important;
   }
 }

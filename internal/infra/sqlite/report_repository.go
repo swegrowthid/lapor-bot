@@ -934,10 +934,10 @@ func (r *ReportRepository) InitTable(ctx context.Context) error {
 		  ('fighter','Fighter','⚔️','Melee challenger yang mengandalkan kekuatan, disiplin, dan tenaga raw.','cocok untuk yang suka latihan strength/functional — STR',0),
 		  ('tank','Tanker','🛡️','Frontliner yang kuat bertahan dan konsisten menjaga formasi jarak jauh.','cocok untuk yang fokus endurance, hiking, trekking, dan habit jangka panjang — END',1),
 		  ('assassin','Assassin','🗡️','Challenger cepat, gesit, dan tajam mengeksekusi sesi singkat tapi intens.','cocok untuk HIIT, sprint, olahraga raket, atau workout cepat — AGI',2),
-		  ('mage','Mage','🔥','Damage dealer jarak jauh dengan energi eksplosif dan variasi latihan.','cocok untuk yang suka eksplor banyak jenis olahraga — ALL attributes',3),
+		  ('mage','Mage','🧙','Damage dealer jarak jauh dengan energi eksplosif dan variasi latihan.','cocok untuk yang suka eksplor banyak jenis olahraga — ALL attributes',3),
 		  ('ranger','Ranger','🏹','Challenger presisi yang unggul di stamina, pace, dan jarak.','cocok untuk lari, sepeda, jalan kaki, renang, kardio — STA',4),
-		  ('healer','Healer','💚','Support challenger yang menjaga recovery, mobilitas, dan kesehatan jangka panjang.','cocok untuk yoga, mobility, recovery, meditasi, pola hidup sehat — VIT',5),
-		  ('necromancer','Necromancer','🌑','Hidden job yang bangkit dari kegagalan dan mengubah comeback jadi kekuatan.','cocok untuk movement challenge, exploration, comeback workout, dan adaptability — LUK',6)
+		  ('healer','Healer','🩺','Support challenger yang menjaga recovery, mobilitas, dan kesehatan jangka panjang.','cocok untuk yoga, mobility, recovery, meditasi, pola hidup sehat — VIT',5),
+		  ('necromancer','Necromancer','💀','Hidden job yang bangkit dari kegagalan dan mengubah comeback jadi kekuatan.','cocok untuk movement challenge, exploration, comeback workout, dan adaptability — LUK',6)
 		ON CONFLICT(id) DO UPDATE SET
 			name = excluded.name,
 			icon = excluded.icon,

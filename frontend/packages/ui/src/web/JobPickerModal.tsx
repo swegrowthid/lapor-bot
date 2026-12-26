@@ -1,6 +1,7 @@
 import React from "react";
 import { X, Loader2, Check } from "lucide-react";
 import type { JobInfo } from "@lapor-bot/shared";
+import { JobIcon } from "./JobIcon";
 
 // Tone pair per job id; the web uses semantic token colors instead of the old
 // per-job theme colors (job-utils getJobColor was pruned as dead code).
@@ -54,7 +55,7 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
               Pilih Job
             </h2>
             <p className="text-xs text-ink-muted mt-1">
-              Job menentukan peran dan side quest hunter kamu.
+              Job menentukan peran dan side quest challenger kamu.
             </p>
           </div>
           <button
@@ -111,9 +112,14 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
                       <div className="flex items-center gap-2.5 mb-1">
                         <span
                           aria-hidden="true"
-                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-lavender text-xl text-on-fill shadow-sm"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-lavender text-on-fill shadow-sm"
                         >
-                          {j.icon}
+                          <JobIcon
+                            jobId={j.id}
+                            fallbackIcon={j.icon}
+                            className="h-6 w-6 text-xl"
+                            animated
+                          />
                         </span>
                         <span className={`text-sm font-bold ${nameColor}`}>
                           {j.name}

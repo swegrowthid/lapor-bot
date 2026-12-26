@@ -30,8 +30,8 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({
 }) => {
   const stats: StatItem[] = [
     {
-      key: "hunters",
-      label: "Hunter aktif",
+      key: "challengers",
+      label: "Challenger aktif",
       value: loading ? "-" : String(summary?.total_participants ?? 0),
       icon: Users,
       tone: "accent",

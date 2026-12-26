@@ -1,51 +1,54 @@
 import React from "react";
 import type { EnrichedReport } from "@lapor-bot/shared";
 import { RankBadge } from "../RankBadge";
-import { HunterCell } from "../HunterCell";
+import { ChallengerCell } from "../ChallengerCell";
 import { JobCell } from "../JobCell";
 import { StreakCell } from "../StreakCell";
 import { WeekDots } from "../WeekDots";
 
 interface WeekRowProps {
-  hunter: EnrichedReport;
+  challenger: EnrichedReport;
   rank: number;
   rowClass: string;
-  onSelectHunter: (hunter: EnrichedReport) => void;
+  onSelectChallenger: (challenger: EnrichedReport) => void;
 }
 
 export const WeekRow: React.FC<WeekRowProps> = ({
-  hunter,
+  challenger,
   rank,
   rowClass,
-  onSelectHunter,
+  onSelectChallenger,
 }) => (
-  <tr onClick={() => onSelectHunter(hunter)} className={rowClass}>
+  <tr onClick={() => onSelectChallenger(challenger)} className={rowClass}>
     <td className="py-3 px-3 lg:px-2.5 align-middle">
       <div className="flex justify-center">
         <RankBadge rank={rank} />
       </div>
     </td>
-    <HunterCell hunter={hunter} onSelect={() => onSelectHunter(hunter)} />
-    <JobCell hunter={hunter} />
+    <ChallengerCell
+      challenger={challenger}
+      onSelect={() => onSelectChallenger(challenger)}
+    />
+    <JobCell challenger={challenger} />
     <td className="py-3 px-3 lg:px-2.5 align-middle text-right tabular-nums">
       <span className="font-sans text-sm font-bold text-ink tabular-nums">
-        {hunter.week_active_days}
+        {challenger.week_active_days}
       </span>
       <span className="text-xs text-ink-muted"> / 7 hari minggu ini</span>
     </td>
     <td className="py-3 px-3 lg:px-2.5 align-middle">
       <div className="flex justify-center">
-        <WeekDots hunter={hunter} />
+        <WeekDots challenger={challenger} />
       </div>
     </td>
     <td className="py-3 px-3 lg:px-2.5 align-middle">
       <div className="flex justify-end">
-        <StreakCell weeks={hunter.streak} />
+        <StreakCell weeks={challenger.streak} />
       </div>
     </td>
     <td className="py-3 px-3 lg:px-2.5 align-middle text-right tabular-nums">
       <span className="font-sans text-sm font-bold text-ink tabular-nums">
-        {hunter.estimated_weekly_points}
+        {challenger.estimated_weekly_points}
       </span>
       <span className="text-xs text-ink-muted"> poin (estimasi)</span>
     </td>

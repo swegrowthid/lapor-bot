@@ -1,12 +1,15 @@
 import React from "react";
 import type { EnrichedReport } from "@lapor-bot/shared";
 
-interface HunterCellProps {
-  hunter: EnrichedReport;
+interface ChallengerCellProps {
+  challenger: EnrichedReport;
   onSelect: () => void;
 }
 
-export const HunterCell: React.FC<HunterCellProps> = ({ hunter, onSelect }) => (
+export const ChallengerCell: React.FC<ChallengerCellProps> = ({
+  challenger,
+  onSelect,
+}) => (
   <td className="py-2.5 pl-3 pr-2 lg:pl-2.5 align-middle">
     <button
       type="button"
@@ -14,14 +17,14 @@ export const HunterCell: React.FC<HunterCellProps> = ({ hunter, onSelect }) => (
         e.stopPropagation();
         onSelect();
       }}
-      aria-label={`Lihat profil ${hunter.name}`}
+      aria-label={`Lihat profil ${challenger.name}`}
       className="flex min-h-[44px] items-center gap-2 rounded-none text-left"
     >
       <span className="relative shrink-0">
         <span className="flex h-9 w-9 items-center justify-center rounded-none border border-border bg-accent-soft text-sm font-bold text-accent">
-          {hunter.name.charAt(0).toUpperCase()}
+          {challenger.name.charAt(0).toUpperCase()}
         </span>
-        {hunter.is_active_today && (
+        {challenger.is_active_today && (
           <span
             className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border border-border bg-positive"
             title="Aktif hari ini"
@@ -32,9 +35,9 @@ export const HunterCell: React.FC<HunterCellProps> = ({ hunter, onSelect }) => (
       </span>
       <span className="flex min-w-0 items-center gap-1.5">
         <span className="block max-w-[9rem] truncate text-sm font-bold text-ink transition-colors group-hover:text-accent">
-          {hunter.name}
+          {challenger.name}
         </span>
-        {hunter.is_active_today && (
+        {challenger.is_active_today && (
           <span className="label-mono shrink-0 rounded-none border border-border bg-lime px-1 py-0.5 text-[10px] text-on-fill">
             Aktif
           </span>

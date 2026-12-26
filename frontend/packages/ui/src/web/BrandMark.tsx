@@ -11,28 +11,37 @@ export function BrandMark({ className }: BrandMarkProps) {
       className={className}
     >
       <path
-        d="M24 3.5 42.5 12.5V29L24 44.5 5.5 29V12.5Z"
-        fill="var(--panel)"
-        stroke="var(--border)"
-        strokeWidth="3.5"
-        strokeLinejoin="miter"
-      />
-      <path
-        d="M13 32 20.5 24.5 25.5 28.5 35 18"
+        d="M32.89 11.3A15.5 15.5 0 1 1 15.11 11.3"
         fill="none"
-        stroke="var(--accent)"
-        strokeWidth="4.5"
+        stroke="var(--border)"
+        strokeWidth="5"
         strokeLinecap="square"
-        strokeLinejoin="miter"
       />
-      <g className="brand-mark-motion motion-safe:animate-[brand-mark-lift_2.4s_ease-in-out_infinite]">
+      <g className="brand-mark-arrow motion-safe:animate-[brand-mark-lift_2.2s_ease-in-out_infinite]">
         <path
-          d="M29.5 18H35V23.5"
+          d="M17 28 24 21 31 28"
           fill="none"
           stroke="var(--accent)"
           strokeWidth="4.5"
           strokeLinecap="square"
           strokeLinejoin="miter"
+        />
+        <path
+          d="M24 21V34"
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="4.5"
+          strokeLinecap="square"
+        />
+      </g>
+      <g className="brand-mark-orbit motion-safe:animate-[brand-mark-orbit_3.2s_ease-in-out_infinite]">
+        <circle
+          cx="24"
+          cy="8.5"
+          r="2.6"
+          fill="var(--accent)"
+          stroke="var(--border)"
+          strokeWidth="1.6"
         />
       </g>
     </svg>

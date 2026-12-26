@@ -70,3 +70,7 @@ npm run format
 ## Adding New Packages or Apps
 
 When adding a new package or app to this monorepo, ensure you update the `package.json` inside the new folder to appropriately link any internal dependencies using `"workspace:*"` or the specific package name.
+
+## Attribution
+
+Job icons use Twemoji graphics by Twitter, Inc and other contributors, licensed under CC-BY 4.0.

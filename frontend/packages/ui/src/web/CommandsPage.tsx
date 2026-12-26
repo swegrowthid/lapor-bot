@@ -91,7 +91,7 @@ const WHATSAPP_CATEGORIES: CommandCategory[] = [
     icon: Sparkles,
     title: "Side Quest Harian",
     summary:
-      "Quest bonus harian untuk hunter yang sudah punya job - mudah, sedang, dan sulit dengan poin bonus per tingkat kesulitan.",
+      "Quest bonus harian untuk challenger yang sudah punya job - mudah, sedang, dan sulit dengan poin bonus per tingkat kesulitan.",
     commands: [
       {
         syntax: "/lapor sidequest",
@@ -453,7 +453,7 @@ function WebsiteGuide() {
               className="shrink-0 text-ink-soft"
               aria-hidden="true"
             />
-            Dari Penonton Jadi Hunter
+            Dari Penonton Jadi Challenger
           </h3>
           <p className="mt-1.5 text-sm text-ink-muted leading-relaxed max-w-2xl">
             {WEBSITE_URL} - semua fitur di bawah berbagi data yang sama dengan

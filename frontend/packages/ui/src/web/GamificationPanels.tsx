@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CalendarDays, Trophy } from "lucide-react";
 import { useGuildWar, useHallOfFame } from "@lapor-bot/shared";
+import { JobIcon } from "./JobIcon";
 
 function currentMonth() {
   const parts = new Intl.DateTimeFormat("en", {
@@ -30,7 +31,7 @@ export function GuildWarPanel() {
             Guild War
           </h2>
           <p className="mt-1 text-xs text-ink-muted">
-            Rata-rata poin per hunter aktif bulan ini
+            Rata-rata poin per challenger aktif bulan ini
           </p>
         </div>
         <label className="flex min-h-[40px] items-center gap-2 rounded-none border border-border bg-panel px-3 text-sm text-ink shadow-sm">
@@ -61,8 +62,15 @@ export function GuildWarPanel() {
       ) : (
         <>
           {winner && (
-            <p className="mt-4 rounded-none border border-border bg-yellow px-3 py-2 text-sm font-bold text-on-fill shadow-sm">
-              Job unggulan: {winner.job_icon} {winner.job_name}
+            <p className="mt-4 flex items-center gap-1.5 rounded-none border border-border bg-yellow px-3 py-2 text-sm font-bold text-on-fill shadow-sm">
+              <span>Job unggulan:</span>
+              <JobIcon
+                jobId={winner.job_class}
+                fallbackIcon={winner.job_icon}
+                className="h-4 w-4"
+                animated
+              />
+              <span>{winner.job_name}</span>
             </p>
           )}
           {result?.tied && (
@@ -82,8 +90,14 @@ export function GuildWarPanel() {
                     <span className="w-6 font-mono text-sm font-bold text-ink-muted">
                       {index + 1}.
                     </span>
-                    <span className="truncate text-sm font-semibold text-ink">
-                      {score.job_icon} {score.job_name}
+                    <span className="flex min-w-0 items-center gap-1.5 text-sm font-semibold text-ink">
+                      <JobIcon
+                        jobId={score.job_class}
+                        fallbackIcon={score.job_icon}
+                        className="h-4 w-4"
+                        animated
+                      />
+                      <span className="truncate">{score.job_name}</span>
                     </span>
                   </div>
                   <div className="shrink-0 text-right">
@@ -92,7 +106,7 @@ export function GuildWarPanel() {
                     </p>
                     <p className="text-xs text-ink-muted">
                       {score.total_points} total · {score.active_contributors}{" "}
-                      hunter
+                      challenger
                     </p>
                   </div>
                 </li>
@@ -118,7 +132,7 @@ export function HallOfFamePanel() {
             Hall of Fame
           </h2>
           <p className="mt-1 text-xs text-ink-muted">
-            Hunter yang menorehkan season terbaik
+            Challenger yang menorehkan season terbaik
           </p>
         </div>
         {result && result.latest_season > 0 && (
@@ -133,11 +147,7 @@ export function HallOfFamePanel() {
                 { length: result.latest_season },
                 (_, index) => result.latest_season - index,
               ).map((value) => (
-                <option
-                  key={value}
-                  value={value}
-                  className="bg-panel text-ink"
-                >
+                <option key={value} value={value} className="bg-panel text-ink">
                   Season {value}
                 </option>
               ))}
@@ -185,8 +195,13 @@ export function HallOfFamePanel() {
                     {entry.name}
                   </p>
                   <p className="truncate text-xs text-ink-muted">
-                    {entry.job_icon} {entry.job_name} · {entry.active_days} hari
-                    · streak {entry.max_streak}
+                    <JobIcon
+                      jobId={entry.job_class}
+                      fallbackIcon={entry.job_icon}
+                      className="mr-1 h-3.5 w-3.5"
+                    />
+                    {entry.job_name} · {entry.active_days} hari · streak{" "}
+                    {entry.max_streak}
                   </p>
                 </div>
               </div>

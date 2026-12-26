@@ -434,10 +434,10 @@ function filterPredicateForSortKey(
   }
 }
 
-export function getStreakStatus(hunter: EnrichedReport): string {
-  if (hunter.days_since_last_report <= 7 && hunter.streak > 0)
+export function getStreakStatus(challenger: EnrichedReport): string {
+  if (challenger.days_since_last_report <= 7 && challenger.streak > 0)
     return "🔥 Aktif";
-  if (hunter.comeback_streak > 0 || hunter.days_since_last_report <= 14)
+  if (challenger.comeback_streak > 0 || challenger.days_since_last_report <= 14)
     return "🗡️ Comeback";
   return "💔 Tidak aktif";
 }
