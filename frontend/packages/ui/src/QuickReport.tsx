@@ -53,7 +53,11 @@ const QUICK_CHIPS = [
   { label: "Lari", icon: Footprints, message: "Lari" },
   { label: "Sepeda", icon: Bike, message: "Sepeda" },
   { label: "5rb langkah", icon: Footprints, message: "jalan kaki 5000" },
-  { label: "Jalan 6,2 km", icon: Footprints, message: "jalan kaki 8000 langkah 6,2 km" },
+  {
+    label: "Jalan 6,2 km",
+    icon: Footprints,
+    message: "jalan kaki 8000 langkah 6,2 km",
+  },
   { label: "Olahraga", icon: Activity, message: "Olahraga" },
 ];
 
@@ -141,7 +145,7 @@ export function QuickReport({
   };
 
   return (
-    <section className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5 mb-6">
+    <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5 mb-6">
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
           <h3 className="text-lg font-bold text-ink flex items-center gap-2">
@@ -159,10 +163,10 @@ export function QuickReport({
           </p>
         </div>
         <span
-          className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+          className={`label-mono shrink-0 rounded-none border px-1.5 py-0.5 text-[10px] ${
             hasReportedToday
-              ? "border-positive/30 bg-positive-soft text-positive"
-              : "border-border bg-page-sunken text-ink-muted"
+              ? "border-border bg-lime text-on-fill"
+              : "border-border bg-panel-raised text-ink-soft"
           }`}
         >
           {hasReportedToday ? "Sudah lapor" : "Belum lapor"}
@@ -173,7 +177,7 @@ export function QuickReport({
       <div className="flex items-center gap-2 mb-3">
         <label
           htmlFor="quick-report-date"
-          className="text-xs text-ink-muted shrink-0"
+          className="label-mono text-ink-muted shrink-0"
         >
           Tanggal laporan
         </label>
@@ -185,13 +189,13 @@ export function QuickReport({
           max={todayJakarta}
           onChange={(e) => setReportDate(e.target.value || todayJakarta)}
           disabled={submitting}
-          className="px-3 py-2 rounded-md bg-page-sunken border border-border text-ink text-sm focus:border-border-strong transition-colors disabled:opacity-50 min-h-[44px]"
+          className="rounded-none border border-border bg-panel px-3 py-2 text-sm text-ink shadow-sm focus:border-accent transition-colors disabled:opacity-50 min-h-[44px]"
         />
         {isBackfill && (
           <button
             type="button"
             onClick={() => setReportDate(todayJakarta)}
-            className="text-xs text-ink-muted underline shrink-0"
+            className="text-xs font-bold text-accent underline-offset-4 hover:underline shrink-0"
           >
             Kembali ke hari ini
           </button>
@@ -213,13 +217,13 @@ export function QuickReport({
                   : "Apa aktivitasmu hari ini?"
               }
               disabled={submitting}
-              className="w-full px-4 py-3 rounded-md bg-page-sunken border border-border text-ink text-base sm:text-sm placeholder:text-ink-muted focus:border-border-strong transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+              className="w-full rounded-none border border-border bg-panel px-3 py-3 text-base text-ink shadow-sm placeholder:text-ink-faint focus:border-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] sm:text-sm"
             />
           </div>
           <button
             type="submit"
             disabled={submitting}
-            className="shrink-0 flex items-center gap-2 px-5 rounded-md bg-accent hover:bg-accent/90 text-accent-fg font-semibold text-sm transition-colors disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
+            className="brutal-press shrink-0 flex items-center gap-2 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
           >
             {submitting ? (
               <Loader2 className="animate-spin" size={16} />
@@ -241,7 +245,7 @@ export function QuickReport({
               type="button"
               disabled={submitting}
               onClick={() => handleChipClick(chip.message)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-panel hover:bg-panel-raised text-xs font-medium text-ink-soft hover:text-ink transition-colors disabled:opacity-50 min-h-[44px]"
+              className="brutal-press inline-flex items-center gap-1.5 rounded-none border border-border bg-panel px-2.5 py-1.5 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised disabled:opacity-50 min-h-[44px]"
             >
               <Icon size={12} />
               {chip.label}
@@ -252,9 +256,7 @@ export function QuickReport({
 
       <p className="text-xs text-ink-muted mb-3">
         Jalan kaki: tulis langkah, jarak (km), atau keduanya. Contoh:{" "}
-        <span className="text-ink-soft">
-          jalan kaki 8000 langkah 6,2 km
-        </span>
+        <span className="text-ink-soft">jalan kaki 8000 langkah 6,2 km</span>
       </p>
 
       {/* Sidequest expandable section */}
@@ -278,7 +280,7 @@ export function QuickReport({
         </button>
 
         {showSidequest && (
-          <div className="mt-3 p-4 rounded-lg bg-page-sunken border border-border">
+          <div className="mt-3 rounded-lg border border-border bg-panel-raised p-4">
             <p className="text-xs text-ink-muted mb-3">
               Tulis kegiatan dan jumlah. Contoh: pushup 15, lari 10 km, plank 30
               detik.
@@ -291,7 +293,7 @@ export function QuickReport({
                   type="button"
                   disabled={submitting}
                   onClick={() => setSidequestInput(sq.value)}
-                  className="px-3 py-1 rounded-md border border-border bg-panel text-xs text-ink-muted hover:text-ink hover:bg-panel-raised transition-colors disabled:opacity-50 min-h-[44px]"
+                  className="rounded-none border border-border bg-panel px-3 py-1 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised transition-colors disabled:opacity-50 min-h-[44px]"
                 >
                   {sq.label}
                 </button>
@@ -306,12 +308,12 @@ export function QuickReport({
                 onChange={(e) => setSidequestInput(e.target.value)}
                 placeholder="pushup 15"
                 disabled={submitting}
-                className="flex-1 min-w-0 px-3 py-2 rounded-md border border-border bg-panel text-base sm:text-sm text-ink placeholder:text-ink-muted focus:border-border-strong transition-colors disabled:opacity-50 min-h-[44px]"
+                className="flex-1 min-w-0 rounded-none border border-border bg-panel px-3 py-2 text-base text-ink shadow-sm placeholder:text-ink-faint focus:border-accent transition-colors disabled:opacity-50 min-h-[44px] sm:text-sm"
               />
               <button
                 type="submit"
                 disabled={submitting || !sidequestInput.trim()}
-                className="shrink-0 flex items-center gap-1.5 px-4 rounded-md bg-accent-soft text-positive font-semibold text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
+                className="brutal-press shrink-0 flex items-center gap-1.5 rounded-none border border-border bg-accent px-4 text-xs font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:opacity-40 disabled:cursor-not-allowed min-h-[44px]"
               >
                 {submitting ? (
                   <Loader2 className="animate-spin" size={12} />
@@ -328,10 +330,10 @@ export function QuickReport({
       {/* Feedback toast */}
       {feedback && (
         <div
-          className={`mt-3 p-3 rounded-md border text-xs ${
+          className={`mt-3 rounded-none border border-border p-3 text-xs ${
             feedback.tone === "success"
-              ? "border-positive/30 bg-positive-soft text-positive"
-              : "border-danger/30 bg-danger-soft text-danger"
+              ? "bg-positive-soft text-positive"
+              : "bg-danger-soft text-danger"
           }`}
         >
           {feedback.text}

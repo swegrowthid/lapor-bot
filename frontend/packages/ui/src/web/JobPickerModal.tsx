@@ -37,7 +37,7 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
   selecting,
 }) => {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim animate-fade-in">
       {/* Backdrop click dismiss */}
       <div className="absolute inset-0" onClick={onClose} />
 
@@ -45,12 +45,14 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Pilih job class"
-        className="relative w-full max-w-lg overflow-hidden rounded-xl bg-panel border border-border shadow-lg max-h-[90vh] flex flex-col animate-scale-in z-10"
+        className="relative w-full max-w-lg overflow-hidden rounded-lg border border-border bg-panel shadow-lg max-h-[90vh] flex flex-col animate-scale-in z-10"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4 sm:px-6 border-b border-border shrink-0">
+        <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4 sm:px-6 border-b border-border-soft shrink-0">
           <div>
-            <h2 className="text-lg font-semibold text-ink">Pilih Job</h2>
+            <h2 className="text-lg font-bold tracking-tight text-ink">
+              Pilih Job
+            </h2>
             <p className="text-xs text-ink-muted mt-1">
               Job menentukan peran dan side quest hunter kamu.
             </p>
@@ -59,7 +61,7 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
             onClick={onClose}
             disabled={selecting}
             aria-label="Tutup"
-            className="h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-md text-ink-muted hover:bg-panel-raised hover:text-ink transition-colors disabled:opacity-50"
+            className="brutal-press h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised disabled:opacity-50"
           >
             <X size={20} />
           </button>
@@ -67,7 +69,7 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
 
         <div className="px-5 sm:px-6 py-5 flex-1 min-h-0 flex flex-col overflow-hidden">
           {error && (
-            <div className="mb-4 px-3 py-2.5 rounded-md bg-danger-soft border border-danger/25 text-sm text-danger shrink-0">
+            <div className="mb-4 px-3 py-2.5 rounded-none border border-border bg-danger-soft text-sm text-danger shrink-0">
               {error}
             </div>
           )}
@@ -91,10 +93,10 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
                       key={j.id}
                       disabled={selecting}
                       onClick={() => onSelect(j.id)}
-                      className={`relative text-left p-4 rounded-lg border transition-colors ${
+                      className={`relative text-left p-4 rounded-lg border border-border bg-panel shadow-sm brutal-press ${
                         isCurrent
                           ? "border-accent bg-accent-soft"
-                          : "border-border bg-panel hover:border-border-strong hover:bg-panel-raised"
+                          : "hover:bg-panel-raised"
                       } ${selecting ? "opacity-60 cursor-not-allowed" : ""}`}
                     >
                       {/* Selecting spinner overlay */}
@@ -106,13 +108,14 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
                           />
                         </div>
                       )}
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-2xl" aria-hidden="true">
+                      <div className="flex items-center gap-2.5 mb-1">
+                        <span
+                          aria-hidden="true"
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-lavender text-xl text-on-fill shadow-sm"
+                        >
                           {j.icon}
                         </span>
-                        <span
-                          className={`text-sm font-semibold ${nameColor}`}
-                        >
+                        <span className={`text-sm font-bold ${nameColor}`}>
                           {j.name}
                         </span>
                       </div>
@@ -121,7 +124,7 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
                       </div>
                       {j.trait && (
                         <div
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${tone}`}
+                          className={`label-mono inline-flex items-center rounded-none border border-border px-1.5 py-0.5 text-[10px] ${tone}`}
                         >
                           Trait: {j.trait}
                         </div>

@@ -14,7 +14,9 @@ export const WeekDots: React.FC<WeekDotsProps> = ({ hunter }) => (
       <span
         key={`${hunter.user_id}-week-${idx}`}
         className={`h-3 w-3 rounded-full border ${
-          active ? "bg-positive border-positive" : "bg-page-sunken border-border"
+          active
+            ? "border-border bg-positive"
+            : "border-border-soft bg-page-sunken"
         }`}
         title={active ? "Aktif" : "Belum aktif"}
       />

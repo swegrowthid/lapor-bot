@@ -174,9 +174,9 @@ function StatCard({
   tone?: string;
 }) {
   return (
-    <div className="rounded-lg border border-border bg-panel shadow-xs p-4">
+    <div className="rounded-lg border border-border bg-panel shadow-sm p-4">
       <div className={`text-xl font-bold tabular-nums ${tone}`}>{value}</div>
-      <div className="mt-1 text-xs text-ink-muted">{label}</div>
+      <div className="label-mono mt-1 text-ink-muted">{label}</div>
     </div>
   );
 }
@@ -312,10 +312,10 @@ export function PersonalPage({
         </p>
       </header>
 
-      <section className="rounded-xl border border-border bg-panel shadow-xs p-4 sm:p-6 md:p-8 mb-6">
+      <section className="rounded-xl border border-border bg-panel shadow-md p-4 sm:p-6 md:p-8 mb-6">
         <div className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-lg bg-page-sunken border border-border flex items-center justify-center text-3xl shrink-0">
+            <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-none bg-yellow text-on-fill border border-border shadow-sm flex items-center justify-center text-3xl shrink-0">
               {localUser.job_icon}
             </div>
             <div className="min-w-0">
@@ -329,7 +329,7 @@ export function PersonalPage({
                     setNameValue(localUser.name || "");
                     setNameError(null);
                   }}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border text-ink-muted hover:bg-panel-raised hover:text-ink transition-colors"
+                  className="brutal-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised"
                   aria-label="Ubah nama"
                   title="Ubah nama"
                 >
@@ -341,7 +341,7 @@ export function PersonalPage({
                   <input
                     value={nameValue}
                     onChange={(e) => setNameValue(e.target.value)}
-                    className="min-w-0 flex-1 px-3 py-1.5 rounded-md bg-page-sunken border border-border text-sm text-ink placeholder:text-ink-muted focus:border-border-strong"
+                    className="min-w-0 flex-1 rounded-none border border-border bg-panel px-3 py-1.5 text-sm text-ink shadow-sm placeholder:text-ink-faint focus:border-accent"
                     placeholder="Nama hunter"
                   />
                   <button
@@ -364,13 +364,13 @@ export function PersonalPage({
                         setNameLoading(false);
                       }
                     }}
-                    className="px-3 py-1.5 rounded-md bg-accent text-accent-fg text-xs font-semibold transition-colors hover:bg-accent/90"
+                    className="brutal-press rounded-none border border-border bg-accent px-3 py-1.5 text-xs font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:pointer-events-none disabled:opacity-50"
                   >
                     {nameLoading ? "..." : "Simpan"}
                   </button>
                   <button
                     onClick={() => setEditingName(false)}
-                    className="px-2 py-1.5 text-xs text-ink-muted hover:text-ink rounded-md"
+                    className="rounded-none px-2 py-1.5 text-xs font-bold text-ink-muted hover:text-ink"
                   >
                     Batal
                   </button>
@@ -386,12 +386,10 @@ export function PersonalPage({
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-panel-raised p-4">
+          <div className="rounded-lg border border-border bg-panel-raised shadow-sm p-4">
             <div className="flex items-center justify-between gap-4 mb-3">
               <div>
-                <p className="text-xs font-medium text-ink-muted">
-                  Peringkat Season
-                </p>
+                <p className="label-mono text-ink-muted">Peringkat Season</p>
                 <p className="text-lg font-bold text-ink">
                   {localUser.rank_icon} {localUser.rank_name}
                 </p>
@@ -400,7 +398,7 @@ export function PersonalPage({
                 <p className="text-xl font-bold text-ink tabular-nums">
                   {localUser.seasonal_points}
                 </p>
-                <p className="text-xs text-ink-muted">Poin Season</p>
+                <p className="label-mono text-ink-muted">Poin Season</p>
               </div>
             </div>
             <div className="h-3 rounded-full bg-page-sunken overflow-hidden p-[2px]">
@@ -461,10 +459,10 @@ export function PersonalPage({
       <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-6">
           {/* Streak map - monthly view with day labels + weekly streak hero */}
-          <div className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5">
+          <div className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <div className="flex items-start justify-between gap-4 mb-5">
               <div>
-                <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2">
                   <Flame className="text-accent" size={18} />
                   Peta Streak
                 </h3>
@@ -476,7 +474,9 @@ export function PersonalPage({
                 <div className="text-2xl font-bold text-positive tabular-nums">
                   {localUser.streak} minggu
                 </div>
-                <div className="text-xs text-ink-muted">Streak Mingguan</div>
+                <div className="label-mono text-[10px] text-ink-muted">
+                  Streak Mingguan
+                </div>
                 <div className="mt-1 text-xs text-ink-muted tabular-nums">
                   Terbaik: {localUser.longest_daily_streak ?? 0} hari
                 </div>
@@ -519,7 +519,7 @@ export function PersonalPage({
                             key={i}
                             className="h-[22px] w-[26px] flex items-center justify-center"
                           >
-                            <span className="text-[10px] font-medium text-ink-muted">
+                            <span className="label-mono text-[10px] text-ink-muted">
                               {label}
                             </span>
                           </div>
@@ -559,7 +559,7 @@ export function PersonalPage({
                                       day.active ? "aktif" : "istirahat"
                                     }`}
                                     aria-hidden="true"
-                                    className={`h-[22px] w-[22px] rounded-[5px] border transition-transform hover:scale-110 hover:brightness-110 ${cellClass}`}
+                                    className={`h-[22px] w-[22px] border transition-transform hover:scale-110 hover:brightness-110 ${cellClass}`}
                                   />
                                 );
                               })}
@@ -579,7 +579,7 @@ export function PersonalPage({
               })()}
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 text-xs font-medium text-ink-muted">
-              <div className="text-ink-soft tabular-nums">
+              <div className="label-mono text-[10px] text-ink-soft tabular-nums">
                 {dailyActivity[0] ? formatDate(dailyActivity[0].date) : "-"} →{" "}
                 {dailyActivity.at(-1)
                   ? formatDate(dailyActivity.at(-1)!.date)
@@ -587,22 +587,22 @@ export function PersonalPage({
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
-                  <span className="h-3.5 w-3.5 rounded-[3px] bg-page-sunken border border-border" />
-                  <span>Istirahat</span>
+                  <span className="h-3.5 w-3.5 bg-panel border border-border" />
+                  <span className="label-mono text-[10px]">Istirahat</span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="h-3.5 w-3.5 rounded-[3px] bg-positive border border-positive/60" />
-                  <span>Aktif</span>
+                  <span className="h-3.5 w-3.5 bg-positive border border-positive/60" />
+                  <span className="label-mono text-[10px]">Aktif</span>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Weekly target - atur, lacak, raih */}
-          <section className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5">
+          <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <div className="flex items-start justify-between gap-4 mb-5">
               <div>
-                <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2">
                   <Target className="text-accent" size={18} />
                   Target Mingguan
                 </h3>
@@ -620,7 +620,7 @@ export function PersonalPage({
                       ? "✅ Selesai"
                       : `${activeGoal.completed_days}/${activeGoal.target_days}`}
                   </div>
-                  <div className="text-xs text-ink-muted">
+                  <div className="label-mono text-[10px] text-ink-muted">
                     {activeGoal.is_completed ? "Target tercapai" : "Progres"}
                   </div>
                 </div>
@@ -641,7 +641,7 @@ export function PersonalPage({
                     setShowGoalForm(true);
                     setGoalError(null);
                   }}
-                  className="inline-flex items-center gap-2 px-4 rounded-md bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors min-h-[44px]"
+                  className="brutal-press inline-flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90"
                 >
                   <Target size={14} />
                   Atur target
@@ -651,7 +651,7 @@ export function PersonalPage({
               <div>
                 {/* Completed celebration banner */}
                 {activeGoal.is_completed && (
-                  <div className="mb-4 rounded-lg border border-gold/30 bg-gold-soft p-4 text-center">
+                  <div className="mb-4 rounded-lg border border-border bg-gold-soft shadow-sm p-4 text-center">
                     <p className="text-base font-bold text-gold">
                       🎉 Target tercapai! 🎉
                     </p>
@@ -668,7 +668,7 @@ export function PersonalPage({
 
                 {/* Progress bar (hidden when completed - replaced by banner) */}
                 {!activeGoal.is_completed && (
-                  <div className="mb-4 rounded-lg border border-border bg-panel-raised p-4">
+                  <div className="mb-4 rounded-lg border border-border bg-panel-raised shadow-sm p-4">
                     <div className="flex items-center justify-between gap-3 mb-2">
                       <p className="text-sm text-ink font-semibold">
                         {activeGoal.target_days}x {activeGoal.activity}
@@ -695,12 +695,12 @@ export function PersonalPage({
                   {activeGoal.days.map((day) => (
                     <div
                       key={day.date}
-                      className={`rounded-lg border p-1 sm:p-2 text-center ${
+                      className={`rounded-none border p-1 sm:p-2 text-center ${
                         day.active
                           ? activeGoal.is_completed
-                            ? "border-gold/30 bg-gold-soft"
-                            : "border-positive/30 bg-positive-soft"
-                          : "border-border bg-page-sunken"
+                            ? "border-border bg-gold-soft"
+                            : "border-border bg-positive-soft"
+                          : "border-border-soft bg-page-sunken"
                       }`}
                       title={`${day.day_label} - ${day.active ? "aktif" : "belum aktif"}`}
                     >
@@ -728,7 +728,7 @@ export function PersonalPage({
             )}
 
             {/* Target setter controls */}
-            <div className="mt-4 pt-4 border-t border-border">
+            <div className="mt-4 border-t border-border-soft pt-4">
               <div className="flex items-center gap-2 mb-2 flex-wrap">
                 <button
                   onClick={() => {
@@ -739,7 +739,7 @@ export function PersonalPage({
                       setActivity(localUser.active_goal.activity || "Olahraga");
                     }
                   }}
-                  className="text-xs px-3 py-1.5 rounded-md border border-border bg-panel text-ink-soft hover:bg-panel-raised hover:text-ink transition-colors min-h-[44px]"
+                  className="brutal-press min-h-[44px] rounded-none border border-border bg-panel px-3 py-1.5 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised"
                 >
                   {showGoalForm
                     ? "Tutup"
@@ -768,7 +768,7 @@ export function PersonalPage({
                           setResetLoading(false);
                         }
                       }}
-                      className="text-xs px-3 py-1.5 rounded-md border border-danger/40 text-danger hover:bg-danger-soft transition-colors min-h-[44px]"
+                      className="brutal-press min-h-[44px] rounded-none border border-border bg-danger-soft px-3 py-1.5 text-xs font-bold text-danger shadow-sm hover:bg-danger/20"
                     >
                       {resetLoading ? "Reset..." : "Reset target"}
                     </button>
@@ -778,13 +778,13 @@ export function PersonalPage({
               {showGoalForm && (
                 <div className="rounded-lg border border-border bg-page-sunken p-4 space-y-3">
                   <div>
-                    <label className="block text-xs font-medium text-ink-muted mb-1">
+                    <label className="label-mono mb-1 block text-ink-muted">
                       Target Hari (1-7)
                     </label>
                     <select
                       value={targetDays}
                       onChange={(e) => setTargetDays(parseInt(e.target.value))}
-                      className="w-full px-3 py-2 rounded-md bg-panel border border-border text-sm text-ink focus:border-border-strong"
+                      className="w-full rounded-none border border-border bg-panel px-3 py-2 text-sm text-ink shadow-sm focus:border-accent"
                     >
                       {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                         <option key={d} value={d}>
@@ -794,36 +794,36 @@ export function PersonalPage({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-ink-muted mb-1">
+                    <label className="label-mono mb-1 block text-ink-muted">
                       Aktivitas
                     </label>
                     <input
                       value={activity}
                       onChange={(e) => setActivity(e.target.value)}
-                      className="w-full px-3 py-2 rounded-md bg-panel border border-border text-sm text-ink focus:border-border-strong"
+                      className="w-full rounded-none border border-border bg-panel px-3 py-2 text-sm text-ink shadow-sm focus:border-accent"
                       placeholder="Olahraga"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-ink-muted mb-1">
+                      <label className="label-mono mb-1 block text-ink-muted">
                         Mulai Tanggal
                       </label>
                       <input
                         type="date"
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
-                        className="w-full px-3 py-2 rounded-md bg-panel border border-border text-sm text-ink focus:border-border-strong"
+                        className="w-full rounded-none border border-border bg-panel px-3 py-2 text-sm text-ink shadow-sm focus:border-accent"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-ink-muted mb-1">
+                      <label className="label-mono mb-1 block text-ink-muted">
                         Jam Mulai
                       </label>
                       <select
                         value={startHour}
                         onChange={(e) => setStartHour(parseInt(e.target.value))}
-                        className="w-full px-3 py-2 rounded-md bg-panel border border-border text-sm text-ink focus:border-border-strong"
+                        className="w-full rounded-none border border-border bg-panel px-3 py-2 text-sm text-ink shadow-sm focus:border-accent"
                       >
                         {Array.from({ length: 24 }, (_, i) => (
                           <option key={i} value={i}>
@@ -896,13 +896,13 @@ export function PersonalPage({
                           setGoalLoading(false);
                         }
                       }}
-                      className="flex-1 px-4 rounded-md bg-accent text-accent-fg text-sm font-semibold transition-colors hover:bg-accent/90 min-h-[44px]"
+                      className="brutal-press min-h-[44px] flex-1 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:pointer-events-none disabled:opacity-50"
                     >
                       {goalLoading ? "Menyimpan..." : "Simpan target"}
                     </button>
                     <button
                       onClick={() => setShowGoalForm(false)}
-                      className="px-4 rounded-md border border-border text-xs text-ink-soft hover:bg-panel-raised hover:text-ink transition-colors min-h-[44px]"
+                      className="brutal-press min-h-[44px] rounded-none border border-border bg-panel px-4 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised"
                     >
                       Batal
                     </button>
@@ -917,10 +917,10 @@ export function PersonalPage({
           </section>
 
           {/* Side Quest Hari Ini (kept intact) */}
-          <section className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5">
+          <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <div className="flex items-start justify-between gap-4 mb-5">
               <div>
-                <h3 className="text-lg font-bold text-ink flex items-center gap-2">
+                <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2">
                   <ScrollText className="text-accent" size={18} />
                   Side Quest Hari Ini
                 </h3>
@@ -936,7 +936,9 @@ export function PersonalPage({
                 <div className="text-sm font-bold text-ink tabular-nums">
                   {completedSideQuests}/{sideQuests.length}
                 </div>
-                <div className="text-xs text-ink-muted">Selesai</div>
+                <div className="label-mono text-[10px] text-ink-muted">
+                  Selesai
+                </div>
               </div>
             </div>
 
@@ -956,7 +958,7 @@ export function PersonalPage({
                   return (
                     <div
                       key={quest.id}
-                      className="rounded-lg border border-border bg-page-sunken p-4"
+                      className="rounded-lg border border-border bg-panel-raised shadow-sm p-4"
                     >
                       <div className="flex items-start gap-3">
                         {done ? (
@@ -979,7 +981,7 @@ export function PersonalPage({
                               <span className="text-xs text-ink-muted">
                                 {formatQuestDifficulty(quest.difficulty)}
                               </span>
-                              <span className="inline-flex items-center rounded-full border border-border bg-gold-soft px-2 py-0.5 text-[11px] font-semibold text-gold tabular-nums">
+                              <span className="label-mono inline-flex items-center rounded-none border border-border bg-gold-soft px-1.5 py-0.5 text-[10px] text-gold tabular-nums">
                                 +{quest.reward_points} poin
                               </span>
                             </div>
@@ -1003,9 +1005,9 @@ export function PersonalPage({
         {/* Right aside - attributes and achievements post incoming */}
         <aside className="space-y-6">
           {/* Job Profile - same layout as public leaderboard click (ProfileModal) */}
-          <section className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5">
+          <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-xs font-medium text-ink-muted">Job Hunter</h3>
+              <h3 className="label-mono text-ink-muted">Job Hunter</h3>
               <button
                 onClick={async () => {
                   setJobError(null);
@@ -1024,7 +1026,7 @@ export function PersonalPage({
                     }
                   }
                 }}
-                className="inline-flex min-h-11 items-center rounded-md border border-border px-3 text-xs text-ink-soft hover:bg-panel-raised hover:text-ink transition-colors"
+                className="brutal-press inline-flex min-h-11 items-center rounded-none border border-border bg-panel px-3 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised"
               >
                 Ganti
               </button>
@@ -1032,7 +1034,7 @@ export function PersonalPage({
             <div className="mb-3 flex items-center gap-3">
               <span className="text-2xl">{localUser.job_icon}</span>
               <span
-                className={`text-xs px-2.5 py-1 rounded-full border border-border ${jobTone(localUser.job_class)}`}
+                className={`label-mono inline-flex items-center rounded-none border border-border px-2 py-0.5 text-[10px] ${jobTone(localUser.job_class)}`}
               >
                 {localUser.job_name}
               </span>
@@ -1048,8 +1050,8 @@ export function PersonalPage({
             )}
           </section>
 
-          <section className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5">
-            <h3 className="text-lg font-bold text-ink flex items-center gap-2 mb-4">
+          <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
+            <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2 mb-4">
               <Activity className="text-accent" size={18} />
               Atribut
             </h3>
@@ -1098,11 +1100,14 @@ export function PersonalPage({
                   <div key={stat.label}>
                     <div className="flex items-center justify-between gap-3 mb-1.5">
                       <div className="flex items-center gap-2">
-                        <Icon size={16} />
-                        <span className="text-xs font-semibold text-ink">
+                        <Icon
+                          size={20}
+                          className="rounded-none border border-border bg-accent-soft p-[3px] text-accent shadow-sm"
+                        />
+                        <span className="text-xs font-bold text-ink">
                           {stat.label}
                         </span>
-                        <span className="text-[10px] text-ink-muted">
+                        <span className="label-mono text-[10px] text-ink-muted">
                           {stat.hint}
                         </span>
                       </div>
@@ -1122,8 +1127,8 @@ export function PersonalPage({
             </div>
           </section>
 
-          <section className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5">
-            <h3 className="text-lg font-bold text-ink flex items-center gap-2 mb-4">
+          <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
+            <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2 mb-4">
               <TrendingUp className="text-accent" size={18} />
               Ringkasan Season
             </h3>
@@ -1150,8 +1155,8 @@ export function PersonalPage({
             </div>
           </section>
 
-          <section className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5">
-            <h3 className="text-lg font-bold text-ink flex items-center gap-2 mb-4">
+          <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
+            <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2 mb-4">
               <Award className="text-accent" size={18} />
               Pencapaian
             </h3>
@@ -1164,7 +1169,7 @@ export function PersonalPage({
                 {localUser.achievements.map((badge) => (
                   <span
                     key={`life-${badge}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-gold-soft px-2.5 py-1 text-xs font-medium text-gold"
+                    className="label-mono inline-flex items-center gap-1 rounded-none border border-border bg-gold-soft px-2 py-0.5 text-[10px] text-gold"
                   >
                     <Award size={11} /> {badge}
                   </span>
@@ -1172,7 +1177,7 @@ export function PersonalPage({
                 {localUser.seasonal_achievements.map((badge) => (
                   <span
                     key={`season-${badge}`}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-info-soft px-2.5 py-1 text-xs font-medium text-info"
+                    className="label-mono inline-flex items-center gap-1 rounded-none border border-border bg-info-soft px-2 py-0.5 text-[10px] text-info"
                   >
                     <Award size={11} /> {badge}
                   </span>
@@ -1185,11 +1190,11 @@ export function PersonalPage({
         </aside>
       </div>
 
-      <div className="mt-6 pt-4 border-t border-border">
+      <div className="mt-6 border-t border-border-soft pt-4">
         <button
           type="button"
           onClick={onLogout}
-          className="inline-flex items-center gap-2 px-3 rounded-md text-sm font-medium text-ink-muted hover:text-danger hover:bg-danger-soft transition-colors min-h-[44px]"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-none px-3 text-sm font-bold text-ink-muted hover:text-danger hover:bg-danger-soft"
         >
           <LogOut size={16} />
           Keluar dari akun

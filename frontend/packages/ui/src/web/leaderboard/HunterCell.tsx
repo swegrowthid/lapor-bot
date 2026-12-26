@@ -7,7 +7,7 @@ interface HunterCellProps {
 }
 
 export const HunterCell: React.FC<HunterCellProps> = ({ hunter, onSelect }) => (
-  <td className="py-2.5 pl-3 pr-2 align-middle">
+  <td className="py-2.5 pl-3 pr-2 lg:pl-2.5 align-middle">
     <button
       type="button"
       onClick={(e) => {
@@ -15,15 +15,15 @@ export const HunterCell: React.FC<HunterCellProps> = ({ hunter, onSelect }) => (
         onSelect();
       }}
       aria-label={`Lihat profil ${hunter.name}`}
-      className="flex min-h-[44px] items-center gap-3 rounded-md text-left"
+      className="flex min-h-[44px] items-center gap-2 rounded-none text-left"
     >
       <span className="relative shrink-0">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-page-sunken text-sm font-semibold text-ink-soft">
+        <span className="flex h-9 w-9 items-center justify-center rounded-none border border-border bg-accent-soft text-sm font-bold text-accent">
           {hunter.name.charAt(0).toUpperCase()}
         </span>
         {hunter.is_active_today && (
           <span
-            className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-panel bg-positive"
+            className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border border-border bg-positive"
             title="Aktif hari ini"
           >
             <span className="sr-only">Aktif hari ini</span>
@@ -31,11 +31,11 @@ export const HunterCell: React.FC<HunterCellProps> = ({ hunter, onSelect }) => (
         )}
       </span>
       <span className="flex min-w-0 items-center gap-1.5">
-        <span className="block max-w-[12rem] truncate text-sm font-medium text-ink transition-colors group-hover:text-accent">
+        <span className="block max-w-[9rem] truncate text-sm font-bold text-ink transition-colors group-hover:text-accent">
           {hunter.name}
         </span>
         {hunter.is_active_today && (
-          <span className="shrink-0 rounded-full bg-positive-soft px-1.5 py-0.5 text-[10px] font-medium text-positive">
+          <span className="label-mono shrink-0 rounded-none border border-border bg-lime px-1 py-0.5 text-[10px] text-on-fill">
             Aktif
           </span>
         )}

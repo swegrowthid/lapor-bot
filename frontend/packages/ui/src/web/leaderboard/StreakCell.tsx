@@ -16,7 +16,9 @@ export const StreakCell: React.FC<StreakCellProps> = ({
       aria-hidden="true"
       className={weeks > 0 ? "text-positive" : "text-ink-faint"}
     />
-    <span className="text-sm font-semibold text-ink tabular-nums">{weeks}</span>
+    <span className="font-sans text-sm font-bold text-ink tabular-nums">
+      {weeks}
+    </span>
     <span className="text-xs text-ink-muted">{label}</span>
   </span>
 );

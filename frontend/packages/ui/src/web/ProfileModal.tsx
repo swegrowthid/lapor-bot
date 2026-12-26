@@ -33,9 +33,9 @@ const Section = ({
   className?: string;
 }) => (
   <div
-    className={`bg-page-sunken border border-border rounded-md p-4 ${className}`}
+    className={`rounded-lg border border-border bg-panel-raised p-4 shadow-sm ${className}`}
   >
-    <h3 className="text-sm font-semibold text-ink mb-3">{title}</h3>
+    <h3 className="label-mono mb-3 text-ink-muted">{title}</h3>
     {children}
   </div>
 );
@@ -115,7 +115,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   if (!hunter) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim animate-fade-in">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
 
       <div
@@ -123,18 +123,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="profile-modal-title"
-        className="relative z-10 w-full max-w-2xl rounded-xl bg-panel border border-border shadow-lg px-5 pb-5 pt-0 md:px-7 md:pb-7 md:pt-0 max-h-[90vh] overflow-y-auto animate-scale-in"
+        className="relative z-10 w-full max-w-2xl rounded-lg border border-border bg-panel shadow-lg px-5 pb-5 pt-0 md:px-7 md:pb-7 md:pt-0 max-h-[90vh] overflow-y-auto animate-scale-in"
       >
-        <div className="sticky top-0 z-10 -mx-5 mb-5 flex items-start justify-between gap-3 border-b border-border bg-panel px-5 pt-5 pb-4 md:-mx-7 md:px-7 md:pt-7">
+        <div className="sticky top-0 z-10 -mx-5 mb-5 flex items-start justify-between gap-3 border-b border-border-soft bg-panel px-5 pt-5 pb-4 md:-mx-7 md:px-7 md:pt-7">
           <div className="min-w-0">
             <div className="flex items-center gap-3 flex-wrap">
               <h2
                 id="profile-modal-title"
-                className="text-xl md:text-2xl font-bold text-ink break-words min-w-0"
+                className="text-xl md:text-2xl font-bold tracking-tight text-ink break-words min-w-0"
               >
                 {hunter.name}
               </h2>
-              <span className="inline-flex items-center gap-1.5 text-xs text-ink-soft bg-page-sunken border border-border rounded-full px-2.5 py-1 whitespace-nowrap">
+              <span className="label-mono inline-flex items-center gap-1 rounded-none border border-border bg-panel-raised px-1.5 py-0.5 text-[10px] text-ink-soft whitespace-nowrap">
                 {hunter.job_icon} {hunter.job_name}
               </span>
             </div>
@@ -143,7 +143,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             ref={closeRef}
             onClick={onClose}
             aria-label="Tutup profil"
-            className="shrink-0 h-11 w-11 flex items-center justify-center text-ink-muted hover:text-ink hover:bg-panel-raised rounded-sm transition-colors"
+            className="brutal-press shrink-0 h-11 w-11 flex items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised"
           >
             <X size={20} aria-hidden="true" />
           </button>
@@ -162,15 +162,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </p>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-ink-muted block">
+                  <span className="label-mono text-ink-muted block">
                     Poin Season
                   </span>
-                  <span className="text-lg font-bold text-ink tabular-nums">
+                  <span className="font-mono text-lg font-bold text-ink tabular-nums">
                     {hunter.seasonal_points} poin
                   </span>
                 </div>
               </div>
-              <div className="w-full h-2.5 bg-panel rounded-full overflow-hidden border border-border">
+              <div className="w-full h-2.5 bg-page-sunken rounded-full overflow-hidden border border-border">
                 <div
                   className="h-full bg-accent rounded-full transition-all duration-300"
                   style={{ width: `${hunter.season_rank_progress.percent}%` }}
@@ -228,9 +228,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   >
                     <div className="flex items-center gap-1.5 text-ink-soft">
                       <Icon size={15} aria-hidden="true" />
-                      <span className="text-xs font-medium">{label}</span>
+                      <span className="label-mono text-ink-soft">{label}</span>
                     </div>
-                    <span className="text-sm font-bold text-ink tabular-nums">
+                    <span className="font-mono text-sm font-bold text-ink tabular-nums">
                       {value}
                     </span>
                   </div>
@@ -240,13 +240,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
             <div className="grid grid-cols-2 gap-3">
               <Section title="Side Quest">
-                <p className="text-2xl font-bold text-ink tabular-nums">
+                <p className="font-mono text-2xl font-bold text-ink tabular-nums">
                   {hunter.seasonal_side_quests}
                 </p>
                 <p className="text-xs text-ink-muted mt-1">Season ini</p>
               </Section>
               <Section title="Target selesai">
-                <p className="text-2xl font-bold text-ink tabular-nums">
+                <p className="font-mono text-2xl font-bold text-ink tabular-nums">
                   {hunter.goals_completed}
                 </p>
                 <p className="text-xs text-ink-muted mt-1 inline-flex items-center gap-1">
@@ -262,7 +262,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 {hunter.job_description}
               </p>
               {hunter.job_trait && (
-                <div className="mt-3 rounded-sm bg-panel border border-border px-2.5 py-2 text-xs text-ink-soft">
+                <div className="mt-3 rounded-none bg-panel border border-border shadow-xs px-2.5 py-2 text-xs text-ink-soft">
                   <span className="font-semibold text-ink">Bonus:</span>{" "}
                   {hunter.job_trait}
                 </div>
@@ -271,7 +271,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
             <Section title="Rekor streak">
               <div className="grid grid-cols-3 gap-2">
-                <div className="bg-panel border border-border rounded-md py-3 flex flex-col items-center">
+                <div className="bg-panel border border-border rounded-none shadow-xs py-3 flex flex-col items-center">
                   <Flame
                     size={16}
                     className="text-positive mb-1"
@@ -284,7 +284,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     minggu sekarang
                   </span>
                 </div>
-                <div className="bg-panel border border-border rounded-md py-3 flex flex-col items-center">
+                <div className="bg-panel border border-border rounded-none shadow-xs py-3 flex flex-col items-center">
                   <Trophy
                     size={16}
                     className="text-gold mb-1"
@@ -295,7 +295,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </span>
                   <span className="text-xs text-ink-muted">minggu terbaik</span>
                 </div>
-                <div className="bg-panel border border-border rounded-md py-3 flex flex-col items-center">
+                <div className="bg-panel border border-border rounded-none shadow-xs py-3 flex flex-col items-center">
                   <Compass
                     size={16}
                     className="text-info mb-1"
@@ -320,7 +320,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   {hunter.achievements.map((badge, idx) => (
                     <span
                       key={`life-${idx}`}
-                      className="inline-flex items-center gap-1 text-xs text-ink-soft bg-panel border border-border rounded-full px-2.5 py-1"
+                      className="label-mono inline-flex items-center gap-1 rounded-none border border-border bg-panel px-1.5 py-0.5 text-[10px] text-ink-soft"
                       title="Pencapaian sepanjang waktu"
                     >
                       <Award
@@ -334,7 +334,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   {hunter.seasonal_achievements.map((badge, idx) => (
                     <span
                       key={`season-${idx}`}
-                      className="inline-flex items-center gap-1 text-xs text-gold bg-gold-soft border border-border rounded-full px-2.5 py-1"
+                      className="label-mono inline-flex items-center gap-1 rounded-none border border-border bg-gold-soft px-1.5 py-0.5 text-[10px] text-gold"
                       title="Pencapaian season ini"
                     >
                       <Award size={11} aria-hidden="true" />

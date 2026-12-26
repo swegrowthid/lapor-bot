@@ -279,7 +279,7 @@ function SyntaxChip({ text }: { text: string }) {
       onClick={copy}
       title={copied ? "Tersalin!" : `Salin ${text}`}
       aria-label={`Salin perintah ${text}`}
-      className="group/chip inline-flex max-w-full items-center gap-1.5 min-h-[44px] rounded-md border border-border bg-page-sunken px-2.5 font-mono text-xs font-medium text-ink-soft hover:bg-panel-raised hover:border-border-strong transition-colors cursor-pointer"
+      className="group/chip inline-flex max-w-full items-center gap-1.5 min-h-[44px] rounded-none border border-border bg-panel-raised px-2.5 font-mono text-xs font-bold text-ink shadow-sm brutal-press hover:bg-panel cursor-pointer"
     >
       <span className="truncate">{text}</span>
       {copied ? (
@@ -301,7 +301,7 @@ function SyntaxChip({ text }: { text: string }) {
 
 function CommandCard({ command }: { command: WhatsAppCommand }) {
   return (
-    <article className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5">
+    <article className="rounded-lg border border-border bg-panel shadow-sm p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <SyntaxChip text={command.syntax} />
         {command.aliases?.map((alias) => (
@@ -312,8 +312,8 @@ function CommandCard({ command }: { command: WhatsAppCommand }) {
         {command.description}
       </p>
       {command.examples && command.examples.length > 0 && (
-        <div className="mt-3 rounded-md border border-border bg-page-sunken px-3 py-2.5">
-          <p className="mb-1.5 text-xs font-medium text-ink-muted">Contoh</p>
+        <div className="mt-3 rounded-none border border-border bg-page-sunken px-3 py-2.5 shadow-sm">
+          <p className="label-mono mb-1.5 text-ink-muted">Contoh</p>
           <ul className="space-y-1">
             {command.examples.map((example) => (
               <li
@@ -355,11 +355,11 @@ function CategorySection({
       <header>
         <h3
           id={`command-${category.id}-heading`}
-          className="flex items-center gap-2.5 text-base sm:text-lg font-semibold text-ink"
+          className="flex items-center gap-2.5 text-base sm:text-lg font-bold tracking-tight text-ink"
         >
           <span
             aria-hidden="true"
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border bg-page-sunken text-xs font-semibold text-ink-muted tabular-nums"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-none border border-border bg-cyan text-xs font-bold text-on-fill tabular-nums"
           >
             {index + 1}
           </span>
@@ -374,7 +374,7 @@ function CategorySection({
           {category.summary}
         </p>
       </header>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
         {category.commands.map((command) => (
           <CommandCard key={command.syntax} command={command} />
         ))}
@@ -386,7 +386,7 @@ function CategorySection({
 function WhatsAppGuide() {
   return (
     <div className="space-y-10">
-      <div className="rounded-lg bg-accent-soft p-4 sm:p-5">
+      <div className="rounded-lg border border-border bg-accent-soft p-4 shadow-sm sm:p-5">
         <p className="flex items-center gap-2 text-sm font-semibold text-ink">
           <Terminal
             size={14}
@@ -446,7 +446,7 @@ function WebsiteGuide() {
         <header>
           <h3
             id="website-steps-heading"
-            className="flex items-center gap-2 text-base sm:text-lg font-semibold text-ink"
+            className="flex items-center gap-2 text-base sm:text-lg font-bold tracking-tight text-ink"
           >
             <Globe
               size={18}
@@ -466,22 +466,23 @@ function WebsiteGuide() {
             return (
               <li
                 key={step.title}
-                className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5"
+                className="rounded-lg border border-border bg-panel shadow-sm p-4 sm:p-5"
               >
                 <div className="flex items-center justify-between">
-                  <Icon
-                    size={20}
-                    className="text-ink-soft"
-                    aria-hidden="true"
-                  />
                   <span
                     aria-hidden="true"
-                    className="text-xs font-semibold text-ink-muted tabular-nums"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-yellow text-on-fill shadow-sm"
+                  >
+                    <Icon size={20} aria-hidden="true" />
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="label-mono text-ink-muted tabular-nums"
                   >
                     {i + 1}
                   </span>
                 </div>
-                <h4 className="mt-3 text-sm font-semibold text-ink">
+                <h4 className="mt-3 text-sm font-bold text-ink">
                   {step.title}
                 </h4>
                 <p className="mt-1.5 text-sm text-ink-soft leading-relaxed">
@@ -494,7 +495,7 @@ function WebsiteGuide() {
       </section>
 
       <section aria-labelledby="website-note-heading">
-        <div className="flex items-start gap-3 rounded-lg border border-border bg-page-sunken p-4 sm:p-5">
+        <div className="flex items-start gap-3 rounded-lg border border-border bg-info-soft p-4 shadow-sm sm:p-5">
           <CalendarClock
             size={18}
             className="mt-0.5 shrink-0 text-info"
@@ -503,7 +504,7 @@ function WebsiteGuide() {
           <div>
             <h4
               id="website-note-heading"
-              className="text-sm font-semibold text-ink"
+              className="text-sm font-bold text-ink"
             >
               Satu Akun, Dua Pintu
             </h4>
@@ -544,7 +545,7 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
   return (
     <div className="max-w-4xl mx-auto">
       <div className="mb-8 flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent-soft">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-none border border-border bg-accent-soft shadow-sm">
           <Terminal size={20} className="text-accent" aria-hidden="true" />
         </div>
         <div className="min-w-0">
@@ -558,7 +559,7 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
       <div
         role="tablist"
         aria-label="Pilih platform panduan"
-        className="mb-8 flex w-full flex-nowrap overflow-x-auto scrollbar-none rounded-md bg-page-sunken p-1 sm:w-auto sm:max-w-fit"
+        className="mb-8 flex w-full flex-nowrap overflow-x-auto scrollbar-none rounded-none border border-border bg-page-sunken p-1 sm:w-auto sm:max-w-fit"
       >
         {PLATFORMS.map((p) => {
           const Icon = p.icon;
@@ -579,10 +580,10 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
                 setPlatform(next);
                 document.getElementById(`commands-tab-${next}`)?.focus();
               }}
-              className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-4 py-2 text-sm font-medium transition-colors ${
+              className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-none border px-4 py-2 text-sm font-bold transition-colors ${
                 active
-                  ? "bg-panel text-ink shadow-xs"
-                  : "text-ink-muted hover:text-ink"
+                  ? "border-border bg-panel text-ink shadow-sm"
+                  : "border-transparent text-ink-muted hover:text-ink"
               }`}
             >
               <Icon size={14} aria-hidden="true" />
@@ -610,8 +611,10 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
         <WebsiteGuide />
       </div>
 
-      <div className="mt-12 rounded-lg border border-border bg-panel p-5 text-center shadow-xs sm:p-6">
-        <h3 className="text-base font-semibold text-ink">Siap mulai?</h3>
+      <div className="mt-12 rounded-lg border border-border bg-panel p-5 text-center shadow-md sm:p-6">
+        <h3 className="text-base font-bold tracking-tight text-ink">
+          Siap mulai?
+        </h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
           Kirim <span className="font-mono font-semibold text-ink">/lapor</span>{" "}
           pertamamu di grup WhatsApp, lalu kembali ke sini untuk melihat namamu
@@ -620,7 +623,7 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
         <button
           type="button"
           onClick={onNavigateHome}
-          className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90"
+          className="brutal-press mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90"
         >
           <Trophy size={14} aria-hidden="true" />
           Lihat Klasemen

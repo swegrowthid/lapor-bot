@@ -139,20 +139,22 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
   const linked = status?.linked ?? false;
 
   return (
-    <section className="rounded-lg border border-border bg-panel shadow-xs p-4 sm:p-5">
+    <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="text-lg font-bold text-ink flex items-center gap-2">
-            <svg
-              viewBox="0 0 24 24"
-              width={18}
-              height={18}
-              fill="currentColor"
-              className="shrink-0 text-[#fc4c02]"
-              aria-hidden="true"
-            >
-              <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169" />
-            </svg>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-border bg-orange text-on-fill shadow-sm">
+              <svg
+                viewBox="0 0 24 24"
+                width={16}
+                height={16}
+                fill="currentColor"
+                className="shrink-0"
+                aria-hidden="true"
+              >
+                <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169" />
+              </svg>
+            </span>
             Sinkronisasi Strava
           </h3>
           <p className="text-xs text-ink-muted mt-1 leading-relaxed">
@@ -161,17 +163,21 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
           </p>
         </div>
         <span
-          className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+          className={`label-mono shrink-0 rounded-none border px-1.5 py-0.5 text-[10px] ${
             linked
-              ? "border-positive/30 bg-positive-soft text-positive"
-              : "border-border bg-page-sunken text-ink-muted"
+              ? "border-border bg-lime text-on-fill"
+              : "border-border bg-panel-raised text-ink-soft"
           }`}
         >
           {loading ? "Memeriksa" : linked ? "Terhubung" : "Belum terhubung"}
         </span>
       </div>
 
-      <div className="mt-4 rounded-lg bg-page-sunken border border-border p-4">
+      <div
+        className={`mt-4 rounded-lg border border-border p-4 ${
+          linked ? "bg-positive-soft" : "bg-page-sunken"
+        }`}
+      >
         {loading ? (
           <p className="text-xs text-ink-muted">Memuat status Strava...</p>
         ) : linked ? (
@@ -204,7 +210,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
             type="button"
             onClick={disconnect}
             disabled={disconnecting}
-            className="px-4 py-2 rounded-md bg-danger-soft text-danger text-xs font-semibold transition-colors disabled:opacity-50 min-h-[44px]"
+            className="brutal-press inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-danger-soft px-4 text-xs font-bold text-danger shadow-sm hover:bg-danger-soft/70 disabled:opacity-50"
           >
             {disconnecting ? "Memutus..." : "Putuskan Strava"}
           </button>
@@ -213,7 +219,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
             type="button"
             onClick={connect}
             disabled={connecting}
-            className="px-4 py-2 rounded-md bg-accent hover:bg-accent/90 text-accent-fg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
+            className="brutal-press inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-accent px-4 text-xs font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {connecting ? "Menunggu Strava..." : "Hubungkan Strava"}
           </button>
@@ -231,7 +237,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
               setLoading(false);
             }
           }}
-          className="px-4 py-2 rounded-md border border-border bg-panel hover:bg-panel-raised text-xs text-ink-soft hover:text-ink transition-colors min-h-[44px]"
+          className="brutal-press inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-panel px-4 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised"
         >
           Cek status
         </button>

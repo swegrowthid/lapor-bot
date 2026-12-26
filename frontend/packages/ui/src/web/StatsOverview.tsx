@@ -18,10 +18,10 @@ interface StatItem {
 }
 
 const TONE_STYLES: Record<StatTone, string> = {
-  accent: "bg-accent-soft text-accent",
-  positive: "bg-positive-soft text-positive",
-  info: "bg-info-soft text-info",
-  gold: "bg-gold-soft text-gold",
+  accent: "bg-cyan text-on-fill",
+  positive: "bg-yellow text-on-fill",
+  info: "bg-pink text-on-fill",
+  gold: "bg-lime text-on-fill",
 };
 
 export const StatsOverview: React.FC<StatsOverviewProps> = ({
@@ -69,10 +69,10 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({
         return (
           <div
             key={stat.key}
-            className="flex items-center gap-3 rounded-lg border border-border bg-panel p-3 shadow-xs md:p-4"
+            className="flex items-center gap-3 rounded-lg border border-border bg-panel p-3 shadow-sm md:p-4"
           >
             <span
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${TONE_STYLES[stat.tone]}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border shadow-sm ${TONE_STYLES[stat.tone]}`}
             >
               <Icon size={17} aria-hidden="true" />
             </span>
@@ -80,7 +80,7 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({
               <span className="block truncate text-lg font-bold leading-tight text-ink tabular-nums md:text-xl">
                 {stat.value}
               </span>
-              <span className="block truncate text-xs text-ink-muted">
+              <span className="label-mono block leading-tight text-ink-muted">
                 {stat.label}
               </span>
             </span>

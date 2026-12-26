@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap");
 @import "tailwindcss";
 @import "@lapor-bot/design-system/src/tokens.css";
 
@@ -18,6 +17,13 @@
   --color-panel-raised: var(--panel-raised);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-border-soft: var(--border-soft);
+  --color-on-fill: var(--on-fill);
+  --color-scrim: var(--scrim);
+  --color-strip-bg: var(--strip-bg);
+  --color-strip-fg: var(--strip-fg);
+  --color-header-bg: var(--header-bg);
+  --color-header-fg: var(--header-fg);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ink-muted: var(--ink-muted);
@@ -39,21 +45,31 @@
   --color-silver-soft: var(--silver-soft);
   --color-bronze: var(--bronze);
   --color-bronze-soft: var(--bronze-soft);
+  --color-yellow: var(--yellow);
+  --color-pink: var(--pink);
+  --color-cyan: var(--cyan);
+  --color-lime: var(--lime);
+  --color-orange: var(--orange);
+  --color-lavender: var(--lavender);
+  --color-red: var(--red);
 }
 
-/* Static structural tokens (see packages/design-system/src/tokens.ts). */
+/* Static structural tokens (see packages/design-system/src/tokens.ts).
+   Brutal flat: every `border` utility is 2px ink by default, every shadow is
+   a hard offset block in --shadow-ink, radii stay small and square-ish. */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --shadow-xs: 0 1px 2px rgba(16, 20, 28, 0.05);
-  --shadow-sm: 0 1px 3px rgba(16, 20, 28, 0.07), 0 1px 2px rgba(16, 20, 28, 0.05);
-  --shadow-md: 0 4px 12px rgba(16, 20, 28, 0.08);
-  --shadow-lg: 0 12px 32px rgba(16, 20, 28, 0.14);
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+  --default-border-width: 2px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --shadow-xs: 1px 1px 0 0 var(--shadow-ink);
+  --shadow-sm: 2px 2px 0 0 var(--shadow-ink);
+  --shadow-md: 4px 4px 0 0 var(--shadow-ink);
+  --shadow-lg: 6px 6px 0 0 var(--shadow-ink);
 }
 
 @layer base {
@@ -68,6 +84,19 @@
     padding-right: env(safe-area-inset-right, 0px);
   }
 
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-fg);
+  }
+
+  /* Keyboard accessibility: visible focus ring in both themes. Kept in the
+     base layer so a utility like focus:outline-none can opt a surface out. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
   /* iOS Safari: 16px+ inputs on narrow screens prevent focus zoom. */
   @media (max-width: 639px) {
     input,
@@ -75,6 +104,33 @@
     textarea {
       font-size: 16px;
     }
+  }
+}
+
+@layer utilities {
+  /* Micro label: uppercase mono tag above headings, table groups and stats. */
+  .label-mono {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* Press physics for bordered controls: lift on hover, sink on press. Pair
+     with a hard shadow (shadow-sm or shadow-md) and rounded-none. */
+  .brutal-press {
+    transition-property: transform, box-shadow, background-color, color;
+    transition-duration: 100ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .brutal-press:hover {
+    transform: translate(-2px, -2px);
+  }
+  .brutal-press:active {
+    transform: translate(1px, 1px);
+    box-shadow: none;
   }
 }
 
@@ -87,11 +143,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
+  background: var(--border);
   border-radius: 8px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--ink-faint);
+  background: var(--border-strong);
 }
 
 /* Scoreboard numbers: equal-width lining digits so ranks, points and streaks
@@ -110,23 +166,16 @@
   display: none;
 }
 
-/* Keyboard accessibility: visible focus ring in both themes. */
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-/* Podium rows: a calm medal tint behind the top 3 rows; the medal pill itself
+/* Podium rows: a flat medal tint behind the top 3 rows; the medal pill itself
    (in RankBadge) carries the real distinction. */
 .tr-podium-1 {
-  background: linear-gradient(90deg, var(--gold-soft), transparent 60%);
+  background: var(--gold-soft);
 }
 .tr-podium-2 {
-  background: linear-gradient(90deg, var(--silver-soft), transparent 60%);
+  background: var(--silver-soft);
 }
 .tr-podium-3 {
-  background: linear-gradient(90deg, var(--bronze-soft), transparent 60%);
+  background: var(--bronze-soft);
 }
 
 /* Staggered entrance: pair .stagger-children on a container with
@@ -173,5 +222,9 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .brutal-press:hover,
+  .brutal-press:active {
+    transform: none;
   }
 }
