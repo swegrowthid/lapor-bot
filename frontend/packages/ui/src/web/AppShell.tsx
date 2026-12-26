@@ -78,7 +78,8 @@ export function AppShell({
       <button
         type="button"
         onClick={() => onNavigate("commands")}
-        className="flex h-8 w-full items-center justify-center gap-2 bg-strip-bg px-3 text-strip-fg transition-colors hover:text-yellow"
+        aria-label="Buka panduan"
+        className="flex min-h-11 w-full items-center justify-center gap-2 bg-strip-bg px-3 text-strip-fg transition-colors hover:text-yellow sm:min-h-8"
       >
         <span className="label-mono truncate">
           Lapor lewat WhatsApp - kirim /lapor di grup

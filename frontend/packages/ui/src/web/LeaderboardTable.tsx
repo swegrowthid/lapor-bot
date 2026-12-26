@@ -406,7 +406,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             type="button"
             onClick={() => goToPage(safePage - 1)}
             disabled={safePage <= 1}
-            className="brutal-press flex min-h-[44px] items-center gap-1 rounded-none border border-border bg-panel px-3 py-2 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:pointer-events-none disabled:opacity-50"
+            className="brutal-press flex min-h-[44px] items-center gap-1 rounded-none border border-border bg-panel px-3 py-2 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ChevronLeft size={14} aria-hidden="true" />
             Sebelumnya
@@ -418,7 +418,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             type="button"
             onClick={() => goToPage(safePage + 1)}
             disabled={safePage >= totalPages}
-            className="brutal-press flex min-h-[44px] items-center gap-1 rounded-none border border-border bg-panel px-3 py-2 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:pointer-events-none disabled:opacity-50"
+            className="brutal-press flex min-h-[44px] items-center gap-1 rounded-none border border-border bg-panel px-3 py-2 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
           >
             Selanjutnya
             <ChevronRight size={14} aria-hidden="true" />
@@ -509,7 +509,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari hunter..."
                 aria-label="Cari hunter"
-                className="min-h-[44px] w-full rounded-none border border-border bg-panel pl-9 pr-3 py-2 text-sm text-ink shadow-sm transition-colors placeholder:text-ink-faint focus:border-accent focus:outline-none xl:w-48"
+                className="min-h-[44px] w-full rounded-none border border-border bg-panel pl-9 pr-3 py-2 text-sm text-ink shadow-sm transition-colors placeholder:text-ink-faint focus:border-accent xl:w-48"
               />
             </div>
             <div className="relative shrink-0">
@@ -522,7 +522,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 value={selectedJob}
                 onChange={(e) => setSelectedJob(e.target.value)}
                 aria-label="Filter job"
-                className="min-h-[44px] cursor-pointer appearance-none rounded-none border border-border bg-panel py-2 pl-9 pr-7 text-sm text-ink shadow-sm transition-colors focus:border-accent focus:outline-none"
+                className="min-h-[44px] cursor-pointer appearance-none rounded-none border border-border bg-panel py-2 pl-9 pr-7 text-sm text-ink shadow-sm transition-colors focus:border-accent"
               >
                 {JOB_FILTER_OPTIONS.map((opt) => (
                   <option
@@ -556,7 +556,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             onClick={onRefresh}
             disabled={refreshing}
             aria-label="Muat ulang klasemen"
-            className="brutal-press inline-flex min-h-[44px] items-center gap-1.5 rounded-none border border-border bg-panel px-2.5 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised disabled:pointer-events-none disabled:opacity-50"
+            className="brutal-press inline-flex min-h-[44px] items-center gap-1.5 rounded-none border border-border bg-panel px-2.5 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw
               size={13}

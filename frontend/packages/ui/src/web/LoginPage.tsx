@@ -136,7 +136,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
           <button
             type="submit"
             disabled={loading}
-            className="brutal-press w-full min-h-[44px] flex items-center justify-center gap-2 px-5 rounded-none border border-border bg-accent text-accent-fg text-sm font-bold shadow-sm hover:bg-accent/90 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed"
+            className="brutal-press w-full min-h-[44px] flex items-center justify-center gap-2 px-5 rounded-none border border-border bg-accent text-accent-fg text-sm font-bold shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? (
               <Loader2 className="animate-spin" size={16} />

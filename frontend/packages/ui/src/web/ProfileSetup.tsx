@@ -220,7 +220,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               <button
                 onClick={handleStep1}
                 disabled={loading || !name.trim()}
-                className="brutal-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none border border-border bg-accent px-6 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:pointer-events-none disabled:opacity-50"
+                className="brutal-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none border border-border bg-accent px-6 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? (
                   <Loader2 size={18} className="animate-spin" />
@@ -299,14 +299,14 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               <button
                 onClick={handleStep2Skip}
                 disabled={loading}
-                className="brutal-press flex-1 min-h-[44px] rounded-none border border-border bg-panel px-6 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:pointer-events-none disabled:opacity-50"
+                className="brutal-press flex-1 min-h-[44px] rounded-none border border-border bg-panel px-6 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Lewati
               </button>
               <button
                 onClick={handleStep2}
                 disabled={loading || jobsLoading}
-                className="brutal-press flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-none border border-border bg-accent px-6 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:pointer-events-none disabled:opacity-50"
+                className="brutal-press flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-none border border-border bg-accent px-6 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? (
                   <Loader2 size={18} className="animate-spin" />
@@ -381,7 +381,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
             <button
               onClick={handleStep3}
               disabled={loading}
-              className="brutal-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none border border-border bg-accent px-6 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:pointer-events-none disabled:opacity-50"
+              className="brutal-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none border border-border bg-accent px-6 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 size={18} className="animate-spin" />

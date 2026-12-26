@@ -364,7 +364,7 @@ export function PersonalPage({
                         setNameLoading(false);
                       }
                     }}
-                    className="brutal-press rounded-none border border-border bg-accent px-3 py-1.5 text-xs font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:pointer-events-none disabled:opacity-50"
+                    className="brutal-press rounded-none border border-border bg-accent px-3 py-1.5 text-xs font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {nameLoading ? "..." : "Simpan"}
                   </button>
@@ -896,7 +896,7 @@ export function PersonalPage({
                           setGoalLoading(false);
                         }
                       }}
-                      className="brutal-press min-h-[44px] flex-1 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:pointer-events-none disabled:opacity-50"
+                      className="brutal-press min-h-[44px] flex-1 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {goalLoading ? "Menyimpan..." : "Simpan target"}
                     </button>

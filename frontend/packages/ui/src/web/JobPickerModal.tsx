@@ -93,10 +93,10 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
                       key={j.id}
                       disabled={selecting}
                       onClick={() => onSelect(j.id)}
-                      className={`relative text-left p-4 rounded-lg border border-border bg-panel shadow-sm brutal-press ${
+                      className={`relative text-left p-4 rounded-lg border shadow-sm brutal-press ${
                         isCurrent
                           ? "border-accent bg-accent-soft"
-                          : "hover:bg-panel-raised"
+                          : "border-border bg-panel hover:bg-panel-raised"
                       } ${selecting ? "opacity-60 cursor-not-allowed" : ""}`}
                     >
                       {/* Selecting spinner overlay */}

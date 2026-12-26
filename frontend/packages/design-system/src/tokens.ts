@@ -10,6 +10,11 @@
  * custom property name. If you rename a CSS custom property in tokens.css,
  * update `colorRole` here in the same change.
  *
+ * The values that Tailwind actually consumes for radius, font stacks, border
+ * width and shadows live in `apps/web/src/index.css` (`@theme`). The TS blocks
+ * below document the same scale for readers and other platforms; when a value
+ * changes, change it in that CSS file first.
+ *
  * Design principles encoded here:
  * - Light is the default theme; dark is a first-class tuned theme.
  * - 4px spacing grid; generous gutters beat tight density on a leaderboard.
@@ -133,7 +138,8 @@ export const typography = {
   lineHeight: { tight: 1.25, snug: 1.37, normal: 1.5 },
 } as const;
 
-/** Hard offset elevation: solid block, never blurred. Color is --shadow-ink. */
+/** Hard offset elevation: solid block, never blurred. Color is --shadow-ink.
+ *  Mirrors the `--shadow-*` tokens in apps/web/src/index.css. */
 export const elevation = {
   none: "none",
   xs: "1px 1px 0 0 var(--shadow-ink)",
@@ -141,9 +147,6 @@ export const elevation = {
   md: "4px 4px 0 0 var(--shadow-ink)",
   lg: "6px 6px 0 0 var(--shadow-ink)",
 } as const;
-
-/** Structural line width shared by every bordered surface and control. */
-export const borderWidth = 2;
 
 export const motion = {
   fast: "150ms",
