@@ -16,9 +16,9 @@ interface StreakRowProps {
 
 function numCell(value: string | number, unit: string, strong = true) {
   return (
-    <td className="py-3 px-4 align-middle text-right tabular-nums">
+    <td className="py-3 px-3 lg:px-2.5 align-middle text-right tabular-nums">
       <span
-        className={`text-sm ${strong ? "font-semibold text-ink" : "text-ink-soft"}`}
+        className={`font-sans text-sm tabular-nums ${strong ? "font-bold text-ink" : "text-ink-soft"}`}
       >
         {value}
       </span>
@@ -41,7 +41,7 @@ export const StreakRow: React.FC<StreakRowProps> = ({
 
   return (
     <tr onClick={() => onSelectHunter(hunter)} className={rowClass}>
-      <td className="py-3 px-4 align-middle">
+      <td className="py-3 px-3 lg:px-2.5 align-middle">
         <div className="flex justify-center">
           <RankBadge rank={rank} />
         </div>
@@ -52,18 +52,22 @@ export const StreakRow: React.FC<StreakRowProps> = ({
       {numCell(best, `terbaik`, false)}
       {numCell(hunter.total_active_days, "hari", false)}
       {numCell(hunter.comeback_streak, "comeback", false)}
-      <td className="py-3 px-4 align-middle text-right tabular-nums">
+      <td className="py-3 px-3 lg:px-2.5 align-middle text-right tabular-nums">
         {hunter.centurion_cycles > 0 ? (
-          <span className="text-sm font-semibold text-ink">
+          <span className="font-sans text-sm font-bold text-ink tabular-nums">
             {hunter.centurion_cycles}x{" "}
-            <span className="text-xs text-ink-muted font-normal">centurion</span>
+            <span className="text-xs text-ink-muted font-normal">
+              centurion
+            </span>
           </span>
         ) : (
           <span className="text-sm text-ink-faint">-</span>
         )}
       </td>
-      <td className="py-3 px-4 align-middle text-right">
-        <span className="text-xs text-ink-muted">{getStreakStatus(hunter)}</span>
+      <td className="py-3 px-3 lg:px-2.5 align-middle text-right">
+        <span className="label-mono inline-flex items-center whitespace-nowrap rounded-none border border-border bg-panel-raised px-1.5 py-0.5 text-[10px] text-ink-soft">
+          {getStreakStatus(hunter)}
+        </span>
       </td>
     </tr>
   );

@@ -131,7 +131,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
         <button
           onClick={handleBack}
           disabled={loading}
-          className="flex items-center gap-2 min-h-[44px] px-3 -ml-1 mb-6 rounded-md text-sm text-ink-soft hover:bg-panel-raised hover:text-ink transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 min-h-[44px] px-3 -ml-1 mb-6 rounded-none text-sm font-bold text-ink-soft hover:bg-panel-raised hover:text-ink disabled:opacity-50"
         >
           <ArrowLeft size={16} />
           {step === 1 ? "Kembali ke halaman masuk" : "Sebelumnya"}
@@ -157,7 +157,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                   {step > s.step ? <Check size={18} /> : <s.icon size={18} />}
                 </div>
                 <span
-                  className={`text-xs font-medium transition-colors duration-300 ${
+                  className={`label-mono text-[10px] transition-colors duration-300 ${
                     step >= s.step ? "text-ink" : "text-ink-muted"
                   }`}
                 >
@@ -167,8 +167,8 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               {idx < STEPS.length - 1 && (
                 <div
                   aria-hidden="true"
-                  className={`w-12 sm:w-16 h-0.5 rounded-full mt-[-18px] transition-colors duration-300 ${
-                    step > s.step ? "bg-accent" : "bg-border"
+                  className={`w-12 sm:w-16 h-0.5 mt-[-18px] transition-colors duration-300 ${
+                    step > s.step ? "bg-accent" : "bg-border-soft"
                   }`}
                 />
               )}
@@ -177,19 +177,21 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
         </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-md bg-danger-soft border border-danger/25 flex items-start gap-3">
+          <div className="mb-6 p-4 rounded-none bg-danger-soft border border-border shadow-sm flex items-start gap-3">
             <AlertCircle className="text-danger mt-0.5 shrink-0" size={16} />
             <p className="text-sm text-danger">{error}</p>
           </div>
         )}
 
         {step === 1 && (
-          <div className="rounded-xl border border-border bg-panel p-6 shadow-xs md:p-8 animate-fade-in">
+          <div className="rounded-xl border border-border bg-panel p-6 shadow-md md:p-8 animate-fade-in">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 shrink-0 rounded-md bg-accent-soft text-accent flex items-center justify-center">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-accent-soft text-accent shadow-sm">
                 <User size={20} />
               </div>
-              <h1 className="text-lg font-semibold text-ink">Nama Hunter</h1>
+              <h1 className="text-lg font-bold tracking-tight text-ink">
+                Nama Hunter
+              </h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
               Nama ini akan tampil di klasemen dan profilmu.
@@ -198,7 +200,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               <div>
                 <label
                   htmlFor="hunter-name"
-                  className="block text-xs font-medium text-ink-soft mb-1.5"
+                  className="label-mono mb-1.5 block text-ink-muted"
                 >
                   Nama Kamu
                 </label>
@@ -211,14 +213,14 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                     if (e.key === "Enter" && name.trim()) handleStep1();
                   }}
                   placeholder="Masukkan nama hunter..."
-                  className="w-full min-h-[44px] px-4 rounded-md bg-panel border border-border text-sm text-ink placeholder:text-ink-faint focus:border-border-strong transition-colors"
+                  className="w-full min-h-[44px] rounded-none border border-border bg-panel px-4 text-sm text-ink shadow-sm placeholder:text-ink-faint focus:border-accent"
                   autoFocus
                 />
               </div>
               <button
                 onClick={handleStep1}
                 disabled={loading || !name.trim()}
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 px-6 rounded-md bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="brutal-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none border border-border bg-accent px-6 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? (
                   <Loader2 size={18} className="animate-spin" />
@@ -234,12 +236,14 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
         )}
 
         {step === 2 && (
-          <div className="rounded-xl border border-border bg-panel p-6 shadow-xs md:p-8 animate-fade-in">
+          <div className="rounded-xl border border-border bg-panel p-6 shadow-md md:p-8 animate-fade-in">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 shrink-0 rounded-md bg-accent-soft text-accent flex items-center justify-center">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-accent-soft text-accent shadow-sm">
                 <Compass size={20} />
               </div>
-              <h1 className="text-lg font-semibold text-ink">Pilih Job</h1>
+              <h1 className="text-lg font-bold tracking-tight text-ink">
+                Pilih Job
+              </h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
               Job menentukan peran hunter kamu. Pilih satu, atau lewati untuk
@@ -262,10 +266,10 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                       key={job.id}
                       onClick={() => setSelectedJobId(job.id)}
                       aria-pressed={isSelected}
-                      className={`relative text-left p-4 rounded-lg border transition-colors ${
+                      className={`brutal-press relative rounded-lg border p-4 text-left shadow-sm transition-colors ${
                         isSelected
                           ? "border-accent bg-accent-soft"
-                          : "border-border bg-panel hover:bg-panel-raised hover:border-border-strong"
+                          : "border-border bg-panel hover:bg-panel-raised"
                       }`}
                     >
                       {isSelected && (
@@ -276,7 +280,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                         />
                       )}
                       <div className="text-2xl mb-1.5">{job.icon}</div>
-                      <div className="text-sm font-semibold text-ink">
+                      <div className="text-sm font-bold text-ink">
                         {job.name}
                       </div>
                       <div className="text-xs text-ink-muted leading-relaxed mt-1 mb-2">
@@ -295,14 +299,14 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               <button
                 onClick={handleStep2Skip}
                 disabled={loading}
-                className="flex-1 min-h-[44px] px-6 rounded-md border border-border bg-panel text-sm font-medium text-ink-soft hover:bg-panel-raised hover:text-ink transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="brutal-press flex-1 min-h-[44px] rounded-none border border-border bg-panel px-6 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Lewati
               </button>
               <button
                 onClick={handleStep2}
                 disabled={loading || jobsLoading}
-                className="flex-1 min-h-[44px] flex items-center justify-center gap-2 px-6 rounded-md bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="brutal-press flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-none border border-border bg-accent px-6 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {loading ? (
                   <Loader2 size={18} className="animate-spin" />
@@ -318,12 +322,12 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
         )}
 
         {step === 3 && (
-          <div className="rounded-xl border border-border bg-panel p-6 shadow-xs md:p-8 animate-fade-in">
+          <div className="rounded-xl border border-border bg-panel p-6 shadow-md md:p-8 animate-fade-in">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 shrink-0 rounded-md bg-accent-soft text-accent flex items-center justify-center">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-accent-soft text-accent shadow-sm">
                 <Target size={20} />
               </div>
-              <h1 className="text-lg font-semibold text-ink">
+              <h1 className="text-lg font-bold tracking-tight text-ink">
                 Target Mingguan
               </h1>
             </div>
@@ -335,7 +339,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               <div>
                 <label
                   htmlFor="target-days"
-                  className="block text-xs font-medium text-ink-soft mb-1.5"
+                  className="label-mono mb-1.5 block text-ink-muted"
                 >
                   Target Hari per Minggu
                 </label>
@@ -343,7 +347,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                   id="target-days"
                   value={targetDays}
                   onChange={(e) => setTargetDays(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-4 rounded-md bg-panel border border-border text-sm text-ink focus:border-border-strong transition-colors"
+                  className="w-full min-h-[44px] rounded-none border border-border bg-panel px-4 text-sm text-ink shadow-sm focus:border-accent"
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                     <option key={d} value={d}>
@@ -356,7 +360,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               <div>
                 <label
                   htmlFor="goal-activity"
-                  className="block text-xs font-medium text-ink-soft mb-1.5"
+                  className="label-mono mb-1.5 block text-ink-muted"
                 >
                   Aktivitas
                 </label>
@@ -369,7 +373,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                     if (e.key === "Enter") handleStep3();
                   }}
                   placeholder="Contoh: Olahraga, Lari, Gym"
-                  className="w-full min-h-[44px] px-4 rounded-md bg-panel border border-border text-sm text-ink placeholder:text-ink-faint focus:border-border-strong transition-colors"
+                  className="w-full min-h-[44px] rounded-none border border-border bg-panel px-4 text-sm text-ink shadow-sm placeholder:text-ink-faint focus:border-accent"
                 />
               </div>
             </div>
@@ -377,7 +381,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
             <button
               onClick={handleStep3}
               disabled={loading}
-              className="w-full min-h-[44px] flex items-center justify-center gap-2 px-6 rounded-md bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="brutal-press flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none border border-border bg-accent px-6 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (
                 <Loader2 size={18} className="animate-spin" />

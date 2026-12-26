@@ -11,7 +11,7 @@ export const QuestBadge: React.FC<QuestBadgeProps> = ({
 }) => {
   if (completed === 0 && sideQuests === 0) {
     return (
-      <span className="text-sm text-ink-faint" aria-label="Belum ada">
+      <span className="font-mono text-sm text-ink-faint" aria-label="Belum ada">
         -
       </span>
     );
@@ -20,15 +20,15 @@ export const QuestBadge: React.FC<QuestBadgeProps> = ({
   return (
     <div className="flex flex-col items-end gap-0.5">
       {completed > 0 && (
-        <span className="inline-flex items-center gap-1 text-sm text-positive tabular-nums">
+        <span className="inline-flex items-center gap-1 font-mono text-sm font-bold text-positive tabular-nums">
           <span aria-hidden="true">🎯</span> {completed}
-          <span className="text-xs text-ink-muted">goals</span>
+          <span className="text-xs font-normal text-ink-muted">goals</span>
         </span>
       )}
       {sideQuests > 0 && (
-        <span className="inline-flex items-center gap-1 text-sm text-info tabular-nums">
+        <span className="inline-flex items-center gap-1 font-mono text-sm font-bold text-info tabular-nums">
           <span aria-hidden="true">⚡</span> {sideQuests}
-          <span className="text-xs text-ink-muted">quests</span>
+          <span className="text-xs font-normal text-ink-muted">quests</span>
         </span>
       )}
     </div>

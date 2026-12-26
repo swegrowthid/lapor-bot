@@ -3,6 +3,9 @@
 Screenshots of the web app (`apps/web` + `packages/ui`) after the UI/UX pass.
 They are evidence only. Do not commit them.
 
+> Note (2026-12-26): this set shows the soft-neutral look from before the
+> brutal flat restyle (PR #64). Capture a fresh set after that PR lands.
+
 Captured against the Vite dev server with a mock API, logged in as a synthetic
 hunter (Fighter, rank Mythic). Viewport sizes: 390x844 (mobile), 768x900
 (tablet), 1440x1000 (desktop). Themes are named in each file.

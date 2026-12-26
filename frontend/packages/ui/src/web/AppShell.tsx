@@ -70,34 +70,48 @@ export function AppShell({
     <div className="min-h-screen">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-fg focus:outline-none"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-none focus:border focus:border-border focus:bg-panel focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-ink focus:shadow-md focus:outline-none"
       >
         Lompat ke konten
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-border bg-panel/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4 md:grid md:h-16 md:grid-cols-[1fr_auto_1fr] md:px-8">
+      <button
+        type="button"
+        onClick={() => onNavigate("commands")}
+        aria-label="Buka panduan"
+        className="flex min-h-11 w-full items-center justify-center gap-2 bg-strip-bg px-3 text-strip-fg transition-colors hover:text-yellow sm:min-h-8"
+      >
+        <span className="label-mono truncate">
+          Lapor lewat WhatsApp - kirim /lapor di grup
+        </span>
+        <span className="label-mono hidden shrink-0 text-yellow underline underline-offset-2 sm:inline">
+          Panduan
+        </span>
+      </button>
+
+      <header className="sticky top-0 z-40 border-b border-border bg-header-bg text-header-fg">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4 md:grid md:grid-cols-[1fr_auto_1fr] md:px-8">
           <button
             type="button"
             onClick={() => onNavigate("dashboard")}
-            className="flex min-h-[44px] min-w-0 items-center gap-2.5 justify-self-start rounded-md text-left"
+            className="flex min-h-[44px] min-w-0 items-center gap-2.5 justify-self-start rounded-none text-left"
             aria-label="SWEG Healthy Club - ke klasemen"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-accent">
-              <HeartPulse size={18} aria-hidden="true" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-panel text-accent shadow-sm">
+              <HeartPulse size={20} aria-hidden="true" />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-bold text-ink md:text-base">
+              <span className="block truncate text-base font-bold leading-tight md:text-lg">
                 SWEG Healthy Club
               </span>
-              <span className="hidden text-[11px] text-ink-muted lg:block">
+              <span className="label-mono hidden text-[10px] font-bold opacity-85 lg:block">
                 Lapor Bot - konsistensi jadi peringkat
               </span>
             </span>
           </button>
 
           <nav
-            className="hidden items-center gap-1 md:flex"
+            className="hidden items-center gap-1.5 md:flex"
             aria-label="Navigasi utama"
           >
             {items.slice(0, 2).map((item) => {
@@ -109,10 +123,10 @@ export function AppShell({
                   type="button"
                   onClick={() => onNavigate(item.route)}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-none px-3 text-sm font-bold ${
                     active
-                      ? "bg-panel-raised text-ink"
-                      : "text-ink-muted hover:bg-panel-raised hover:text-ink"
+                      ? "border border-border bg-panel text-ink shadow-sm"
+                      : "border border-transparent text-header-fg hover:border-border hover:bg-panel hover:text-ink"
                   }`}
                 >
                   <Icon size={15} aria-hidden="true" />
@@ -122,18 +136,18 @@ export function AppShell({
             })}
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1 md:justify-self-end">
+          <div className="flex shrink-0 items-center gap-1.5 md:justify-self-end">
             <button
               type="button"
               onClick={() => onThemeChange(nextTheme)}
-              className="flex h-11 w-11 items-center justify-center rounded-md border border-border bg-panel text-ink-soft transition-colors hover:bg-panel-raised hover:text-ink"
+              className="brutal-press flex h-11 w-11 items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised"
               title={`Aktifkan tema ${nextTheme === "dark" ? "gelap" : "terang"}`}
               aria-label={`Aktifkan tema ${nextTheme === "dark" ? "gelap" : "terang"}`}
             >
               {theme === "dark" ? (
-                <Sun size={16} aria-hidden="true" />
+                <Sun size={17} aria-hidden="true" />
               ) : (
-                <Moon size={16} aria-hidden="true" />
+                <Moon size={17} aria-hidden="true" />
               )}
             </button>
 
@@ -141,11 +155,15 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => onNavigate("personal")}
-                className="flex min-h-[44px] items-center gap-2 rounded-md border border-border bg-accent-soft px-2.5 text-sm font-medium text-positive transition-colors hover:bg-accent hover:text-accent-fg sm:px-3"
+                className="brutal-press flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-panel px-2.5 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised sm:px-3"
                 title="Buka profil saya"
                 aria-label={`Buka profil ${personalUser.name || "saya"}`}
               >
-                <UserCircle2 size={18} aria-hidden="true" />
+                <UserCircle2
+                  size={18}
+                  className="text-accent"
+                  aria-hidden="true"
+                />
                 <span className="hidden max-w-28 truncate sm:inline">
                   {personalUser.name || "Profil"}
                 </span>
@@ -154,7 +172,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => onNavigate("login")}
-                className="flex min-h-[44px] items-center gap-2 rounded-md bg-accent px-3 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90 sm:px-4"
+                className="brutal-press flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-yellow px-3 text-sm font-bold text-on-fill shadow-sm hover:bg-panel hover:text-ink sm:px-4"
               >
                 <LogIn size={15} aria-hidden="true" />
                 Masuk
@@ -167,18 +185,18 @@ export function AppShell({
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto w-full max-w-7xl px-3 pb-6 pt-5 sm:px-4 md:px-8 md:pb-8 md:pt-8"
+        className="mx-auto w-full max-w-7xl px-3 pb-6 pt-5 focus:outline-hidden sm:px-4 md:px-8 md:pb-10 md:pt-8"
       >
         {children}
       </main>
 
-      <footer className="mx-auto mt-8 flex max-w-7xl flex-col items-center justify-between gap-1.5 border-t border-border px-3 pb-24 pt-5 text-xs text-ink-muted sm:flex-row sm:px-4 md:px-8 md:pb-8">
-        <p>&copy; 2026 SWEG Healthy Club</p>
-        <p>Lapor Bot - konsistensi jadi peringkat</p>
+      <footer className="mx-auto mt-8 flex max-w-7xl flex-col items-center justify-between gap-1.5 border-t border-border-soft px-3 pb-24 pt-5 text-ink-muted sm:flex-row sm:px-4 md:px-8 md:pb-8">
+        <p className="label-mono">&copy; 2026 SWEG Healthy Club</p>
+        <p className="label-mono">Lapor Bot - konsistensi jadi peringkat</p>
       </footer>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Navigasi bawah"
       >
         <div className="grid grid-cols-3">
@@ -191,18 +209,20 @@ export function AppShell({
                 type="button"
                 onClick={() => onNavigate(item.route)}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-                  active ? "text-accent" : "text-ink-muted hover:text-ink"
+                className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 transition-colors ${
+                  active
+                    ? "bg-accent-soft text-accent"
+                    : "text-ink-muted hover:text-ink"
                 }`}
               >
                 {active && (
                   <span
-                    className="absolute top-0 h-0.5 w-8 rounded-full bg-accent"
+                    className="absolute top-0 h-1 w-full bg-accent"
                     aria-hidden="true"
                   />
                 )}
                 <Icon size={20} aria-hidden="true" />
-                {item.label}
+                <span className="label-mono text-[10px]">{item.label}</span>
               </button>
             );
           })}

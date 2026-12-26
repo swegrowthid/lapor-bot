@@ -50,13 +50,13 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="w-full max-w-md rounded-xl border border-border bg-panel p-6 shadow-md sm:p-8 animate-scale-in">
+      <div className="w-full max-w-md rounded-lg border border-border bg-panel p-6 shadow-md sm:p-8 animate-scale-in">
         <div className="mb-5 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent-soft">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-border bg-accent-soft shadow-sm">
             <HeartPulse size={18} className="text-accent" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-ink">SWEG Healthy Club</p>
+            <p className="text-sm font-bold text-ink">SWEG Healthy Club</p>
             <p className="text-xs text-ink-muted">
               Masuk untuk melihat progresmu.
             </p>
@@ -66,14 +66,14 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
         <div className="flex items-start gap-3 mb-6">
           <button
             onClick={onBack}
-            className="h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-md border border-border bg-panel text-ink-soft hover:bg-panel-raised hover:text-ink transition-colors"
+            className="brutal-press h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised"
             title="Kembali ke klasemen"
             aria-label="Kembali ke klasemen"
           >
             <ArrowLeft size={16} />
           </button>
           <div>
-            <h1 className="text-lg font-semibold text-ink">Masuk</h1>
+            <h1 className="text-lg font-bold tracking-tight text-ink">Masuk</h1>
             <p className="mt-0.5 text-xs text-ink-muted">
               Gunakan nomor WhatsApp yang sudah pernah lapor.
             </p>
@@ -84,7 +84,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
           <div>
             <label
               htmlFor="login-phone"
-              className="block text-xs font-medium text-ink-soft mb-1.5"
+              className="label-mono block text-ink-muted mb-1.5"
             >
               Nomor WhatsApp
             </label>
@@ -102,7 +102,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
                   placeholder="62"
                   maxLength={3}
                   aria-label="Kode negara"
-                  className="w-16 min-h-[44px] pl-6 pr-2 rounded-md bg-panel border border-border text-sm text-ink tabular-nums placeholder:text-ink-faint focus:border-border-strong transition-colors"
+                  className="w-16 min-h-[44px] pl-6 pr-2 rounded-none border border-border bg-panel text-sm text-ink tabular-nums shadow-sm placeholder:text-ink-faint focus:border-accent transition-colors"
                   disabled={loading}
                 />
               </div>
@@ -118,7 +118,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
                   onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                   placeholder="8xxxxxx"
                   maxLength={14}
-                  className="w-full min-h-[44px] pl-9 pr-3 rounded-md bg-panel border border-border text-sm text-ink placeholder:text-ink-faint focus:border-border-strong transition-colors"
+                  className="w-full min-h-[44px] pl-9 pr-3 rounded-none border border-border bg-panel text-sm text-ink shadow-sm placeholder:text-ink-faint focus:border-accent transition-colors"
                   disabled={loading}
                   autoFocus
                 />
@@ -127,7 +127,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
           </div>
 
           {error && (
-            <div className="p-3 rounded-md bg-danger-soft border border-danger/25 flex items-start gap-2">
+            <div className="p-3 rounded-none border border-border bg-danger-soft flex items-start gap-2">
               <AlertCircle className="text-danger mt-0.5 shrink-0" size={14} />
               <p className="text-sm text-danger">{error}</p>
             </div>
@@ -136,7 +136,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 rounded-md bg-accent text-accent-fg text-sm font-semibold hover:bg-accent/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="brutal-press w-full min-h-[44px] flex items-center justify-center gap-2 px-5 rounded-none border border-border bg-accent text-accent-fg text-sm font-bold shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? (
               <Loader2 className="animate-spin" size={16} />

@@ -22,14 +22,14 @@ export function MotivationBanner() {
   if (!quote) return null;
 
   return (
-    <div className="animate-fade-in rounded-lg border border-border bg-panel px-5 py-4">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-        <Sparkles size={12} className="text-gold" aria-hidden="true" />
-        Penyemangat hari ini
+    <div className="animate-fade-in rounded-lg border border-border bg-panel px-5 py-4 shadow-sm">
+      <p className="flex items-center gap-2 text-ink-muted">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-border bg-yellow text-on-fill shadow-sm">
+          <Sparkles size={14} aria-hidden="true" />
+        </span>
+        <span className="label-mono">Penyemangat hari ini</span>
       </p>
-      <p className="text-sm text-ink-soft mt-1.5">
-        &ldquo;{quote}&rdquo;
-      </p>
+      <p className="text-sm text-ink-soft mt-1.5">&ldquo;{quote}&rdquo;</p>
     </div>
   );
 }

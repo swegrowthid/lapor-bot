@@ -69,19 +69,26 @@ export function Toast({ toast, onDismiss }: ToastProps) {
         transition:
           "transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms cubic-bezier(0.16, 1, 0.3, 1)",
       }}
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3 max-w-[92vw] sm:max-w-md px-4 py-3 rounded-lg border border-border bg-panel shadow-lg"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-stretch gap-3 max-w-[92vw] sm:max-w-md rounded-none border border-border bg-panel shadow-md"
     >
+      {/* Tone accent bar: danger for errors, accent green for success. */}
+      <span
+        aria-hidden="true"
+        className={`w-1.5 shrink-0 rounded-full ${isError ? "bg-danger" : "bg-accent"}`}
+      />
       <Icon
         size={18}
         aria-hidden="true"
-        className={isError ? "text-danger" : "text-accent"}
+        className={`shrink-0 self-center ${isError ? "text-danger" : "text-accent"}`}
       />
-      <p className="text-sm text-ink leading-snug flex-1">{toast.message}</p>
+      <p className="text-sm text-ink leading-snug flex-1 py-3">
+        {toast.message}
+      </p>
       <button
         type="button"
         onClick={handleClose}
         aria-label="Tutup notifikasi"
-        className="shrink-0 p-1.5 rounded-sm text-ink-muted hover:text-ink hover:bg-panel-raised transition-colors"
+        className="shrink-0 self-center mr-3 p-1.5 rounded-none text-ink-muted hover:text-ink hover:bg-panel-raised transition-colors"
       >
         <X size={14} aria-hidden="true" />
       </button>

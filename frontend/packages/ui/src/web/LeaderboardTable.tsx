@@ -167,7 +167,7 @@ function TabStrip({
     <div className="relative w-full min-w-0 lg:w-auto">
       <div
         ref={scrollerRef}
-        className="flex w-full flex-nowrap gap-0.5 overflow-x-auto rounded-md bg-page-sunken p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:w-auto lg:max-w-fit"
+        className="flex w-full flex-nowrap gap-1.5 overflow-x-auto rounded-none border border-border bg-page-sunken p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:w-auto lg:max-w-fit"
         role="tablist"
       >
         {items.map((tab) => {
@@ -187,10 +187,10 @@ function TabStrip({
                   block: "nearest",
                 });
               }}
-              className={`flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-sm px-3.5 py-2 text-sm font-medium transition-colors ${
+              className={`brutal-press flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-none border border-border px-3.5 py-2 text-sm font-bold shadow-sm ${
                 isActive
-                  ? "bg-panel text-ink shadow-xs"
-                  : "text-ink-muted hover:text-ink"
+                  ? "bg-accent text-accent-fg"
+                  : "bg-panel text-ink hover:bg-panel-raised"
               }`}
             >
               {Icon && <Icon size={14} aria-hidden="true" />}
@@ -202,7 +202,7 @@ function TabStrip({
       {hasMore && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-1 right-1 w-8 rounded-r-md bg-linear-to-l from-page-sunken via-page-sunken/85 to-transparent"
+          className="pointer-events-none absolute inset-y-2 right-2 w-8 bg-linear-to-l from-page-sunken via-page-sunken/85 to-transparent"
         />
       )}
     </div>
@@ -215,7 +215,7 @@ const renderSubStrip = (
   onChange: (id: string) => void,
 ) => (
   <div
-    className="flex max-w-fit flex-wrap gap-0.5 rounded-md bg-page-sunken p-1"
+    className="flex max-w-fit flex-wrap gap-1.5 rounded-none border border-border bg-page-sunken p-1.5"
     role="group"
   >
     {items.map((sub) => {
@@ -226,10 +226,10 @@ const renderSubStrip = (
           type="button"
           aria-pressed={isActive}
           onClick={() => onChange(sub.id)}
-          className={`min-h-[36px] whitespace-nowrap rounded-sm px-3 py-1.5 text-xs font-medium transition-colors ${
+          className={`brutal-press min-h-[36px] whitespace-nowrap rounded-none border border-border px-3 py-1.5 text-xs font-bold shadow-sm ${
             isActive
-              ? "bg-panel text-ink shadow-xs"
-              : "text-ink-muted hover:text-ink"
+              ? "bg-accent text-accent-fg"
+              : "bg-panel text-ink hover:bg-panel-raised"
           }`}
         >
           {sub.label}
@@ -248,7 +248,7 @@ const rowClass = (rank: number) => {
         : rank === 2
           ? "tr-podium-3"
           : "";
-  return `group cursor-pointer border-b border-border last:border-0 transition-colors hover:bg-panel-raised ${podium}`;
+  return `group cursor-pointer border-b border-border-soft last:border-0 transition-colors hover:bg-accent-soft/60 ${podium}`;
 };
 
 function formatUpdatedAt(updatedAt: number) {
@@ -393,7 +393,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     if (totalPages <= 1) return null;
     return (
       <nav
-        className="flex flex-col items-center justify-between gap-3 border-t border-border p-4 sm:flex-row md:px-6"
+        className="flex flex-col items-center justify-between gap-3 border-t border-border-soft p-4 sm:flex-row md:px-6"
         aria-label={`Navigasi halaman ${label}`}
       >
         <p className="text-xs text-ink-muted tabular-nums">
@@ -406,7 +406,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             type="button"
             onClick={() => goToPage(safePage - 1)}
             disabled={safePage <= 1}
-            className="flex min-h-[44px] items-center gap-1 rounded-md border border-border bg-panel px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-panel-raised disabled:opacity-40 disabled:hover:bg-panel"
+            className="brutal-press flex min-h-[44px] items-center gap-1 rounded-none border border-border bg-panel px-3 py-2 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ChevronLeft size={14} aria-hidden="true" />
             Sebelumnya
@@ -418,7 +418,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             type="button"
             onClick={() => goToPage(safePage + 1)}
             disabled={safePage >= totalPages}
-            className="flex min-h-[44px] items-center gap-1 rounded-md border border-border bg-panel px-3 py-2 text-sm text-ink-soft transition-colors hover:bg-panel-raised disabled:opacity-40 disabled:hover:bg-panel"
+            className="brutal-press flex min-h-[44px] items-center gap-1 rounded-none border border-border bg-panel px-3 py-2 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
           >
             Selanjutnya
             <ChevronRight size={14} aria-hidden="true" />
@@ -452,19 +452,17 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   return (
     <section
       aria-label="Klasemen"
-      className="rounded-lg border border-border bg-panel shadow-xs"
+      className="rounded-lg border border-border bg-panel shadow-md"
     >
-      <div className="border-b border-border p-3 sm:p-4 md:px-6 md:pt-5">
+      <div className="border-b border-border-soft p-3 sm:p-4 md:px-6 md:pt-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 items-center gap-2">
-            {renderTabStrip(
-              LEADERBOARD_TABS,
-              activeTab,
-              (id) => handleTabChange(id as LeaderboardTab),
+            {renderTabStrip(LEADERBOARD_TABS, activeTab, (id) =>
+              handleTabChange(id as LeaderboardTab),
             )}
 
             <div
-              className="hidden items-center gap-0.5 rounded-md bg-page-sunken p-1 lg:flex"
+              className="hidden items-center gap-1.5 lg:flex"
               role="group"
               aria-label="Mode tampilan klasemen"
             >
@@ -474,10 +472,10 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 aria-pressed={viewMode === "table"}
                 aria-label="Tampilan tabel"
                 title="Tampilan tabel"
-                className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm transition-colors ${
+                className={`brutal-press flex min-h-[44px] min-w-[44px] items-center justify-center rounded-none border border-border shadow-sm ${
                   viewMode === "table"
-                    ? "bg-panel text-ink shadow-xs"
-                    : "text-ink-muted hover:text-ink"
+                    ? "bg-accent text-accent-fg"
+                    : "bg-panel text-ink hover:bg-panel-raised"
                 }`}
               >
                 <Table2 size={16} aria-hidden="true" />
@@ -488,10 +486,10 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 aria-pressed={viewMode === "cards"}
                 aria-label="Tampilan kartu"
                 title="Tampilan kartu"
-                className={`flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm transition-colors ${
+                className={`brutal-press flex min-h-[44px] min-w-[44px] items-center justify-center rounded-none border border-border shadow-sm ${
                   viewMode === "cards"
-                    ? "bg-panel text-ink shadow-xs"
-                    : "text-ink-muted hover:text-ink"
+                    ? "bg-accent text-accent-fg"
+                    : "bg-panel text-ink hover:bg-panel-raised"
                 }`}
               >
                 <LayoutGrid size={16} aria-hidden="true" />
@@ -511,7 +509,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari hunter..."
                 aria-label="Cari hunter"
-                className="min-h-[44px] w-full rounded-md border border-border bg-page-sunken pl-9 pr-3 py-2 text-sm text-ink transition-colors placeholder:text-ink-faint focus:border-border-strong focus:outline-none xl:w-48"
+                className="min-h-[44px] w-full rounded-none border border-border bg-panel pl-9 pr-3 py-2 text-sm text-ink shadow-sm transition-colors placeholder:text-ink-faint focus:border-accent xl:w-48"
               />
             </div>
             <div className="relative shrink-0">
@@ -524,10 +522,14 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 value={selectedJob}
                 onChange={(e) => setSelectedJob(e.target.value)}
                 aria-label="Filter job"
-                className="min-h-[44px] cursor-pointer appearance-none rounded-md border border-border bg-page-sunken py-2 pl-9 pr-7 text-sm text-ink transition-colors focus:border-border-strong focus:outline-none"
+                className="min-h-[44px] cursor-pointer appearance-none rounded-none border border-border bg-panel py-2 pl-9 pr-7 text-sm text-ink shadow-sm transition-colors focus:border-accent"
               >
                 {JOB_FILTER_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
+                  <option
+                    key={opt.id}
+                    value={opt.id}
+                    className="bg-panel text-ink"
+                  >
                     {opt.name}
                   </option>
                 ))}
@@ -536,8 +538,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           </div>
         </div>
 
-        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-ink-muted">
-          <span aria-live="polite">
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <span aria-live="polite" className="label-mono text-ink-muted">
             {updatedLabel ? (
               <>
                 Diperbarui{" "}
@@ -554,7 +556,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             onClick={onRefresh}
             disabled={refreshing}
             aria-label="Muat ulang klasemen"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink-muted transition-colors hover:bg-panel-raised hover:text-ink disabled:opacity-50"
+            className="brutal-press inline-flex min-h-[44px] items-center gap-1.5 rounded-none border border-border bg-panel px-2.5 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw
               size={13}
@@ -580,14 +582,14 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       )}
 
       <div className={viewMode === "table" ? "hidden lg:block" : "hidden"}>
-        <div className="p-2 md:p-4">
+        <div className="p-2 md:p-3">
           <div key={activeTab} className="animate-fade-in overflow-x-auto">
             <table
-              className="w-full min-w-[900px] tabular-nums [&_td]:pr-3"
+              className="w-full min-w-[900px] tabular-nums"
               aria-label="Tabel klasemen"
             >
               <thead>
-                <tr className="border-b border-border">
+                <tr className="border-b border-border bg-page-sunken">
                   {tableHeaders.map((header, i) => {
                     const sortable = i > 0 && sortKeys.includes(header);
                     const isSorted = sortColumn === header;
@@ -604,7 +606,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                               : "none"
                             : undefined
                         }
-                        className={`whitespace-nowrap px-3 py-3 text-xs font-medium ${
+                        className={`label-mono whitespace-nowrap px-3 lg:px-2.5 py-3 text-[10px] tracking-[0.04em] ${
                           isSorted ? "text-accent" : "text-ink-muted"
                         } ${i === 0 ? "text-center" : i <= 2 ? "text-left" : "text-right"}`}
                       >
@@ -613,7 +615,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                             type="button"
                             onClick={() => toggleSort(header)}
                             title={`Urutkan ${header} (klik lagi untuk berbalik arah)`}
-                            className={`inline-flex min-h-[36px] items-center gap-1 text-xs font-medium transition-colors ${
+                            className={`label-mono inline-flex min-h-[36px] items-center gap-1 text-[10px] tracking-[0.04em] transition-colors ${
                               isSorted
                                 ? "text-accent hover:text-accent"
                                 : "text-ink-muted hover:text-ink"
@@ -661,7 +663,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   setSearch("");
                   setSelectedJob("all");
                 }}
-                className="mt-3 inline-flex min-h-[44px] items-center rounded-md border border-border bg-panel px-4 text-sm font-medium text-ink transition-colors hover:bg-panel-raised"
+                className="brutal-press mt-3 inline-flex min-h-[44px] items-center rounded-none border border-border bg-panel px-4 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised"
               >
                 Hapus filter
               </button>
@@ -689,7 +691,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                   setSearch("");
                   setSelectedJob("all");
                 }}
-                className="mt-3 inline-flex min-h-[44px] items-center rounded-md border border-border bg-panel px-4 text-sm font-medium text-ink transition-colors hover:bg-panel-raised"
+                className="brutal-press mt-3 inline-flex min-h-[44px] items-center rounded-none border border-border bg-panel px-4 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised"
               >
                 Hapus filter
               </button>

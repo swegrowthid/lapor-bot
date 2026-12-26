@@ -22,27 +22,27 @@ export const WalkRow: React.FC<WalkRowProps> = ({
   onSelectHunter,
 }) => (
   <tr onClick={() => onSelectHunter(hunter)} className={rowClass}>
-    <td className="py-3 px-4 align-middle">
+    <td className="py-3 px-3 lg:px-2.5 align-middle">
       <div className="flex justify-center">
         <RankBadge rank={rank} />
       </div>
     </td>
     <HunterCell hunter={hunter} onSelect={() => onSelectHunter(hunter)} />
     <JobCell hunter={hunter} />
-    <td className="py-3 px-4 align-middle text-right tabular-nums">
-      <span className="text-sm font-semibold text-ink">
+    <td className="py-3 px-3 lg:px-2.5 align-middle text-right tabular-nums">
+      <span className="font-sans text-sm font-bold text-ink tabular-nums">
         {formatStepsID(hunter.week_walk_steps ?? 0)}
       </span>
       <span className="text-xs text-ink-muted"> langkah</span>
     </td>
-    <td className="py-3 px-4 align-middle text-right tabular-nums">
-      <span className="text-sm text-ink-soft">
+    <td className="py-3 px-3 lg:px-2.5 align-middle text-right tabular-nums">
+      <span className="font-sans text-sm text-ink-soft tabular-nums">
         {formatStepsID(hunter.seasonal_walk_steps ?? 0)}
       </span>
       <span className="text-xs text-ink-muted"> langkah</span>
     </td>
-    <td className="py-3 pl-4 pr-4 align-middle text-right tabular-nums">
-      <span className="text-sm font-semibold text-ink">
+    <td className="py-3 px-3 lg:px-2.5 align-middle text-right tabular-nums">
+      <span className="font-sans text-sm font-bold text-ink tabular-nums">
         {formatStepsID(hunter.walk_steps_total ?? 0)}
       </span>
       <span className="text-xs text-ink-muted"> langkah</span>

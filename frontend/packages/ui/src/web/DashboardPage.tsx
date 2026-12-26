@@ -40,7 +40,7 @@ export function DashboardPage({
     <div>
       <section className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between md:mb-7">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-xs font-semibold text-accent">
+          <p className="label-mono flex items-center gap-2 text-accent">
             <span
               className="h-1.5 w-1.5 rounded-full bg-accent"
               aria-hidden="true"
@@ -60,7 +60,7 @@ export function DashboardPage({
         <button
           type="button"
           onClick={goToReport}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 self-start rounded-md bg-accent px-4 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90 sm:self-auto"
+          className="brutal-press inline-flex min-h-[44px] items-center justify-center gap-2 self-start rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 sm:self-auto"
         >
           {personalUser ? (
             <Dumbbell size={16} aria-hidden="true" />
@@ -75,7 +75,7 @@ export function DashboardPage({
       {error && (
         <div
           role="alert"
-          className="mb-5 flex items-start gap-3 rounded-lg border border-border bg-danger-soft p-4"
+          className="mb-5 flex items-start gap-3 rounded-lg border border-border bg-danger-soft p-4 shadow-md"
         >
           <AlertCircle
             size={18}
@@ -92,7 +92,7 @@ export function DashboardPage({
             <button
               type="button"
               onClick={() => refresh()}
-              className="mt-3 inline-flex min-h-[40px] items-center gap-2 rounded-md border border-border bg-panel px-3 text-sm font-medium text-ink transition-colors hover:bg-panel-raised"
+              className="brutal-press mt-3 inline-flex min-h-[40px] items-center gap-2 rounded-none border border-border bg-panel px-3 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised"
             >
               <RefreshCw size={13} aria-hidden="true" />
               Coba lagi
@@ -109,7 +109,7 @@ export function DashboardPage({
           />
         </div>
 
-        <div className="order-1 grid gap-4 md:order-2 md:grid-cols-2 md:gap-6">
+        <div className="order-1 grid items-start gap-4 md:order-2 md:grid-cols-2 md:gap-6">
           <GuildWarPanel />
           <HallOfFamePanel />
         </div>
@@ -117,7 +117,7 @@ export function DashboardPage({
         <div className="order-2 md:order-3">
           {loading ? (
             <div
-              className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-panel py-16"
+              className="flex flex-col items-center justify-center gap-3 rounded-lg border border-border bg-panel py-16 shadow-md"
               role="status"
               aria-live="polite"
             >
@@ -129,13 +129,13 @@ export function DashboardPage({
               <p className="text-sm text-ink-muted">Memuat klasemen...</p>
             </div>
           ) : error ? null : hunters.length === 0 ? (
-            <div className="rounded-lg border border-border bg-panel p-10 text-center">
+            <div className="rounded-lg border border-border bg-panel p-10 text-center shadow-md">
               <Trophy
                 size={36}
                 className="mx-auto mb-3 text-ink-faint"
                 aria-hidden="true"
               />
-              <h2 className="text-base font-semibold text-ink">
+              <h2 className="text-base font-bold tracking-tight text-ink">
                 Belum ada laporan
               </h2>
               <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-muted">
@@ -145,7 +145,7 @@ export function DashboardPage({
               <button
                 type="button"
                 onClick={goToReport}
-                className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90"
+                className="brutal-press mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90"
               >
                 {reportLabel}
                 <ChevronRight size={15} aria-hidden="true" />

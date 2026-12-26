@@ -19,7 +19,7 @@ export const RankBadge: React.FC<RankBadgeProps> = ({ rank }) => {
     return (
       <span
         title={`Peringkat ${rank + 1}`}
-        className={`inline-flex items-center justify-center gap-1 h-7 w-7 rounded-full border border-border text-xs font-semibold tabular-nums animate-pop ${tone}`}
+        className={`inline-flex h-7 w-7 items-center justify-center gap-1 rounded-none border border-border font-mono text-xs font-bold tabular-nums shadow-xs animate-pop ${tone}`}
       >
         {Medal && <Medal size={13} strokeWidth={2.5} aria-hidden="true" />}
         <span aria-hidden="true">{rank + 1}</span>
@@ -28,6 +28,8 @@ export const RankBadge: React.FC<RankBadgeProps> = ({ rank }) => {
     );
   }
   return (
-    <span className="text-sm text-ink-soft tabular-nums">{rank + 1}</span>
+    <span className="font-mono text-sm font-bold text-ink-soft tabular-nums">
+      {rank + 1}
+    </span>
   );
 };

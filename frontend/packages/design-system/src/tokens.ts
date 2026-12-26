@@ -10,17 +10,23 @@
  * custom property name. If you rename a CSS custom property in tokens.css,
  * update `colorRole` here in the same change.
  *
+ * The values that Tailwind actually consumes for radius, font stacks, border
+ * width and shadows live in `apps/web/src/index.css` (`@theme`). The TS blocks
+ * below document the same scale for readers and other platforms; when a value
+ * changes, change it in that CSS file first.
+ *
  * Design principles encoded here:
  * - Light is the default theme; dark is a first-class tuned theme.
  * - 4px spacing grid; generous gutters beat tight density on a leaderboard.
- * - One workhorse sans (Inter); hierarchy via size + weight, never via a
- *   decorative display font. Numbers are rendered with tabular lining
- *   numerals by default in table/stat contexts (font-feature utilities).
- * - Flat surfaces: separation via border tokens + soft shadows, never neon
- *   glow.
+ * - Two workhorse faces: Space Grotesk (display + UI) and Space Mono (micro
+ *   labels, data). Numbers use tabular lining numerals in table/stat contexts.
+ * - Brutal flat surfaces: 2px ink borders and hard offset shadows (no blur),
+ *   square controls, flat accent blocks. Never neon glow.
  * - Semantic color only (positive/warning/danger/info + medal ranks); the
- *   accent green carries brand identity. Widget colors must pass >= 4.5:1
- *   contrast against their theme surface for text, >= 3:1 for large digits.
+ *   accent green carries brand identity. The flat brutal accents (yellow,
+ *   pink, cyan, lime, orange, lavender, red) are decorative fills only.
+ *   Widget colors must pass >= 4.5:1 contrast against their theme surface
+ *   for text, >= 3:1 for large digits.
  */
 
 export type ThemeName = "light" | "dark";
@@ -38,6 +44,14 @@ export const colorRole = {
   panelRaised: "--panel-raised",
   border: "--border",
   borderStrong: "--border-strong",
+  borderSoft: "--border-soft",
+  shadowInk: "--shadow-ink",
+  scrim: "--scrim",
+  onFill: "--on-fill",
+  stripBg: "--strip-bg",
+  stripFg: "--strip-fg",
+  headerBg: "--header-bg",
+  headerFg: "--header-fg",
   ink: "--ink",
   inkSoft: "--ink-soft",
   inkMuted: "--ink-muted",
@@ -59,6 +73,13 @@ export const colorRole = {
   silverSoft: "--silver-soft",
   bronze: "--bronze",
   bronzeSoft: "--bronze-soft",
+  yellow: "--yellow",
+  pink: "--pink",
+  cyan: "--cyan",
+  lime: "--lime",
+  orange: "--orange",
+  lavender: "--lavender",
+  red: "--red",
 } as const;
 
 /** rem-based spacing scale on a 4px grid. index 0..6 common. */
@@ -80,17 +101,17 @@ export const spacing = {
 /** Corner radius tokens. `xl` is reserved for full-bleed panels. */
 export const radii = {
   none: "0px",
-  sm: "8px",
-  md: "12px",
-  lg: "16px",
-  xl: "20px",
+  sm: "2px",
+  md: "4px",
+  lg: "8px",
+  xl: "12px",
   full: "9999px",
 } as const;
 
 export const typography = {
   fontFamily: {
     sans: [
-      "Inter",
+      "Space Grotesk",
       "ui-sans-serif",
       "system-ui",
       "-apple-system",
@@ -98,13 +119,7 @@ export const typography = {
       "Roboto",
       "sans-serif",
     ],
-    mono: [
-      "ui-monospace",
-      "SFMono-Regular",
-      "Menlo",
-      "Consolas",
-      "monospace",
-    ],
+    mono: ["Space Mono", "ui-monospace", "Menlo", "Consolas", "monospace"],
   },
   /** px sizes: body stays >= 14px per readability goal. */
   size: {
@@ -123,13 +138,14 @@ export const typography = {
   lineHeight: { tight: 1.25, snug: 1.37, normal: 1.5 },
 } as const;
 
-/** Soft, non-glowing elevation. Dark theme relies mostly on borders. */
+/** Hard offset elevation: solid block, never blurred. Color is --shadow-ink.
+ *  Mirrors the `--shadow-*` tokens in apps/web/src/index.css. */
 export const elevation = {
   none: "none",
-  xs: "0 1px 2px rgba(16, 20, 28, 0.05)",
-  sm: "0 1px 3px rgba(16, 20, 28, 0.07), 0 1px 2px rgba(16, 20, 28, 0.05)",
-  md: "0 4px 12px rgba(16, 20, 28, 0.08)",
-  lg: "0 12px 32px rgba(16, 20, 28, 0.14)",
+  xs: "1px 1px 0 0 var(--shadow-ink)",
+  sm: "2px 2px 0 0 var(--shadow-ink)",
+  md: "4px 4px 0 0 var(--shadow-ink)",
+  lg: "6px 6px 0 0 var(--shadow-ink)",
 } as const;
 
 export const motion = {

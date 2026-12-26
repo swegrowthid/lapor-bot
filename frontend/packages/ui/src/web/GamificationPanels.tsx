@@ -17,13 +17,15 @@ export function GuildWarPanel() {
   const [month, setMonth] = useState(currentMonth);
   const query = useGuildWar(month);
   const result = query.data;
-  const winner = result?.scores.find((score) => score.job_class === result.winner);
+  const winner = result?.scores.find(
+    (score) => score.job_class === result.winner,
+  );
 
   return (
-    <section className="rounded-lg border border-border bg-panel p-4 shadow-xs md:p-5">
+    <section className="rounded-lg border border-border bg-panel p-4 shadow-md md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+          <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
             <Trophy size={18} className="text-gold" aria-hidden="true" />
             Guild War
           </h2>
@@ -31,7 +33,7 @@ export function GuildWarPanel() {
             Rata-rata poin per hunter aktif bulan ini
           </p>
         </div>
-        <label className="flex min-h-[40px] items-center gap-2 rounded-md border border-border bg-page-sunken px-3 text-sm text-ink-soft">
+        <label className="flex min-h-[40px] items-center gap-2 rounded-none border border-border bg-panel px-3 text-sm text-ink shadow-sm">
           <CalendarDays size={14} aria-hidden="true" />
           <span className="sr-only">Pilih bulan Guild War</span>
           <input
@@ -45,36 +47,56 @@ export function GuildWarPanel() {
       </div>
 
       {query.isPending ? (
-        <p className="mt-5 text-sm text-ink-muted" role="status">Memuat hasil Guild War...</p>
+        <p className="mt-5 text-sm text-ink-muted" role="status">
+          Memuat hasil Guild War...
+        </p>
       ) : query.error ? (
-        <p className="mt-5 text-sm text-danger" role="alert">Gagal memuat Guild War: {query.error.message}</p>
+        <p className="mt-5 text-sm text-danger" role="alert">
+          Gagal memuat Guild War: {query.error.message}
+        </p>
       ) : !result?.scores.some((score) => score.active_contributors > 0) ? (
-        <p className="mt-5 text-sm text-ink-muted">Belum ada kontribusi job tercatat untuk bulan ini.</p>
+        <p className="mt-5 text-sm text-ink-muted">
+          Belum ada kontribusi job tercatat untuk bulan ini.
+        </p>
       ) : (
         <>
           {winner && (
-            <p className="mt-4 rounded-md bg-gold-soft px-3 py-2 text-sm font-semibold text-gold">
+            <p className="mt-4 rounded-none border border-border bg-yellow px-3 py-2 text-sm font-bold text-on-fill shadow-sm">
               Job unggulan: {winner.job_icon} {winner.job_name}
             </p>
           )}
           {result?.tied && (
-            <p className="mt-4 rounded-md bg-page-sunken px-3 py-2 text-sm font-semibold text-ink-soft">
+            <p className="mt-4 rounded-none border border-border bg-page-sunken px-3 py-2 text-sm font-bold text-ink-soft">
               Seri pada poin rata-rata tertinggi
             </p>
           )}
-          <ol className="mt-4 divide-y divide-border">
-            {result?.scores.filter((score) => score.active_contributors > 0).map((score, index) => (
-              <li key={score.job_class} className="flex items-center justify-between gap-3 py-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="w-6 text-sm font-bold text-ink-muted">{index + 1}.</span>
-                  <span className="truncate text-sm font-semibold text-ink">{score.job_icon} {score.job_name}</span>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="text-sm font-bold tabular-nums text-ink">{score.average_points.toFixed(1)} avg pts</p>
-                  <p className="text-xs text-ink-muted">{score.total_points} total · {score.active_contributors} hunter</p>
-                </div>
-              </li>
-            ))}
+          <ol className="mt-4 divide-y divide-border-soft">
+            {result?.scores
+              .filter((score) => score.active_contributors > 0)
+              .map((score, index) => (
+                <li
+                  key={score.job_class}
+                  className="flex items-center justify-between gap-3 py-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="w-6 font-mono text-sm font-bold text-ink-muted">
+                      {index + 1}.
+                    </span>
+                    <span className="truncate text-sm font-semibold text-ink">
+                      {score.job_icon} {score.job_name}
+                    </span>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold tabular-nums text-ink">
+                      {score.average_points.toFixed(1)} avg pts
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {score.total_points} total · {score.active_contributors}{" "}
+                      hunter
+                    </p>
+                  </div>
+                </li>
+              ))}
           </ol>
         </>
       )}
@@ -88,25 +110,36 @@ export function HallOfFamePanel() {
   const result = query.data;
 
   return (
-    <section className="rounded-lg border border-border bg-panel p-4 shadow-xs md:p-5">
+    <section className="rounded-lg border border-border bg-panel p-4 shadow-md md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+          <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
             <Trophy size={18} className="text-gold" aria-hidden="true" />
             Hall of Fame
           </h2>
-          <p className="mt-1 text-xs text-ink-muted">Hunter yang menorehkan season terbaik</p>
+          <p className="mt-1 text-xs text-ink-muted">
+            Hunter yang menorehkan season terbaik
+          </p>
         </div>
         {result && result.latest_season > 0 && (
-          <label className="flex min-h-[40px] items-center gap-2 rounded-md border border-border bg-page-sunken px-3 text-sm text-ink-soft">
+          <label className="flex min-h-[40px] items-center gap-2 rounded-none border border-border bg-panel px-3 text-sm text-ink shadow-sm">
             <span className="sr-only">Pilih season Hall of Fame</span>
             <select
               value={season ?? result.latest_season}
               onChange={(event) => setSeason(Number(event.target.value))}
-              className="bg-transparent text-ink"
+              className="bg-panel text-ink"
             >
-              {Array.from({ length: result.latest_season }, (_, index) => result.latest_season - index).map((value) => (
-                <option key={value} value={value}>Season {value}</option>
+              {Array.from(
+                { length: result.latest_season },
+                (_, index) => result.latest_season - index,
+              ).map((value) => (
+                <option
+                  key={value}
+                  value={value}
+                  className="bg-panel text-ink"
+                >
+                  Season {value}
+                </option>
               ))}
             </select>
           </label>
@@ -114,25 +147,52 @@ export function HallOfFamePanel() {
       </div>
 
       {query.isPending ? (
-        <p className="mt-5 text-sm text-ink-muted" role="status">Memuat Hall of Fame...</p>
+        <p className="mt-5 text-sm text-ink-muted" role="status">
+          Memuat Hall of Fame...
+        </p>
       ) : query.error ? (
-        <p className="mt-5 text-sm text-danger" role="alert">Gagal memuat Hall of Fame: {query.error.message}</p>
+        <p className="mt-5 text-sm text-danger" role="alert">
+          Gagal memuat Hall of Fame: {query.error.message}
+        </p>
       ) : !result?.entries.length ? (
-        <p className="mt-5 text-sm text-ink-muted">Belum ada season yang diarsipkan. Hall of Fame terbuka setelah season lengkap pertama.</p>
+        <p className="mt-5 text-sm text-ink-muted">
+          Belum ada season yang diarsipkan. Hall of Fame terbuka setelah season
+          lengkap pertama.
+        </p>
       ) : (
-        <ol className="mt-4 divide-y divide-border">
+        <ol className="mt-4 divide-y divide-border-soft">
           {result.entries.slice(0, 10).map((entry) => (
-            <li key={`${entry.season_number}-${entry.user_id}`} className="flex items-center justify-between gap-3 py-3">
+            <li
+              key={`${entry.season_number}-${entry.user_id}`}
+              className="flex items-center justify-between gap-3 py-3"
+            >
               <div className="flex min-w-0 items-center gap-3">
-                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${entry.rank <= 3 ? "bg-gold-soft text-gold" : "bg-page-sunken text-ink-muted"}`}>
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-border text-sm font-bold ${
+                    entry.rank === 1
+                      ? "bg-gold-soft text-gold"
+                      : entry.rank === 2
+                        ? "bg-silver-soft text-silver"
+                        : entry.rank === 3
+                          ? "bg-bronze-soft text-bronze"
+                          : "bg-page-sunken text-ink-muted"
+                  }`}
+                >
                   {entry.rank}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-ink">{entry.name}</p>
-                  <p className="truncate text-xs text-ink-muted">{entry.job_icon} {entry.job_name} · {entry.active_days} hari · streak {entry.max_streak}</p>
+                  <p className="truncate text-sm font-semibold text-ink">
+                    {entry.name}
+                  </p>
+                  <p className="truncate text-xs text-ink-muted">
+                    {entry.job_icon} {entry.job_name} · {entry.active_days} hari
+                    · streak {entry.max_streak}
+                  </p>
                 </div>
               </div>
-              <p className="shrink-0 text-sm font-bold tabular-nums text-ink">{entry.points} pts</p>
+              <p className="shrink-0 text-sm font-bold tabular-nums text-ink">
+                {entry.points} pts
+              </p>
             </li>
           ))}
         </ol>
