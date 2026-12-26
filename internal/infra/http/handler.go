@@ -68,6 +68,7 @@ func (s *Server) RegisterHandlers(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/user", s.AuthMiddleware(s.HandleGetUser))
 	mux.HandleFunc("POST /api/user", s.AuthMiddleware(s.HandleGetUserByPhone))
 	mux.HandleFunc("PATCH /api/user/name", s.AuthMiddleware(s.HandleUpdateName))
+	mux.HandleFunc("PATCH /api/user/mention", s.AuthMiddleware(s.HandleUpdateMention))
 	mux.HandleFunc("PATCH /api/user/job", s.AuthMiddleware(s.HandleSelectJob))
 	mux.HandleFunc("PATCH /api/user/goal", s.AuthMiddleware(s.HandleSetGoal))
 
@@ -180,54 +181,62 @@ type walkStepsRepository interface {
 	GetWalkStepsTotals(ctx context.Context, since time.Time) ([]domain.WalkStepsEntry, error)
 }
 
+type walkDistanceRepository interface {
+	GetWalkDistanceTotals(ctx context.Context, since time.Time) ([]domain.WalkDistanceEntry, error)
+}
+
 type EnrichedReport struct {
-	UserID                string             `json:"user_id"`
-	Name                  string             `json:"name"`
-	JobClass              string             `json:"job_class"`
-	JobName               string             `json:"job_name"`
-	JobIcon               string             `json:"job_icon"`
-	JobDescription        string             `json:"job_description"`
-	JobTrait              string             `json:"job_trait"`
-	Streak                int                `json:"streak"`
-	ActivityCount         int                `json:"activity_count"`
-	TotalActiveDays       int                `json:"total_active_days"`
-	LastReportDate        string             `json:"last_report_date"`
-	MaxStreak             int                `json:"max_streak"`
-	Achievements          []string           `json:"achievements"`
-	ComebackStreak        int                `json:"comeback_streak"`
-	InactiveDays          int                `json:"inactive_days"`
-	DaysSinceLastReport   int                `json:"days_since_last_report"`
-	CenturionCycles       int                `json:"centurion_cycles"`
-	SeasonalPoints        int                `json:"seasonal_points"`
-	SeasonalActivityCount int                `json:"seasonal_activity_count"`
-	SeasonalMaxStreak     int                `json:"seasonal_max_streak"`
-	SeasonalAchievements  []string           `json:"seasonal_achievements"`
-	StreakFreezes         int                `json:"streak_freezes"`
-	GoalsCompleted        int                `json:"goals_completed"`
-	SeasonalSideQuests    int                `json:"seasonal_side_quests"`
-	Str                   int                `json:"str"`
-	Sta                   int                `json:"sta"`
-	Agi                   int                `json:"agi"`
-	Vit                   int                `json:"vit"`
-	End                   int                `json:"end"`
-	Luk                   int                `json:"luk"`
-	WalkStepsTotal        int                `json:"walk_steps_total,omitempty"`
-	SeasonalWalkSteps     int                `json:"seasonal_walk_steps,omitempty"`
-	WeekWalkSteps         int                `json:"week_walk_steps,omitempty"`
-	DayWalkSteps          int                `json:"day_walk_steps,omitempty"`
-	RankName              string             `json:"rank_name"`
-	RankIcon              string             `json:"rank_icon"`
-	SeasonRankProgress    TierProgress       `json:"season_rank_progress"`
-	WeekActiveDays        int                `json:"week_active_days"`
-	WeekActivity          []bool             `json:"week_activity"`
-	EstimatedWeeklyPoints int                `json:"estimated_weekly_points"`
-	IsActiveToday         bool               `json:"is_active_today"`
-	DailyActivity         []DailyActivity    `json:"daily_activity,omitempty"`
-	CurrentDailyStreak    int                `json:"current_daily_streak,omitempty"`
-	LongestDailyStreak    int                `json:"longest_daily_streak,omitempty"`
-	ActiveDaysInWindow    int                `json:"active_days_in_window,omitempty"`
-	ActiveGoal            *PersonalGoal      `json:"active_goal,omitempty"`
-	TodaySideQuests       []domain.QuestTask `json:"today_side_quests,omitempty"`
+	UserID                 string             `json:"user_id"`
+	Name                   string             `json:"name"`
+	AllowMention           bool               `json:"allow_mention,omitempty"`
+	JobClass               string             `json:"job_class"`
+	JobName                string             `json:"job_name"`
+	JobIcon                string             `json:"job_icon"`
+	JobDescription         string             `json:"job_description"`
+	JobTrait               string             `json:"job_trait"`
+	Streak                 int                `json:"streak"`
+	ActivityCount          int                `json:"activity_count"`
+	TotalActiveDays        int                `json:"total_active_days"`
+	LastReportDate         string             `json:"last_report_date"`
+	MaxStreak              int                `json:"max_streak"`
+	Achievements           []string           `json:"achievements"`
+	ComebackStreak         int                `json:"comeback_streak"`
+	InactiveDays           int                `json:"inactive_days"`
+	DaysSinceLastReport    int                `json:"days_since_last_report"`
+	CenturionCycles        int                `json:"centurion_cycles"`
+	SeasonalPoints         int                `json:"seasonal_points"`
+	SeasonalActivityCount  int                `json:"seasonal_activity_count"`
+	SeasonalMaxStreak      int                `json:"seasonal_max_streak"`
+	SeasonalAchievements   []string           `json:"seasonal_achievements"`
+	StreakFreezes          int                `json:"streak_freezes"`
+	GoalsCompleted         int                `json:"goals_completed"`
+	SeasonalSideQuests     int                `json:"seasonal_side_quests"`
+	Str                    int                `json:"str"`
+	Sta                    int                `json:"sta"`
+	Agi                    int                `json:"agi"`
+	Vit                    int                `json:"vit"`
+	End                    int                `json:"end"`
+	Luk                    int                `json:"luk"`
+	WalkStepsTotal         int                `json:"walk_steps_total,omitempty"`
+	SeasonalWalkSteps      int                `json:"seasonal_walk_steps,omitempty"`
+	WeekWalkSteps          int                `json:"week_walk_steps,omitempty"`
+	DayWalkSteps           int                `json:"day_walk_steps,omitempty"`
+	WalkDistanceTotalKm    float64            `json:"walk_distance_total_km,omitempty"`
+	SeasonalWalkDistanceKm float64            `json:"seasonal_walk_distance_km,omitempty"`
+	WeekWalkDistanceKm     float64            `json:"week_walk_distance_km,omitempty"`
+	RankName               string             `json:"rank_name"`
+	RankIcon               string             `json:"rank_icon"`
+	SeasonRankProgress     TierProgress       `json:"season_rank_progress"`
+	WeekActiveDays         int                `json:"week_active_days"`
+	WeekActivity           []bool             `json:"week_activity"`
+	EstimatedWeeklyPoints  int                `json:"estimated_weekly_points"`
+	IsActiveToday          bool               `json:"is_active_today"`
+	DailyActivity          []DailyActivity    `json:"daily_activity,omitempty"`
+	CurrentDailyStreak     int                `json:"current_daily_streak,omitempty"`
+	LongestDailyStreak     int                `json:"longest_daily_streak,omitempty"`
+	ActiveDaysInWindow     int                `json:"active_days_in_window,omitempty"`
+	ActiveGoal             *PersonalGoal      `json:"active_goal,omitempty"`
+	TodaySideQuests        []domain.QuestTask `json:"today_side_quests,omitempty"`
 }
 
 // TierProgress is precomputed for the web UI so templates/components only render it.
@@ -623,6 +632,29 @@ func (s *Server) fetchWalkStepsMap(ctx context.Context, since time.Time) map[str
 	return m
 }
 
+func (s *Server) fetchWalkDistanceMap(ctx context.Context, since time.Time) map[string]float64 {
+	m := make(map[string]float64)
+	if wa, ok := s.repo.(walkDistanceRepository); ok {
+		entries, _ := wa.GetWalkDistanceTotals(ctx, since)
+		for _, e := range entries {
+			m[e.UserID] = e.DistanceKm
+		}
+	}
+	return m
+}
+
+func (s *Server) applyUserWalkStats(ctx context.Context, enriched *EnrichedReport, report *domain.Report, now time.Time) {
+	enriched.AllowMention = report.AllowMention
+	_, seasonStart := usecase.GetCurrentSessionInfo(now)
+	weekStart := domain.GetStartOfISOWeek(now)
+	enriched.WalkStepsTotal = s.fetchWalkStepsMap(ctx, time.Time{})[report.UserID]
+	enriched.SeasonalWalkSteps = s.fetchWalkStepsMap(ctx, seasonStart)[report.UserID]
+	enriched.WeekWalkSteps = s.fetchWalkStepsMap(ctx, weekStart)[report.UserID]
+	enriched.WalkDistanceTotalKm = s.fetchWalkDistanceMap(ctx, time.Time{})[report.UserID]
+	enriched.SeasonalWalkDistanceKm = s.fetchWalkDistanceMap(ctx, seasonStart)[report.UserID]
+	enriched.WeekWalkDistanceKm = s.fetchWalkDistanceMap(ctx, weekStart)[report.UserID]
+}
+
 func (s *Server) AssemblePublicLeaderboard(ctx context.Context) ([]EnrichedReport, error) {
 	reports, err := s.repo.GetAllReports(ctx)
 	if err != nil {
@@ -644,6 +676,9 @@ func (s *Server) AssemblePublicLeaderboard(ctx context.Context) ([]EnrichedRepor
 	walkTotalsAll := s.fetchWalkStepsMap(ctx, time.Time{})
 	walkTotalsSeason := s.fetchWalkStepsMap(ctx, seasonStart)
 	walkTotalsWeek := s.fetchWalkStepsMap(ctx, weekStart)
+	walkDistanceAll := s.fetchWalkDistanceMap(ctx, time.Time{})
+	walkDistanceSeason := s.fetchWalkDistanceMap(ctx, seasonStart)
+	walkDistanceWeek := s.fetchWalkDistanceMap(ctx, weekStart)
 
 	enriched := make([]EnrichedReport, 0, len(reports))
 	for _, rep := range reports {
@@ -656,6 +691,9 @@ func (s *Server) AssemblePublicLeaderboard(ctx context.Context) ([]EnrichedRepor
 		row.WalkStepsTotal = walkTotalsAll[rep.UserID]
 		row.SeasonalWalkSteps = walkTotalsSeason[rep.UserID]
 		row.WeekWalkSteps = walkTotalsWeek[rep.UserID]
+		row.WalkDistanceTotalKm = walkDistanceAll[rep.UserID]
+		row.SeasonalWalkDistanceKm = walkDistanceSeason[rep.UserID]
+		row.WeekWalkDistanceKm = walkDistanceWeek[rep.UserID]
 		row.CurrentDailyStreak, row.LongestDailyStreak = buildDailyStreaks(dates, today)
 		enriched = append(enriched, row)
 	}
@@ -867,28 +905,7 @@ func (s *Server) HandleGetUser(w http.ResponseWriter, r *http.Request) {
 		}
 		enriched.TodaySideQuests = tasks
 	}
-	walkMap := s.fetchWalkStepsMap(r.Context(), time.Time{})
-	_, seasonStart2 := usecase.GetCurrentSessionInfo(now)
-	weekStart2 := domain.GetStartOfISOWeek(now)
-	enriched.WalkStepsTotal = walkMap[report.UserID]
-	if ws, ok := s.repo.(walkStepsRepository); ok {
-		if ent, _ := ws.GetWalkStepsTotals(r.Context(), seasonStart2); ent != nil {
-			for _, e := range ent {
-				if e.UserID == report.UserID {
-					enriched.SeasonalWalkSteps = e.Steps
-					break
-				}
-			}
-		}
-		if ent, _ := ws.GetWalkStepsTotals(r.Context(), weekStart2); ent != nil {
-			for _, e := range ent {
-				if e.UserID == report.UserID {
-					enriched.WeekWalkSteps = e.Steps
-					break
-				}
-			}
-		}
-	}
+	s.applyUserWalkStats(r.Context(), &enriched, report, now)
 	s.writeJSON(w, http.StatusOK, enriched)
 }
 
@@ -919,6 +936,39 @@ func (s *Server) HandleUpdateName(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.writeJSON(w, http.StatusOK, map[string]any{"success": true, "message": msg})
+}
+
+func (s *Server) HandleUpdateMention(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodOptions {
+		s.writeJSON(w, http.StatusNoContent, nil)
+		return
+	}
+
+	normalized, ok := UserIDFromContext(r.Context())
+	if !ok {
+		s.writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Unauthorized"})
+		return
+	}
+
+	var body struct {
+		AllowMention bool `json:"allow_mention"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		s.writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Body tidak valid"})
+		return
+	}
+
+	msg, err := usecase.NewUpdateMentionUsecase(s.repo).Execute(r.Context(), normalized, body.AllowMention)
+	if err != nil {
+		s.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	s.writeJSON(w, http.StatusOK, map[string]any{
+		"success":       true,
+		"message":       msg,
+		"allow_mention": body.AllowMention,
+	})
 }
 
 func (s *Server) HandleSelectJob(w http.ResponseWriter, r *http.Request) {
@@ -1135,6 +1185,7 @@ func (s *Server) HandleGetUserByPhone(w http.ResponseWriter, r *http.Request) {
 		}
 		enriched.TodaySideQuests = tasks
 	}
+	s.applyUserWalkStats(r.Context(), &enriched, report, now)
 	s.writeJSON(w, http.StatusOK, enriched)
 }
 

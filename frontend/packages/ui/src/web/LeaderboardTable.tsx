@@ -27,6 +27,7 @@ import type {
   LeaderboardTab,
   AttributeTab,
   StreakTab,
+  WalkTab,
 } from "@lapor-bot/shared";
 import { HunterCard } from "./HunterCard";
 import { SeasonalRow } from "./leaderboard/rows/SeasonalRow";
@@ -80,6 +81,20 @@ const ATTRIBUTE_SUB_TABS: { id: AttributeTab; label: string }[] = [
 const STREAK_SUB_TABS: { id: StreakTab; label: string }[] = [
   { id: "weekly", label: "Mingguan" },
   { id: "daily", label: "Harian" },
+];
+
+const WALK_SUB_TABS: { id: WalkTab; label: string }[] = [
+  { id: "steps", label: "Langkah" },
+  { id: "distance", label: "Jarak" },
+];
+
+const WALK_DISTANCE_HEADERS = [
+  "Rank",
+  "Hunter",
+  "Job",
+  "Jarak Minggu Ini",
+  "Jarak Season",
+  "Jarak Total",
 ];
 
 const TABLE_HEADERS: Record<LeaderboardTab, string[]> = {
@@ -277,6 +292,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     setAttributeTab,
     streakTab,
     setStreakTab,
+    walkTab,
+    setWalkTab,
     sortColumn,
     sortDir,
     sortKeys,
@@ -319,6 +336,14 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     [setStreakTab, goToPage],
   );
 
+  const handleWalkSubTabChange = useCallback(
+    (sub: WalkTab) => {
+      setWalkTab(sub);
+      goToPage(1);
+    },
+    [setWalkTab, goToPage],
+  );
+
   const renderRows = () =>
     visibleHunters.map((hunter, idx) => {
       const rank = pageStartRank + idx;
@@ -352,6 +377,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               hunter={hunter}
               rank={rank}
               rowClass={rc}
+              walkTab={walkTab}
               onSelectHunter={onSelectHunter}
             />
           );
@@ -381,7 +407,10 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       }
     });
 
-  const tableHeaders = TABLE_HEADERS[activeTab];
+  const tableHeaders =
+    activeTab === "walk" && walkTab === "distance"
+      ? WALK_DISTANCE_HEADERS
+      : TABLE_HEADERS[activeTab];
 
   const renderTabStrip = (
     items: { id: string; label: string; icon?: typeof Trophy }[],
@@ -568,7 +597,9 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         </div>
       </div>
 
-      {(activeTab === "attributes" || activeTab === "streak") && (
+      {(activeTab === "attributes" ||
+        activeTab === "streak" ||
+        activeTab === "walk") && (
         <div className="flex flex-wrap gap-1 px-3 pt-4 sm:px-4 md:px-6">
           {activeTab === "attributes" &&
             renderSubStrip(ATTRIBUTE_SUB_TABS, attributeTab, (id) =>
@@ -578,12 +609,19 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             renderSubStrip(STREAK_SUB_TABS, streakTab, (id) =>
               handleStreakSubTabChange(id as StreakTab),
             )}
+          {activeTab === "walk" &&
+            renderSubStrip(WALK_SUB_TABS, walkTab, (id) =>
+              handleWalkSubTabChange(id as WalkTab),
+            )}
         </div>
       )}
 
       <div className={viewMode === "table" ? "hidden lg:block" : "hidden"}>
         <div className="p-2 md:p-3">
-          <div key={activeTab} className="animate-fade-in overflow-x-auto">
+          <div
+            key={`${activeTab}-${walkTab}`}
+            className="animate-fade-in overflow-x-auto"
+          >
             <table
               className="w-full min-w-[900px] tabular-nums"
               aria-label="Tabel klasemen"

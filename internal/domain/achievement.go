@@ -178,11 +178,11 @@ var AllAchievements = []Achievement{
 	// --- Seasonal Point Achievements ---
 	{
 		ID:            "season_hunter",
-		Name:          "Season Hunter",
+		Name:          "Season Challenger",
 		Description:   "Raih 300+ poin dalam 1 season",
 		Points:        50,
 		DisplayEmoji:  "🏹",
-		UnlockMessage: "300 poin di season ini! Seperti pemburu yang sabar, kamu mengincar target demi target. Tepat sasaran! 🏹🎯",
+		UnlockMessage: "300 poin di season ini! Seperti challenger yang sabar, kamu mengincar target demi target. Tepat sasaran! 🏹🎯",
 		Check:         func(r *Report) bool { return r.SeasonalPoints >= 300 },
 	},
 	{
@@ -201,7 +201,7 @@ var AllAchievements = []Achievement{
 var AllSeasonAchievements = []Achievement{
 	{
 		ID:            "first_report",
-		Name:          "Awakened Hunter",
+		Name:          "Awakened Challenger",
 		Description:   "Laporan pertama di season ini",
 		Points:        10,
 		DisplayEmoji:  "🐣",
@@ -223,7 +223,7 @@ var AllSeasonAchievements = []Achievement{
 		Description:   "2 minggu streak di season ini",
 		Points:        50,
 		DisplayEmoji:  "⚡",
-		UnlockMessage: "Momentum terbentuk! Dua minggu berturut-turut membuktikan kamu bukan hunter biasa. ⚡",
+		UnlockMessage: "Momentum terbentuk! Dua minggu berturut-turut membuktikan kamu bukan challenger biasa. ⚡",
 		Check:         func(r *Report) bool { return r.SeasonalMaxStreak >= 2 },
 	},
 	{
@@ -246,7 +246,7 @@ var AllSeasonAchievements = []Achievement{
 	},
 	{
 		ID:            "streak_8",
-		Name:          "A-Rank Hunter",
+		Name:          "A-Rank Challenger",
 		Description:   "8 minggu streak di season ini",
 		Points:        150,
 		DisplayEmoji:  "🏛️",
@@ -255,7 +255,7 @@ var AllSeasonAchievements = []Achievement{
 	},
 	{
 		ID:            "streak_12",
-		Name:          "S-Rank Hunter",
+		Name:          "S-Rank Challenger",
 		Description:   "12 minggu streak di season ini",
 		Points:        300,
 		DisplayEmoji:  "⚔️",
@@ -277,7 +277,7 @@ var AllSeasonAchievements = []Achievement{
 		Description:   "25 hari aktif di season ini",
 		Points:        50,
 		DisplayEmoji:  "⭐",
-		UnlockMessage: "25 hari aktif! Kamu terus masuk dungeon meski tidak selalu mudah. Respect, hunter. ⭐",
+		UnlockMessage: "25 hari aktif! Kamu terus masuk dungeon meski tidak selalu mudah. Respect, challenger. ⭐",
 		Check:         func(r *Report) bool { return r.SeasonalActivityCount >= 25 },
 	},
 	{
@@ -309,11 +309,11 @@ var AllSeasonAchievements = []Achievement{
 	},
 	{
 		ID:            "season_hunter",
-		Name:          "Point Hunter",
+		Name:          "Point Challenger",
 		Description:   "Raih 300+ poin dalam season ini",
 		Points:        50,
 		DisplayEmoji:  "🏹",
-		UnlockMessage: "300 poin season! Kamu memburu progress seperti hunter yang tahu targetnya. 🏹🎯",
+		UnlockMessage: "300 poin season! Kamu memburu progress seperti challenger yang tahu targetnya. 🏹🎯",
 		Check:         func(r *Report) bool { return r.SeasonalPoints >= 300 },
 	},
 	{
@@ -491,11 +491,11 @@ func CheckNewSeasonAchievements(report *Report) []Achievement {
 // PartialAchievement represents a milestone award for reaching 75% progress
 // toward a full achievement. Users get 25% of the achievement's points.
 type PartialAchievement struct {
-	ID      string
-	Name    string
-	Points  int // 25% of the full achievement points
+	ID          string
+	Name        string
+	Points      int                      // 25% of the full achievement points
 	GetProgress func(report *Report) int // current progress value
-	Target  int                          // full achievement target
+	Target      int                      // full achievement target
 }
 
 // allPartialAchievements defines partial milestones. Each triggers when the

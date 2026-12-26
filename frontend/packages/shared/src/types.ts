@@ -43,6 +43,10 @@ export interface EnrichedReport {
   walk_steps_total?: number;
   seasonal_walk_steps?: number;
   week_walk_steps?: number;
+  walk_distance_total_km?: number;
+  seasonal_walk_distance_km?: number;
+  week_walk_distance_km?: number;
+  allow_mention?: boolean;
   rank_name: string;
   rank_icon: string;
   season_rank_progress: TierProgress;
@@ -173,6 +177,8 @@ export type AttributeTab =
 
 export type StreakTab = "weekly" | "daily";
 
+export type WalkTab = "steps" | "distance";
+
 export type LeaderboardSortKey =
   | "season_rank"
   | "weekly_streak"
@@ -181,6 +187,9 @@ export type LeaderboardSortKey =
   | "walk_steps"
   | "walk_steps_week"
   | "walk_steps_season"
+  | "walk_distance"
+  | "walk_distance_week"
+  | "walk_distance_season"
   | "attribute_overall"
   | "attribute_str"
   | "attribute_sta"

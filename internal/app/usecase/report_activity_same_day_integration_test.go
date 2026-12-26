@@ -3,6 +3,9 @@ package usecase_test
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -99,10 +102,10 @@ func TestIntegration_SameDayReportAndSideQuests_FairPoints(t *testing.T) {
 	}
 
 	now := time.Now()
-	if _, err := uc.ExecuteSideQuest(ctx, "u2", "Bob", "Side quest: Jalan Kaki", 1, 2, 0, now); err != nil {
+	if _, err := uc.ExecuteSideQuest(ctx, "u2", "Bob", "Side quest: Jalan Kaki", 1, 2, 0, 0, now); err != nil {
 		t.Fatalf("side quest 1: %v", err)
 	}
-	if _, err := uc.ExecuteSideQuest(ctx, "u2", "Bob", "Side quest: Chair Squat", 1, 3, 0, now); err != nil {
+	if _, err := uc.ExecuteSideQuest(ctx, "u2", "Bob", "Side quest: Chair Squat", 1, 3, 0, 0, now); err != nil {
 		t.Fatalf("side quest 2: %v", err)
 	}
 
@@ -124,5 +127,100 @@ func TestIntegration_SameDayReportAndSideQuests_FairPoints(t *testing.T) {
 	reportCount, regular, sidequest := activityLogCounts(t, ctx, db, "u2", today)
 	if reportCount != 3 || regular != 1 || sidequest != 2 {
 		t.Errorf("expected rc=3 reg=1 sq=2, got rc=%d reg=%d sq=%d", reportCount, regular, sidequest)
+	}
+}
+
+func TestIntegration_SideQuestWalkDistanceMetadataAndCancelReverses(t *testing.T) {
+	ctx := context.Background()
+	_, repo := setupSameDayDB(t)
+	now := time.Now()
+	today := domain.GetToday(now)
+
+	report := &domain.Report{
+		UserID:         "walker",
+		Name:           "Walker",
+		JobClass:       "fighter",
+		LastReportDate: now.AddDate(0, 0, -1),
+	}
+	if err := repo.UpsertReport(ctx, report); err != nil {
+		t.Fatalf("UpsertReport: %v", err)
+	}
+	tasks := []domain.QuestTask{{
+		ID: "easycardio", Name: "Jalan Kaki / Bersepeda",
+		Difficulty: "easy", Target: 1, Unit: "opsi", RewardPoints: 5,
+	}}
+	tasksJSON, err := json.Marshal(tasks)
+	if err != nil {
+		t.Fatalf("marshal tasks: %v", err)
+	}
+	if err := repo.SaveDailyQuest(ctx, "walker", today.Format(time.DateOnly), string(tasksJSON)); err != nil {
+		t.Fatalf("SaveDailyQuest: %v", err)
+	}
+
+	questUC := usecase.NewDailyQuestUsecase(repo)
+	reportUC := usecase.NewReportActivityUsecase(repo)
+	if _, err := questUC.UpdateProgress(ctx, "walker", "Walker", []string{"jalan 4000 langkah 3 km"}, reportUC, now); err != nil {
+		t.Fatalf("UpdateProgress: %v", err)
+	}
+
+	events, err := repo.GetReportEvents(ctx, "walker", today, domain.ActivityKindSideQuest)
+	if err != nil {
+		t.Fatalf("GetReportEvents: %v", err)
+	}
+	if len(events) != 1 {
+		t.Fatalf("expected 1 side quest event, got %d", len(events))
+	}
+	ev := events[0]
+	if !strings.Contains(ev.MetadataJSON, `"walk_steps":4000`) ||
+		!strings.Contains(ev.MetadataJSON, `"walk_distance_km":3`) {
+		t.Fatalf("side quest event must store walk steps and distance metadata, got %s", ev.MetadataJSON)
+	}
+	if !strings.Contains(ev.ActivityText, "(4.000 langkah, 3 km)") {
+		t.Fatalf("side quest activity text must include steps and distance, got %q", ev.ActivityText)
+	}
+
+	totals, err := repo.GetWalkDistanceTotals(ctx, time.Time{})
+	if err != nil {
+		t.Fatalf("GetWalkDistanceTotals: %v", err)
+	}
+	if len(totals) != 1 || math.Abs(totals[0].DistanceKm-3) > 1e-9 {
+		t.Fatalf("distance total = %+v, want 3 km", totals)
+	}
+
+	cancelUC := usecase.NewCancelReportUsecase(repo)
+	if _, err := cancelUC.ExecuteSideQuest(ctx, "walker", "Walker"); err != nil {
+		t.Fatalf("ExecuteSideQuest cancel: %v", err)
+	}
+	events, err = repo.GetReportEvents(ctx, "walker", today, domain.ActivityKindSideQuest)
+	if err != nil {
+		t.Fatalf("GetReportEvents after cancel: %v", err)
+	}
+	foundCancel := false
+	for _, event := range events {
+		if event.Source != "cancel" {
+			continue
+		}
+		foundCancel = true
+		if !strings.Contains(event.MetadataJSON, `"walk_distance_km":-3`) ||
+			!strings.Contains(event.MetadataJSON, `"walk_steps":-4000`) {
+			t.Fatalf("cancel event must negate walk steps and distance, got %s", event.MetadataJSON)
+		}
+	}
+	if !foundCancel {
+		t.Fatal("expected a compensating cancel event")
+	}
+	totals, err = repo.GetWalkDistanceTotals(ctx, time.Time{})
+	if err != nil {
+		t.Fatalf("GetWalkDistanceTotals after cancel: %v", err)
+	}
+	if len(totals) != 0 {
+		t.Fatalf("distance total after cancel = %+v, want empty", totals)
+	}
+	steps, err := repo.GetWalkStepsTotals(ctx, time.Time{})
+	if err != nil {
+		t.Fatalf("GetWalkStepsTotals after cancel: %v", err)
+	}
+	if len(steps) != 0 {
+		t.Fatalf("step total after cancel = %+v, want empty", steps)
 	}
 }

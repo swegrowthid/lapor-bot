@@ -14,6 +14,7 @@ import {
   Award,
   TrendingUp,
   Activity,
+  Bell,
   Edit2,
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
@@ -212,8 +213,10 @@ export function PersonalPage({
   const [goalLoading, setGoalLoading] = useState(false);
   const [goalError, setGoalError] = useState<string | null>(null);
   const [resetLoading, setResetLoading] = useState(false);
+  const [mentionLoading, setMentionLoading] = useState(false);
 
   const [localUser, setLocalUser] = useState<EnrichedReport>(user);
+  const localUserRef = useRef<EnrichedReport>(user);
   const [prevUser, setPrevUser] = useState(user);
 
   // Confirmation toasts for mutation success/error feedback.
@@ -230,6 +233,7 @@ export function PersonalPage({
   if (user !== prevUser) {
     setPrevUser(user);
     setLocalUser(user);
+    localUserRef.current = user;
     setNameValue(user.name || "");
   }
 
@@ -240,6 +244,7 @@ export function PersonalPage({
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       try {
         const refreshed = await repo.fetchUser();
+        localUserRef.current = refreshed;
         setLocalUser(refreshed);
         onUserRefresh?.(refreshed);
         return;
@@ -265,6 +270,7 @@ export function PersonalPage({
     repo
       .fetchUser()
       .then((refreshed) => {
+        localUserRef.current = refreshed;
         setLocalUser(refreshed);
         onUserRefreshRef.current?.(refreshed);
       })
@@ -272,6 +278,47 @@ export function PersonalPage({
         // Keep the cached profile when the refresh fails.
       });
   }, [repo]);
+
+  const allowMention = localUser.allow_mention ?? false;
+
+  const handleMentionToggle = async () => {
+    if (mentionLoading) return;
+    const previous = allowMention;
+    const next = !previous;
+    setMentionLoading(true);
+    const optimistic = { ...localUserRef.current, allow_mention: next };
+    localUserRef.current = optimistic;
+    setLocalUser(optimistic);
+    try {
+      const res = await repo.updateMentionPreference(next);
+      const saved = res.allow_mention ?? next;
+      const updated = { ...localUserRef.current, allow_mention: saved };
+      localUserRef.current = updated;
+      setLocalUser(updated);
+      onUserRefresh?.(updated);
+      showToast(
+        res.message ||
+          (saved
+            ? "Tag pengingat WhatsApp diaktifkan"
+            : "Tag pengingat WhatsApp dinonaktifkan"),
+      );
+    } catch (e) {
+      const rolledBack = {
+        ...localUserRef.current,
+        allow_mention: previous,
+      };
+      localUserRef.current = rolledBack;
+      setLocalUser(rolledBack);
+      showToast(
+        e instanceof Error
+          ? e.message
+          : "Gagal mengubah pengaturan pengingat WhatsApp",
+        "error",
+      );
+    } finally {
+      setMentionLoading(false);
+    }
+  };
 
   const sideQuests = localUser.today_side_quests ?? [];
   const dailyActivity = localUser.daily_activity ?? [];
@@ -870,6 +917,7 @@ export function PersonalPage({
                             ...localUser,
                             active_goal: optimisticGoal,
                           };
+                          localUserRef.current = optimisticUser;
                           setLocalUser(optimisticUser);
                           onUserRefresh?.(optimisticUser);
                           setShowGoalForm(false);
@@ -1048,6 +1096,57 @@ export function PersonalPage({
                 {localUser.job_trait}
               </div>
             )}
+          </section>
+
+          <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
+            <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2">
+              <Bell className="text-accent" size={18} />
+              Pengingat WhatsApp
+            </h3>
+            <div className="mt-4 flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p
+                  id="mention-preference-label"
+                  className="text-sm font-semibold text-ink"
+                >
+                  Tag saya di pengingat olahraga
+                </p>
+                <p
+                  id="mention-preference-help"
+                  className="text-xs text-ink-muted mt-1 leading-relaxed"
+                >
+                  Jika aktif, kamu di-tag di pengingat olahraga saat belum
+                  lapor.
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={allowMention}
+                  aria-labelledby="mention-preference-label"
+                  aria-describedby="mention-preference-help"
+                  disabled={mentionLoading}
+                  onClick={handleMentionToggle}
+                  className={`brutal-press relative inline-flex h-10 w-16 items-center rounded-none border border-border p-1 shadow-sm disabled:cursor-not-allowed disabled:opacity-60 ${
+                    allowMention ? "bg-accent" : "bg-page-sunken"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-7 w-7 border border-border bg-panel shadow-xs transition-transform ${
+                      allowMention ? "translate-x-6" : "translate-x-0"
+                    }`}
+                  />
+                </button>
+                <span
+                  aria-hidden="true"
+                  className="label-mono text-[10px] text-ink-muted"
+                >
+                  {allowMention ? "Aktif" : "Nonaktif"}
+                </span>
+              </div>
+            </div>
           </section>
 
           <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">

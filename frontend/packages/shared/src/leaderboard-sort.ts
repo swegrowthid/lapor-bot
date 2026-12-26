@@ -8,6 +8,9 @@ export const LEADERBOARD_SORT_KEYS: LeaderboardSortKey[] = [
   "walk_steps",
   "walk_steps_week",
   "walk_steps_season",
+  "walk_distance",
+  "walk_distance_week",
+  "walk_distance_season",
   "attribute_overall",
   "attribute_str",
   "attribute_sta",
@@ -141,8 +144,34 @@ export function hasWalkActivity(r: EnrichedReport): boolean {
   );
 }
 
+export function walkDistanceTotal(r: EnrichedReport): number {
+  return r.walk_distance_total_km ?? 0;
+}
+
+export function walkDistanceSeason(r: EnrichedReport): number {
+  return r.seasonal_walk_distance_km ?? 0;
+}
+
+export function walkDistanceWeek(r: EnrichedReport): number {
+  return r.week_walk_distance_km ?? 0;
+}
+
+export function hasWalkDistanceActivity(r: EnrichedReport): boolean {
+  return (
+    walkDistanceTotal(r) > 0 ||
+    walkDistanceSeason(r) > 0 ||
+    walkDistanceWeek(r) > 0
+  );
+}
+
 export function formatStepsID(steps: number): string {
   return new Intl.NumberFormat("id-ID").format(steps);
+}
+
+export function formatDistanceID(km: number): string {
+  return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(
+    km,
+  );
 }
 
 export function compareReports(
@@ -165,6 +194,12 @@ export function compareReports(
       return compareWalkStepsWeek(a, b);
     case "walk_steps_season":
       return compareWalkStepsSeason(a, b);
+    case "walk_distance":
+      return compareWalkDistance(a, b);
+    case "walk_distance_week":
+      return compareWalkDistanceWeek(a, b);
+    case "walk_distance_season":
+      return compareWalkDistanceSeason(a, b);
     case "attribute_overall":
       return compareAttributeOverall(a, b);
     case "attribute_str":
@@ -255,6 +290,43 @@ function compareWalkStepsSeason(a: EnrichedReport, b: EnrichedReport): boolean {
   return compareNameThenUserID(a, b);
 }
 
+function compareWalkDistance(a: EnrichedReport, b: EnrichedReport): boolean {
+  const av = walkDistanceTotal(a);
+  const bv = walkDistanceTotal(b);
+  if (av !== bv) return av > bv;
+  const as = walkDistanceSeason(a);
+  const bs = walkDistanceSeason(b);
+  if (as !== bs) return as > bs;
+  const aw = walkDistanceWeek(a);
+  const bw = walkDistanceWeek(b);
+  if (aw !== bw) return aw > bw;
+  return compareNameThenUserID(a, b);
+}
+
+function compareWalkDistanceWeek(
+  a: EnrichedReport,
+  b: EnrichedReport,
+): boolean {
+  const av = walkDistanceWeek(a);
+  const bv = walkDistanceWeek(b);
+  if (av !== bv) return av > bv;
+  if (walkDistanceTotal(a) !== walkDistanceTotal(b))
+    return walkDistanceTotal(a) > walkDistanceTotal(b);
+  return compareNameThenUserID(a, b);
+}
+
+function compareWalkDistanceSeason(
+  a: EnrichedReport,
+  b: EnrichedReport,
+): boolean {
+  const av = walkDistanceSeason(a);
+  const bv = walkDistanceSeason(b);
+  if (av !== bv) return av > bv;
+  if (walkDistanceTotal(a) !== walkDistanceTotal(b))
+    return walkDistanceTotal(a) > walkDistanceTotal(b);
+  return compareNameThenUserID(a, b);
+}
+
 function compareAttributeOverall(
   a: EnrichedReport,
   b: EnrichedReport,
@@ -341,6 +413,14 @@ function filterPredicateForSortKey(
     case "weekly_streak":
     case "daily_streak":
       return hasStreakActivity;
+    case "walk_steps":
+    case "walk_steps_week":
+    case "walk_steps_season":
+      return hasWalkActivity;
+    case "walk_distance":
+    case "walk_distance_week":
+    case "walk_distance_season":
+      return hasWalkDistanceActivity;
     case "attribute_overall":
     case "attribute_str":
     case "attribute_sta":

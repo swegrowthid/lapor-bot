@@ -3,6 +3,7 @@ package sqlite_test
 import (
 	"context"
 	"database/sql"
+	"math"
 	"testing"
 	"time"
 
@@ -1323,5 +1324,202 @@ func TestReportRepository_DeleteLatestActivityLogByKind_DecrementsOnlyRequestedK
 	}
 	if totalCount != 2 || regularCount != 1 || sideQuestCount != 1 {
 		t.Fatalf("expected one regular and one sidequest remaining, got total=%d regular=%d sidequest=%d", totalCount, regularCount, sideQuestCount)
+	}
+}
+
+func TestReportRepository_AllowMention_DefaultAndToggle(t *testing.T) {
+	_, repo, cleanup := setupTestDB(t)
+	defer cleanup()
+	ctx := context.Background()
+
+	report := &domain.Report{
+		UserID:         "user1",
+		Name:           "Alice",
+		LastReportDate: time.Now().Truncate(time.Second),
+	}
+	if err := repo.UpsertReport(ctx, report); err != nil {
+		t.Fatalf("UpsertReport() error = %v", err)
+	}
+	got, err := repo.GetReport(ctx, "user1")
+	if err != nil || got == nil {
+		t.Fatalf("GetReport() error = %v", err)
+	}
+	if got.AllowMention {
+		t.Fatal("new report must default AllowMention=false")
+	}
+
+	report.AllowMention = true
+	if err := repo.UpsertReport(ctx, report); err != nil {
+		t.Fatalf("UpsertReport(true) error = %v", err)
+	}
+	got, err = repo.GetReport(ctx, "user1")
+	if err != nil || got == nil || !got.AllowMention {
+		t.Fatalf("AllowMention=true was not persisted: %+v err=%v", got, err)
+	}
+
+	report.AllowMention = false
+	if err := repo.UpsertReport(ctx, report); err != nil {
+		t.Fatalf("UpsertReport(false) error = %v", err)
+	}
+	got, err = repo.GetReport(ctx, "user1")
+	if err != nil || got == nil || got.AllowMention {
+		t.Fatalf("AllowMention=false was not persisted: %+v err=%v", got, err)
+	}
+}
+
+func TestReportRepository_ResetPreservesAllowMention(t *testing.T) {
+	_, repo, cleanup := setupTestDB(t)
+	defer cleanup()
+	ctx := context.Background()
+
+	now := time.Now().Truncate(time.Second)
+	report := &domain.Report{
+		UserID:                "user1",
+		Name:                  "Alice",
+		AllowMention:          true,
+		LastReportDate:        now,
+		ActivityCount:         3,
+		SeasonalActivityCount: 3,
+		SeasonalPoints:        30,
+	}
+	if err := repo.UpsertReport(ctx, report); err != nil {
+		t.Fatalf("UpsertReport() error = %v", err)
+	}
+
+	if err := repo.ResetAllReports(ctx); err != nil {
+		t.Fatalf("ResetAllReports() error = %v", err)
+	}
+	got, err := repo.GetReport(ctx, "user1")
+	if err != nil || got == nil {
+		t.Fatalf("GetReport() after ResetAllReports error = %v", err)
+	}
+	if !got.AllowMention || got.SeasonalPoints != 0 {
+		t.Fatalf("ResetAllReports must preserve AllowMention and clear progress: %+v", got)
+	}
+
+	report.SeasonalPoints = 20
+	report.SeasonalActivityCount = 2
+	if err := repo.UpsertReport(ctx, report); err != nil {
+		t.Fatalf("UpsertReport() before archive error = %v", err)
+	}
+	if err := repo.ArchiveSeasonAndReset(ctx, 2); err != nil {
+		t.Fatalf("ArchiveSeasonAndReset() error = %v", err)
+	}
+	got, err = repo.GetReport(ctx, "user1")
+	if err != nil || got == nil {
+		t.Fatalf("GetReport() after ArchiveSeasonAndReset error = %v", err)
+	}
+	if !got.AllowMention || got.SeasonalPoints != 0 {
+		t.Fatalf("ArchiveSeasonAndReset must preserve AllowMention and clear progress: %+v", got)
+	}
+}
+
+func insertTestEvent(t *testing.T, db *sql.DB, eventID, userID string, activityDate time.Time, source, metadataJSON string) {
+	t.Helper()
+	_, err := db.Exec(`
+		INSERT INTO report_events (
+			event_id, user_id, season_number, kind, activity_date,
+			occurred_at_utc, recorded_at_utc, points_delta,
+			regular_count_delta, sidequest_count_delta, source, metadata_json
+		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, eventID, userID, 2, domain.ActivityKindRegularReport, activityDate.Format(time.DateOnly),
+		activityDate.UTC().Format(time.RFC3339), activityDate.UTC().Format(time.RFC3339),
+		10, 1, 0, source, metadataJSON)
+	if err != nil {
+		t.Fatalf("insert report_events %s: %v", eventID, err)
+	}
+}
+
+func TestReportRepository_GetWalkDistanceTotals_AggregatesAndOrders(t *testing.T) {
+	db, repo, cleanup := setupTestDB(t)
+	defer cleanup()
+	ctx := context.Background()
+
+	base := time.Date(2026, time.September, 10, 0, 0, 0, 0, time.UTC)
+	for _, report := range []*domain.Report{
+		{UserID: "u1", Name: "Alice", LastReportDate: base},
+		{UserID: "u2", Name: "Budi", LastReportDate: base},
+	} {
+		if err := repo.UpsertReport(ctx, report); err != nil {
+			t.Fatalf("UpsertReport() error = %v", err)
+		}
+	}
+	insertTestEvent(t, db, "e1", "u1", base, "whatsapp", `{"walk_steps": 4000, "walk_distance_km": 3.5}`)
+	insertTestEvent(t, db, "e2", "u1", base.AddDate(0, 0, 1), "whatsapp", `{"walk_distance_km": 1.5}`)
+	insertTestEvent(t, db, "e3", "u2", base, "whatsapp", `{"walk_distance_km": 4.0}`)
+	insertTestEvent(t, db, "e4", "u2", base, "whatsapp", `{"walk_steps": 4000}`)
+
+	entries, err := repo.GetWalkDistanceTotals(ctx, time.Time{})
+	if err != nil {
+		t.Fatalf("GetWalkDistanceTotals() error = %v", err)
+	}
+	if len(entries) != 2 {
+		t.Fatalf("expected 2 entries, got %+v", entries)
+	}
+	if entries[0].UserID != "u1" || entries[0].Name != "Alice" || math.Abs(entries[0].DistanceKm-5.0) > 1e-9 {
+		t.Fatalf("unexpected first entry: %+v", entries[0])
+	}
+	if entries[1].UserID != "u2" || entries[1].Name != "Budi" || math.Abs(entries[1].DistanceKm-4.0) > 1e-9 {
+		t.Fatalf("unexpected second entry: %+v", entries[1])
+	}
+}
+
+func TestReportRepository_GetWalkDistanceTotals_FiltersBySince(t *testing.T) {
+	db, repo, cleanup := setupTestDB(t)
+	defer cleanup()
+	ctx := context.Background()
+
+	if err := repo.UpsertReport(ctx, &domain.Report{
+		UserID: "u1", Name: "Alice",
+		LastReportDate: time.Date(2026, time.September, 10, 0, 0, 0, 0, time.UTC),
+	}); err != nil {
+		t.Fatalf("UpsertReport() error = %v", err)
+	}
+	oldDate := time.Date(2026, time.August, 30, 0, 0, 0, 0, time.UTC)
+	seasonDate := time.Date(2026, time.September, 1, 0, 0, 0, 0, time.UTC)
+	weekDate := time.Date(2026, time.September, 10, 0, 0, 0, 0, time.UTC)
+	insertTestEvent(t, db, "old", "u1", oldDate, "whatsapp", `{"walk_distance_km": 1.0}`)
+	insertTestEvent(t, db, "season", "u1", seasonDate, "whatsapp", `{"walk_distance_km": 2.0}`)
+	insertTestEvent(t, db, "week", "u1", weekDate, "whatsapp", `{"walk_distance_km": 4.0}`)
+
+	all, err := repo.GetWalkDistanceTotals(ctx, time.Time{})
+	if err != nil || len(all) != 1 || math.Abs(all[0].DistanceKm-7.0) > 1e-9 {
+		t.Fatalf("all-time total wrong: %+v err=%v", all, err)
+	}
+	season, err := repo.GetWalkDistanceTotals(ctx, seasonDate)
+	if err != nil || len(season) != 1 || math.Abs(season[0].DistanceKm-6.0) > 1e-9 {
+		t.Fatalf("season total wrong: %+v err=%v", season, err)
+	}
+	week, err := repo.GetWalkDistanceTotals(ctx, weekDate)
+	if err != nil || len(week) != 1 || math.Abs(week[0].DistanceKm-4.0) > 1e-9 {
+		t.Fatalf("week total wrong: %+v err=%v", week, err)
+	}
+}
+
+func TestReportRepository_GetWalkDistanceTotals_CancelNetsToZero(t *testing.T) {
+	db, repo, cleanup := setupTestDB(t)
+	defer cleanup()
+	ctx := context.Background()
+
+	base := time.Date(2026, time.September, 10, 0, 0, 0, 0, time.UTC)
+	for _, report := range []*domain.Report{
+		{UserID: "u1", Name: "Alice", LastReportDate: base},
+		{UserID: "u2", Name: "Budi", LastReportDate: base},
+	} {
+		if err := repo.UpsertReport(ctx, report); err != nil {
+			t.Fatalf("UpsertReport() error = %v", err)
+		}
+	}
+	insertTestEvent(t, db, "f1", "u1", base, "whatsapp", `{"walk_distance_km": 5.0}`)
+	insertTestEvent(t, db, "c1", "u1", base, "cancel", `{"walk_distance_km": -5.0}`)
+	insertTestEvent(t, db, "f2", "u2", base, "whatsapp", `{"walk_distance_km": 3.0}`)
+	insertTestEvent(t, db, "c2", "u2", base, "cancel", `{"walk_distance_km": -1.0}`)
+
+	entries, err := repo.GetWalkDistanceTotals(ctx, time.Time{})
+	if err != nil {
+		t.Fatalf("GetWalkDistanceTotals() error = %v", err)
+	}
+	if len(entries) != 1 || entries[0].UserID != "u2" || math.Abs(entries[0].DistanceKm-2.0) > 1e-9 {
+		t.Fatalf("expected cancelled u1 omitted and u2 net 2.0, got %+v", entries)
 	}
 }

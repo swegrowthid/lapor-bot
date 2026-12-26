@@ -1,5 +1,6 @@
 export { AppShell } from "./AppShell";
 export type { AppRoute, AppShellProps } from "./AppShell";
+export { BrandMark } from "./BrandMark";
 export { DashboardPage } from "./DashboardPage";
 export { GuildWarPanel, HallOfFamePanel } from "./GamificationPanels";
 export type { DashboardPageProps, DashboardRoute } from "./DashboardPage";

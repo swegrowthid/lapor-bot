@@ -222,10 +222,10 @@ func TestStreak_FirstReport(t *testing.T) {
 		}
 	}
 	// Should also have unlocked the first season badge.
-	if !containsSubstring(msg, "Awakened Hunter") {
-		t.Errorf("Expected message to contain season badge 'Awakened Hunter', got '%s'", msg)
+	if !containsSubstring(msg, "Awakened Challenger") {
+		t.Errorf("Expected message to contain season badge 'Awakened Challenger', got '%s'", msg)
 	}
-	// Points: 10 base + 5 seasonal first + 5 newcomer boost + 5 season catch-up + 10 Awakened Hunter + 25 E-Rank Consistency = 60
+	// Points: 10 base + 5 seasonal first + 5 newcomer boost + 5 season catch-up + 10 Awakened Challenger + 25 E-Rank Consistency = 60
 	if r.SeasonalPoints != 60 {
 		t.Errorf("First report: expected SeasonalPoints=60, got %d", r.SeasonalPoints)
 	}
@@ -630,7 +630,7 @@ func TestReportActivity_SideQuestUsesSameAttributeClassifier(t *testing.T) {
 		Str:            1,
 	}
 
-	msg, err := uc.ExecuteSideQuest(ctx, "fighter", "Fighter", "Side quest: Wall Push-up / Desk Push-up", 1, 3, 0, now)
+	msg, err := uc.ExecuteSideQuest(ctx, "fighter", "Fighter", "Side quest: Wall Push-up / Desk Push-up", 1, 3, 0, 0, now)
 	if err != nil {
 		t.Fatalf("Unexpected error: %v", err)
 	}
@@ -797,7 +797,7 @@ func TestStreakMastersWeekly_TiesByCurrentDailyStreakBeforePoints(t *testing.T) 
 	posSteady := indexOf(result, "Steady")
 	posCurrent := indexOf(result, "Current")
 	if posCurrent < 0 || posSteady < 0 {
-		t.Fatalf("expected both hunters in result, got %q", result)
+		t.Fatalf("expected both challengers in result, got %q", result)
 	}
 	if posCurrent > posSteady {
 		t.Fatalf("expected current daily streak to beat points tie-breaker, got %q", result)
@@ -953,7 +953,7 @@ func TestStreakBonus_SideQuestHasNoStreakBonus(t *testing.T) {
 	}
 	before := repo.reports["u"].SeasonalPoints
 
-	msg, err := uc.ExecuteSideQuest(ctx, "u", "Questor", "Side quest: jalan kaki", 1, 5, 0, time.Now())
+	msg, err := uc.ExecuteSideQuest(ctx, "u", "Questor", "Side quest: jalan kaki", 1, 5, 0, 0, time.Now())
 	if err != nil {
 		t.Fatalf("ExecuteSideQuest: %v", err)
 	}
@@ -1164,7 +1164,7 @@ func TestReportActivity_SideQuestRejectedForUnregisteredUser(t *testing.T) {
 	uc := usecase.NewReportActivityUsecase(repo)
 	ctx := context.Background()
 
-	msg, err := uc.ExecuteSideQuest(ctx, "new", "Baru", "Side quest: Jalan Kaki", 1, 2, 0, time.Now())
+	msg, err := uc.ExecuteSideQuest(ctx, "new", "Baru", "Side quest: Jalan Kaki", 1, 2, 0, 0, time.Now())
 	if err != nil {
 		t.Fatalf("side quest: %v", err)
 	}
@@ -1201,7 +1201,7 @@ func TestReportActivity_SideQuestDoesNotTouchActiveDays(t *testing.T) {
 
 	now := time.Now()
 	// Two completions in one side-quest report (easy 2 + medium 3 = 5 points).
-	if _, err := uc.ExecuteSideQuest(ctx, "u", "Quest", "Side quest: Jalan Kaki, Chair Squat", 2, 5, 0, now); err != nil {
+	if _, err := uc.ExecuteSideQuest(ctx, "u", "Quest", "Side quest: Jalan Kaki, Chair Squat", 2, 5, 0, 0, now); err != nil {
 		t.Fatalf("side quest: %v", err)
 	}
 

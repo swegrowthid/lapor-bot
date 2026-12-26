@@ -192,7 +192,7 @@ func buildSeasonResetAnnouncement(sessionNumber int) string {
 
 🏆 *SEASON %d — START FROM ZERO!* 🏆
 
-Halo semua Hunters! 👋🔥
+Halo semua Challengers! 👋🔥
 
 Season %d kemarin adalah *masa TRIAL & ERROR* — sistem poin dan aturannya masih uji coba. Jadi untuk keadilan bersama, *semua data di-WIPE TOTAL!* 🧹💥
 
@@ -218,7 +218,7 @@ Season %d kemarin adalah *masa TRIAL & ERROR* — sistem poin dan aturannya masi
 
 Halo para pejuang keringat! 🏋️‍♂️
 
-Season perdana telah resmi dimulai. Semua hunter mulai berburu dari titik yang sama! 🎯
+Season perdana telah resmi dimulai. Semua challenger mulai berburu dari titik yang sama! 🎯
 
 🆕 *Season %d dimulai SEKARANG — semua peserta mulai dari titik nol yang sama!* 💪
 

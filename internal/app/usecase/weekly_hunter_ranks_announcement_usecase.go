@@ -37,7 +37,7 @@ func (u *WeeklyHunterRanksAnnouncementUsecase) ExecuteHighlight(ctx context.Cont
 	if len(rows) == 0 {
 		return "", nil
 	}
-	return "🏹 *Top hunter season ini*\n" + strings.Join(rows, "\n"), nil
+	return "🏹 *Top challenger season ini*\n" + strings.Join(rows, "\n"), nil
 }
 
 func (u *WeeklyHunterRanksAnnouncementUsecase) Execute(ctx context.Context, now time.Time) (string, error) {
@@ -52,7 +52,7 @@ func (u *WeeklyHunterRanksAnnouncementUsecase) Execute(ctx context.Context, now 
 	domain.SortReports(reports, domain.SortBySeasonRank)
 
 	var sb strings.Builder
-	sb.WriteString("📢 *Rank Hunter Minggu Ini*\n")
+	sb.WriteString("📢 *Rank Challenger Minggu Ini*\n")
 	sb.WriteString(fmt.Sprintf("Season %d · reset %s", seasonNumber, nextReset.Format("02-01-2006")))
 
 	rows := make([]string, 0, len(reports))
@@ -80,7 +80,7 @@ func (u *WeeklyHunterRanksAnnouncementUsecase) Execute(ctx context.Context, now 
 	}
 
 	if len(rows) == 0 {
-		sb.WriteString("\n\nBelum ada hunter aktif season ini.\nMulai dengan `/lapor`.")
+		sb.WriteString("\n\nBelum ada challenger aktif season ini.\nMulai dengan `/lapor`.")
 		return AppendMotivation(sb.String()), nil
 	}
 

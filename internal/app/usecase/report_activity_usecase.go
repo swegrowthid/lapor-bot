@@ -162,10 +162,10 @@ func (uc *ReportActivityUsecase) ExecuteWithMessage(ctx context.Context, userID,
 	})
 }
 
-// ExecuteSideQuest records a completed side quest batch. walkSteps carries the
-// steps earned through the easy walk quest so they join the same walk-step
-// ledger used by the main /lapor (leaderboard + profile totals).
-func (uc *ReportActivityUsecase) ExecuteSideQuest(ctx context.Context, userID, name, activityText string, completedCount, sideQuestPoints, walkSteps int, now time.Time) (string, error) {
+// ExecuteSideQuest records a completed side quest batch. walkSteps and
+// walkDistanceKm carry the walk earned through the easy cardio quest so they
+// join the same walk ledger used by the main /lapor (leaderboard + totals).
+func (uc *ReportActivityUsecase) ExecuteSideQuest(ctx context.Context, userID, name, activityText string, completedCount, sideQuestPoints, walkSteps int, walkDistanceKm float64, now time.Time) (string, error) {
 	if completedCount < 1 {
 		completedCount = 1
 	}
@@ -175,6 +175,7 @@ func (uc *ReportActivityUsecase) ExecuteSideQuest(ctx context.Context, userID, n
 		now:             now,
 		sideQuestPoints: sideQuestPoints,
 		walkSteps:       walkSteps,
+		walkDistanceKm:  walkDistanceKm,
 	})
 }
 

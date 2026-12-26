@@ -18,6 +18,9 @@ import (
 // hallOfFamePreview is the number of streak champions named in the reminder.
 const hallOfFamePreview = 3
 
+// maxReminderMentions stays well below WhatsApp's 256 MentionedJID limit.
+const maxReminderMentions = 200
+
 type RemindInactiveUsersUsecase struct {
 	repo domain.ReportRepository
 }
@@ -86,17 +89,14 @@ func (u *RemindInactiveUsersUsecase) ExecuteAt(ctx context.Context, client *what
 		}
 	}
 
-	messageText := AppendMotivation(BuildReminderMessage(users, weeklyGroups, hallOfFame, comebackCounts, activeToday))
+	messageText, mentionedJIDs := BuildReminderContent(users, weeklyGroups, hallOfFame, comebackCounts, activeToday)
+	messageText = AppendMotivation(messageText)
 
 	targetJID, err := types.ParseJID(groupID)
 	if err != nil {
 		return "", fmt.Errorf("invalid group ID: %w", err)
 	}
-	// Plain conversation text on purpose: no MentionedJID, so naming people does
-	// not fire a @mention notification on every phone in the group.
-	msg := &waE2E.Message{
-		Conversation: &messageText,
-	}
+	msg := buildReminderWAMessage(messageText, mentionedJIDs)
 
 	_, err = client.SendMessage(ctx, targetJID, msg)
 	if err != nil {
@@ -116,9 +116,24 @@ func BuildReminderMessage(
 	comebackCounts map[string]int,
 	activeToday []*domain.Report,
 ) string {
+	text, _ := BuildReminderContent(users, weeklyGroups, hallOfFame, comebackCounts, activeToday)
+	return text
+}
+
+// BuildReminderContent returns the reminder text and the MentionedJID payload.
+// Opted-in inactive users appear as @<phone> tokens and their JIDs are returned;
+// all other users stay plain display names.
+func BuildReminderContent(
+	users []inactiveUserInfo,
+	weeklyGroups map[int][]inactiveUserInfo,
+	hallOfFame []inactiveUserInfo,
+	comebackCounts map[string]int,
+	activeToday []*domain.Report,
+) (string, []string) {
+	mentionSet, mentionedJIDs := reminderMentions(users)
 	var sb strings.Builder
 
-	sb.WriteString(fmt.Sprintf("📢 *%d hunter belum lapor seminggu*\n", len(users)))
+	sb.WriteString(fmt.Sprintf("📢 *%d challenger belum lapor seminggu*\n", len(users)))
 	sb.WriteString("Cukup ketik `/lapor` untuk mulai lagi.\n")
 
 	// Hall of fame callout: the longest streaks first, capped so the line stays readable.
@@ -130,7 +145,7 @@ func BuildReminderMessage(
 		shown := min(hallOfFamePreview, len(sorted))
 		names := make([]string, 0, shown)
 		for _, u := range sorted[:shown] {
-			names = append(names, fmt.Sprintf("%s (%d mgg)", displayName(u.user), u.user.MaxStreak))
+			names = append(names, fmt.Sprintf("%s (%d mgg)", reminderName(u.user, mentionSet), u.user.MaxStreak))
 		}
 		sb.WriteString("\n⭐ *Mantan juara streak:* ")
 		sb.WriteString(strings.Join(names, ", "))
@@ -140,7 +155,7 @@ func BuildReminderMessage(
 		sb.WriteString("\n")
 	}
 
-	writeWeeklyInactiveGroups(&sb, weeklyGroups)
+	writeWeeklyInactiveGroups(&sb, weeklyGroups, mentionSet)
 	writeActiveTodayAppreciation(&sb, activeToday)
 
 	// Grouped comeback achievement hint
@@ -149,7 +164,7 @@ func BuildReminderMessage(
 		comebackEligible += count
 	}
 	if comebackEligible > 0 {
-		sb.WriteString(fmt.Sprintf("\n💡 *%d hunter* bisa unlock badge comeback.\nLapor hari ini untuk mulai.\n", comebackEligible))
+		sb.WriteString(fmt.Sprintf("\n💡 *%d challenger* bisa unlock badge comeback.\nLapor hari ini untuk mulai.\n", comebackEligible))
 	}
 
 	sb.WriteString("\n✨ Punya job? Cek side quest: `/lapor sidequest`.")
@@ -158,7 +173,37 @@ func BuildReminderMessage(
 	sb.WriteString(BuildWellnessReminder())
 	sb.WriteString("\n\n🌐 Klasemen & stats: lapor-bot.web.id")
 
-	return sb.String()
+	return sb.String(), mentionedJIDs
+}
+
+func reminderMentions(users []inactiveUserInfo) (map[string]bool, []string) {
+	mentionSet := make(map[string]bool)
+	mentionedJIDs := make([]string, 0)
+	for _, u := range users {
+		if u.user == nil || !u.user.AllowMention || u.user.UserID == "" || mentionSet[u.user.UserID] {
+			continue
+		}
+		if len(mentionedJIDs) >= maxReminderMentions {
+			break
+		}
+		mentionSet[u.user.UserID] = true
+		mentionedJIDs = append(mentionedJIDs, types.NewJID(u.user.UserID, types.DefaultUserServer).ToNonAD().String())
+	}
+	return mentionSet, mentionedJIDs
+}
+
+func buildReminderWAMessage(text string, mentionedJIDs []string) *waE2E.Message {
+	if len(mentionedJIDs) == 0 {
+		return &waE2E.Message{Conversation: &text}
+	}
+	return &waE2E.Message{
+		ExtendedTextMessage: &waE2E.ExtendedTextMessage{
+			Text: &text,
+			ContextInfo: &waE2E.ContextInfo{
+				MentionedJID: mentionedJIDs,
+			},
+		},
+	}
 }
 
 func groupInactiveUsersByWeeks(users []inactiveUserInfo) map[int][]inactiveUserInfo {
@@ -181,10 +226,10 @@ func writeActiveTodayAppreciation(sb *strings.Builder, activeToday []*domain.Rep
 		return
 	}
 
-	sb.WriteString(fmt.Sprintf("\n👏 *%d hunter* sudah olahraga hari ini.\n", len(activeToday)))
+	sb.WriteString(fmt.Sprintf("\n👏 *%d challenger* sudah olahraga hari ini.\n", len(activeToday)))
 }
 
-func writeWeeklyInactiveGroups(sb *strings.Builder, groups map[int][]inactiveUserInfo) {
+func writeWeeklyInactiveGroups(sb *strings.Builder, groups map[int][]inactiveUserInfo, mentionSet map[string]bool) {
 	if len(groups) == 0 {
 		return
 	}
@@ -198,7 +243,7 @@ func writeWeeklyInactiveGroups(sb *strings.Builder, groups map[int][]inactiveUse
 	for _, week := range weeks {
 		users := groups[week]
 		sb.WriteString(fmt.Sprintf("\n*%s* (%d)\n", weeklyReminderTitle(week), len(users)))
-		writeNameList(sb, users)
+		writeNameList(sb, users, mentionSet)
 	}
 }
 
@@ -214,21 +259,28 @@ func weeklyReminderTitle(week int) string {
 }
 
 // writeNameList writes a compact comma-separated list of display names.
-func writeNameList(sb *strings.Builder, users []inactiveUserInfo) {
+func writeNameList(sb *strings.Builder, users []inactiveUserInfo, mentionSet map[string]bool) {
 	for i, u := range users {
 		if i > 0 {
 			sb.WriteString(", ")
 		}
-		sb.WriteString(displayName(u.user))
+		sb.WriteString(reminderName(u.user, mentionSet))
 	}
 	sb.WriteString("\n")
 }
 
-// displayName returns the hunter's chosen name, never the phone number.
+func reminderName(report *domain.Report, mentionSet map[string]bool) string {
+	if report != nil && report.AllowMention && mentionSet[report.UserID] {
+		return "@" + report.UserID
+	}
+	return displayName(report)
+}
+
+// displayName returns the challenger's chosen name, never the phone number.
 func displayName(report *domain.Report) string {
 	name := strings.TrimSpace(report.Name)
 	if name == "" || isPhoneNumber(name) {
-		return "hunter tanpa nama"
+		return "challenger tanpa nama"
 	}
 	return name
 }

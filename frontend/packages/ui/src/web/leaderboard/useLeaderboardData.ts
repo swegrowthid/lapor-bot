@@ -4,6 +4,7 @@ import type {
   LeaderboardTab,
   AttributeTab,
   StreakTab,
+  WalkTab,
   LeaderboardSortKey,
 } from "@lapor-bot/shared";
 import {
@@ -12,6 +13,7 @@ import {
   hasStreakActivity,
   hasAttributeActivity,
   hasWalkActivity,
+  hasWalkDistanceActivity,
   currentDailyStreak,
   longestDailyStreak,
   getAttributeAverage,
@@ -49,6 +51,7 @@ function buildSortGetters(
   activeTab: LeaderboardTab,
   streakTab: StreakTab,
   attributeTab: AttributeTab,
+  walkTab: WalkTab,
 ): Record<string, (r: EnrichedReport) => number> {
   switch (activeTab) {
     case "seasonal":
@@ -76,6 +79,13 @@ function buildSortGetters(
         "Estimasi Poin": (r) => r.estimated_weekly_points,
       };
     case "walk":
+      if (walkTab === "distance") {
+        return {
+          "Jarak Minggu Ini": (r) => r.week_walk_distance_km ?? 0,
+          "Jarak Season": (r) => r.seasonal_walk_distance_km ?? 0,
+          "Jarak Total": (r) => r.walk_distance_total_km ?? 0,
+        };
+      }
       return {
         "Langkah Minggu Ini": (r) => r.week_walk_steps ?? 0,
         "Langkah Season": (r) => r.seasonal_walk_steps ?? 0,
@@ -108,6 +118,8 @@ export interface LeaderboardData {
   setAttributeTab: (tab: AttributeTab) => void;
   streakTab: StreakTab;
   setStreakTab: (tab: StreakTab) => void;
+  walkTab: WalkTab;
+  setWalkTab: (tab: WalkTab) => void;
   sortColumn: string | null;
   sortDir: SortDir;
   sortKeys: string[];
@@ -127,13 +139,14 @@ export function useLeaderboardData(hunters: EnrichedReport[]): LeaderboardData {
   const [activeTab, setActiveTab] = useState<LeaderboardTab>("seasonal");
   const [attributeTab, setAttributeTab] = useState<AttributeTab>("overall");
   const [streakTab, setStreakTab] = useState<StreakTab>("weekly");
+  const [walkTab, setWalkTab] = useState<WalkTab>("steps");
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
 
   const sortGetters = useMemo(
-    () => buildSortGetters(activeTab, streakTab, attributeTab),
-    [activeTab, streakTab, attributeTab],
+    () => buildSortGetters(activeTab, streakTab, attributeTab, walkTab),
+    [activeTab, streakTab, attributeTab, walkTab],
   );
   const sortKeys = useMemo(() => Object.keys(sortGetters), [sortGetters]);
 
@@ -152,12 +165,16 @@ export function useLeaderboardData(hunters: EnrichedReport[]): LeaderboardData {
         ? ATTRIBUTE_TAB_TO_SORT_KEY[attributeTab]
         : activeTab === "streak" && streakTab === "daily"
           ? "daily_streak"
-          : TAB_SORT_KEY[activeTab];
+          : activeTab === "walk" && walkTab === "distance"
+            ? "walk_distance"
+            : TAB_SORT_KEY[activeTab];
 
     const passesTabFilter =
       activeTab === "streak" && streakTab === "daily"
         ? (h: EnrichedReport) => currentDailyStreak(h) > 0
-        : TAB_FILTER[activeTab];
+        : activeTab === "walk" && walkTab === "distance"
+          ? hasWalkDistanceActivity
+          : TAB_FILTER[activeTab];
     const filtered = hunters.filter(
       (h) => passesTabFilter(h) && matchesSearch(h) && matchesJob(h),
     );
@@ -175,6 +192,7 @@ export function useLeaderboardData(hunters: EnrichedReport[]): LeaderboardData {
     activeTab,
     attributeTab,
     streakTab,
+    walkTab,
     search,
     selectedJob,
     sortColumn,
@@ -225,6 +243,8 @@ export function useLeaderboardData(hunters: EnrichedReport[]): LeaderboardData {
     setAttributeTab,
     streakTab,
     setStreakTab,
+    walkTab,
+    setWalkTab,
     sortColumn,
     sortDir,
     sortKeys,
