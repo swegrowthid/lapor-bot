@@ -530,7 +530,7 @@ func enrichReportWithMasking(r *domain.Report, today time.Time, weekActivity []b
 		jobTrait = job.Trait
 	}
 
-	var achs []string
+	achs := make([]string, 0)
 	if r.Achievements != "" {
 		for _, a := range strings.Split(r.Achievements, ",") {
 			a = strings.TrimSpace(a)
@@ -540,7 +540,7 @@ func enrichReportWithMasking(r *domain.Report, today time.Time, weekActivity []b
 		}
 	}
 
-	var seasonalAchs []string
+	seasonalAchs := make([]string, 0)
 	if r.SeasonalAchievements != "" {
 		for _, a := range strings.Split(r.SeasonalAchievements, ",") {
 			a = strings.TrimSpace(a)
