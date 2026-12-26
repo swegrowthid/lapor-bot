@@ -1526,3 +1526,43 @@ func TestReportRepository_GetWalkDistanceTotals_CancelNetsToZero(t *testing.T) {
 		t.Fatalf("expected cancelled u1 omitted and u2 net 2.0, got %+v", entries)
 	}
 }
+
+func TestReportRepository_BackfillHistoricalWalkCancelDistance(t *testing.T) {
+	db, repo, cleanup := setupTestDB(t)
+	defer cleanup()
+	ctx := context.Background()
+
+	base := time.Date(2026, time.September, 10, 0, 0, 0, 0, time.UTC)
+	for _, report := range []*domain.Report{
+		{UserID: "u1", Name: "Alice", LastReportDate: base},
+		{UserID: "u2", Name: "Budi", LastReportDate: base},
+	} {
+		if err := repo.UpsertReport(ctx, report); err != nil {
+			t.Fatalf("UpsertReport() error = %v", err)
+		}
+	}
+	insertTestEvent(t, db, "hf1", "u1", base, "whatsapp", `{"walk_steps": 6500, "walk_distance_km": 5.0}`)
+	insertTestEvent(t, db, "hc1", "u1", base, "cancel", `{"walk_steps": -6500}`)
+	insertTestEvent(t, db, "hf2", "u2", base, "whatsapp", `{"walk_steps": 4000, "walk_distance_km": 3.1}`)
+	insertTestEvent(t, db, "hf3", "u2", base, "whatsapp", `{"walk_steps": 3000, "walk_distance_km": 2.4}`)
+	insertTestEvent(t, db, "hc2", "u2", base, "cancel", `{"walk_steps": -3000}`)
+
+	if err := repo.InitTable(ctx); err != nil {
+		t.Fatalf("InitTable() backfill error = %v", err)
+	}
+	entries, err := repo.GetWalkDistanceTotals(ctx, time.Time{})
+	if err != nil {
+		t.Fatalf("GetWalkDistanceTotals() error = %v", err)
+	}
+	if len(entries) != 1 || entries[0].UserID != "u2" || math.Abs(entries[0].DistanceKm-3.1) > 1e-9 {
+		t.Fatalf("expected historical cancel netting to leave only u2 at 3.1 km, got %+v", entries)
+	}
+
+	var cancelDistance float64
+	if err := db.QueryRowContext(ctx, `SELECT CAST(json_extract(metadata_json, '$.walk_distance_km') AS REAL) FROM report_events WHERE event_id = 'hc1'`).Scan(&cancelDistance); err != nil {
+		t.Fatalf("read backfilled cancel distance: %v", err)
+	}
+	if math.Abs(cancelDistance+5.0) > 1e-9 {
+		t.Fatalf("backfilled cancel distance = %v, want -5", cancelDistance)
+	}
+}

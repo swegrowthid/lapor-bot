@@ -10,7 +10,8 @@ import (
 
 type mentionRepoStub struct {
 	domain.ReportRepository
-	report *domain.Report
+	report       *domain.Report
+	upsertCalled bool
 }
 
 func (r *mentionRepoStub) GetReport(ctx context.Context, userID string) (*domain.Report, error) {
@@ -18,8 +19,17 @@ func (r *mentionRepoStub) GetReport(ctx context.Context, userID string) (*domain
 }
 
 func (r *mentionRepoStub) UpsertReport(ctx context.Context, report *domain.Report) error {
+	r.upsertCalled = true
 	r.report = report
 	return nil
+}
+
+func (r *mentionRepoStub) UpdateAllowMention(ctx context.Context, userID string, allowMention bool) (bool, error) {
+	if r.report == nil || r.report.UserID != userID {
+		return false, nil
+	}
+	r.report.AllowMention = allowMention
+	return true, nil
 }
 
 func TestUpdateMentionUsecase_TogglesPreference(t *testing.T) {
@@ -30,6 +40,9 @@ func TestUpdateMentionUsecase_TogglesPreference(t *testing.T) {
 	msg, err := uc.Execute(ctx, "user1", true)
 	if err != nil {
 		t.Fatalf("Execute(true) error = %v", err)
+	}
+	if repo.upsertCalled {
+		t.Fatal("mention update must not rewrite the full report snapshot")
 	}
 	if !repo.report.AllowMention {
 		t.Fatal("AllowMention must be true after enabling")

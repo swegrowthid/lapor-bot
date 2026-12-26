@@ -262,3 +262,20 @@ func TestHandleGetUserByPhone_ReturnsMentionAndDistanceFields(t *testing.T) {
 			resp.WalkStepsTotal, resp.SeasonalWalkSteps, resp.WeekWalkSteps)
 	}
 }
+
+func TestBuildDailyActivityUsesRealDailyCounts(t *testing.T) {
+	today := time.Date(2026, time.September, 10, 0, 0, 0, 0, time.UTC)
+	dates := []time.Time{today.AddDate(0, 0, -2), today.AddDate(0, 0, -1), today}
+	counts := map[string]int{
+		dates[0].Format(time.DateOnly): 1,
+		dates[1].Format(time.DateOnly): 2,
+		dates[2].Format(time.DateOnly): 3,
+	}
+	activity, activeDays, _, _ := buildDailyActivity(dates, today, 3, counts)
+	if activeDays != 3 {
+		t.Fatalf("activeDays = %d, want 3", activeDays)
+	}
+	if len(activity) != 3 || activity[0].Count != 1 || activity[1].Count != 2 || activity[2].Count != 3 {
+		t.Fatalf("daily counts wrong: %+v", activity)
+	}
+}

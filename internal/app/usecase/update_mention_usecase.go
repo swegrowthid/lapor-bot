@@ -16,17 +16,12 @@ func NewUpdateMentionUsecase(repo domain.ReportRepository) *UpdateMentionUsecase
 }
 
 func (uc *UpdateMentionUsecase) Execute(ctx context.Context, userID string, allowMention bool) (string, error) {
-	report, err := uc.repo.GetReport(ctx, userID)
+	updated, err := uc.repo.UpdateAllowMention(ctx, userID, allowMention)
 	if err != nil {
 		return "", err
 	}
-	if report == nil {
+	if !updated {
 		return "", fmt.Errorf("user tidak ditemukan")
-	}
-
-	report.AllowMention = allowMention
-	if err := uc.repo.UpsertReport(ctx, report); err != nil {
-		return "", err
 	}
 
 	if allowMention {

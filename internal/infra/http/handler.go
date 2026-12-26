@@ -361,7 +361,7 @@ func buildWeekActivity(activityDates []time.Time, weekStart time.Time) ([]bool, 
 	return activity, activeDays
 }
 
-func buildDailyActivity(activityDates []time.Time, today time.Time, days int) ([]DailyActivity, int, int, int) {
+func buildDailyActivity(activityDates []time.Time, today time.Time, days int, dailyCounts map[string]int) ([]DailyActivity, int, int, int) {
 	activeDates := make(map[string]bool, len(activityDates))
 	for _, date := range activityDates {
 		activeDates[date.Format(time.DateOnly)] = true
@@ -375,7 +375,10 @@ func buildDailyActivity(activityDates []time.Time, today time.Time, days int) ([
 		active := activeDates[date.Format(time.DateOnly)]
 		count := 0
 		if active {
-			count = 1
+			count = dailyCounts[date.Format(time.DateOnly)]
+			if count <= 0 {
+				count = 1
+			}
 			activeDays++
 		}
 		activity = append(activity, DailyActivity{
@@ -413,7 +416,7 @@ func buildDailyActivity(activityDates []time.Time, today time.Time, days int) ([
 }
 
 func buildDailyStreaks(activityDates []time.Time, today time.Time) (int, int) {
-	_, _, currentStreak, longestStreak := buildDailyActivity(activityDates, today, 1)
+	_, _, currentStreak, longestStreak := buildDailyActivity(activityDates, today, 1, nil)
 	return currentStreak, longestStreak
 }
 
@@ -641,6 +644,18 @@ func (s *Server) fetchWalkDistanceMap(ctx context.Context, since time.Time) map[
 		}
 	}
 	return m
+}
+
+func (s *Server) fetchDailyActivityCounts(ctx context.Context, userID string, today time.Time) (map[string]int, error) {
+	entries, err := s.repo.GetUserDailyActivityCounts(ctx, userID, today.AddDate(0, 0, -34), today)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int, len(entries))
+	for _, entry := range entries {
+		counts[entry.Date] = entry.Count
+	}
+	return counts, nil
 }
 
 func (s *Server) applyUserWalkStats(ctx context.Context, enriched *EnrichedReport, report *domain.Report, now time.Time) {
@@ -876,7 +891,12 @@ func (s *Server) HandleGetUser(w http.ResponseWriter, r *http.Request) {
 	}
 	weekActivity, weekActiveDays := buildWeekActivity(activityDates, weekStart)
 	enriched := enrichReportWithMasking(report, today, weekActivity, weekActiveDays, false)
-	dailyActivity, activeDaysInWindow, currentDailyStreak, longestDailyStreak := buildDailyActivity(activityDates, today, 35)
+	dailyCounts, err := s.fetchDailyActivityCounts(r.Context(), report.UserID, today)
+	if err != nil {
+		s.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	dailyActivity, activeDaysInWindow, currentDailyStreak, longestDailyStreak := buildDailyActivity(activityDates, today, 35, dailyCounts)
 	enriched.DailyActivity = dailyActivity
 	enriched.ActiveDaysInWindow = activeDaysInWindow
 	enriched.CurrentDailyStreak = currentDailyStreak
@@ -1156,7 +1176,12 @@ func (s *Server) HandleGetUserByPhone(w http.ResponseWriter, r *http.Request) {
 	}
 	weekActivity, weekActiveDays := buildWeekActivity(activityDates, weekStart)
 	enriched := enrichReportWithMasking(report, today, weekActivity, weekActiveDays, false)
-	dailyActivity, activeDaysInWindow, currentDailyStreak, longestDailyStreak := buildDailyActivity(activityDates, today, 35)
+	dailyCounts, err := s.fetchDailyActivityCounts(r.Context(), report.UserID, today)
+	if err != nil {
+		s.writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	dailyActivity, activeDaysInWindow, currentDailyStreak, longestDailyStreak := buildDailyActivity(activityDates, today, 35, dailyCounts)
 	enriched.DailyActivity = dailyActivity
 	enriched.ActiveDaysInWindow = activeDaysInWindow
 	enriched.CurrentDailyStreak = currentDailyStreak

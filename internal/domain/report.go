@@ -57,6 +57,11 @@ type WalkDistanceEntry struct {
 	DistanceKm float64
 }
 
+type DailyActivityCountEntry struct {
+	Date  string
+	Count int
+}
+
 type ActivityLeaderboardEntry struct {
 	UserID        string
 	Name          string
@@ -515,6 +520,8 @@ type ReportRepository interface {
 	// GetWalkDistanceTotals aggregates net walking distance per user since
 	// the given date (zero time = all-time) from report_events metadata.
 	GetWalkDistanceTotals(ctx context.Context, since time.Time) ([]WalkDistanceEntry, error)
+	UpdateAllowMention(ctx context.Context, userID string, allowMention bool) (bool, error)
+	GetUserDailyActivityCounts(ctx context.Context, userID string, startDate, endDate time.Time) ([]DailyActivityCountEntry, error)
 
 	GetDailyActivityCount(ctx context.Context, userID string, date time.Time) (int, error)
 	GetDailyActivityCountByKind(ctx context.Context, userID string, date time.Time, kind string) (int, error)
