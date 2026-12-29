@@ -542,6 +542,7 @@ export function PersonalPage({
             streakWeeks={localUser.streak}
             longestDailyStreak={localUser.longest_daily_streak ?? 0}
             todayStr={todayStr}
+            streakFreezes={localUser.streak_freezes ?? 0}
           />
 
           {/* Weekly target - atur, lacak, raih */}

@@ -1,7 +1,12 @@
-import { Flame } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { DailyActivity } from "@lapor-bot/shared";
 import { useLanguage, useTranslation } from "@lapor-bot/i18n";
+import fireIcon from "./assets/streak-icons/1f525.svg";
+import muscleIcon from "./assets/streak-icons/1f4aa.svg";
+import medalIcon from "./assets/streak-icons/1f3c5.svg";
+import trophyIcon from "./assets/streak-icons/1f3c6.svg";
+import snowflakeIcon from "./assets/streak-icons/2744.svg";
+import zzzIcon from "./assets/streak-icons/1f4a4.svg";
 
 const DAY_KEYS = [
   "personal.days.sun",
@@ -13,11 +18,32 @@ const DAY_KEYS = [
   "personal.days.sat",
 ] as const;
 
+const MILESTONES = [
+  { threshold: 7, icon: fireIcon, labelKey: "personal.streakMap.milestone7" },
+  {
+    threshold: 14,
+    icon: muscleIcon,
+    labelKey: "personal.streakMap.milestone14",
+  },
+  {
+    threshold: 30,
+    icon: trophyIcon,
+    labelKey: "personal.streakMap.milestone30",
+  },
+] as const;
+
+interface LegendLevel {
+  label: string;
+  className: string;
+  icon?: string;
+}
+
 interface StreakMapProps {
   dailyActivity: DailyActivity[];
   streakWeeks: number;
   longestDailyStreak: number;
   todayStr: string;
+  streakFreezes?: number;
 }
 
 function formatDate(date: string, locale: string) {
@@ -65,13 +91,15 @@ export function StreakMap({
   streakWeeks,
   longestDailyStreak,
   todayStr,
+  streakFreezes = 0,
 }: StreakMapProps) {
   const { t } = useTranslation();
   const { locale } = useLanguage();
-  const legendLevels = [
+  const legendLevels: LegendLevel[] = [
     {
       label: t("personal.streakMap.rest"),
       className: "border-border-soft bg-panel",
+      icon: zzzIcon,
     },
     { label: "1x", className: "border-positive/50 bg-positive-soft" },
     { label: "2x", className: "border-positive bg-positive" },
@@ -81,12 +109,9 @@ export function StreakMap({
   const weeks = chunkWeeks(dailyActivity);
   const startDate = dailyActivity[0]?.date;
   const endDate = dailyActivity.at(-1)?.date;
-  const startDay = startDate
-    ? new Date(`${startDate}T00:00:00`).getDay()
-    : 0;
-  const rowLabels = Array.from(
-    { length: 7 },
-    (_, index) => t(DAY_KEYS[(startDay + index) % 7]),
+  const startDay = startDate ? new Date(`${startDate}T00:00:00`).getDay() : 0;
+  const rowLabels = Array.from({ length: 7 }, (_, index) =>
+    t(DAY_KEYS[(startDay + index) % 7]),
   );
 
   return (
@@ -95,7 +120,13 @@ export function StreakMap({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-yellow text-on-fill shadow-sm">
-              <Flame size={20} strokeWidth={2.5} aria-hidden="true" />
+              <img
+                src={fireIcon}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="h-[22px] w-[22px] object-contain"
+              />
             </span>
             <div>
               <h3 className="text-lg font-bold tracking-tight text-ink">
@@ -112,22 +143,113 @@ export function StreakMap({
             </div>
           </div>
 
-          <div className="flex items-stretch gap-2">
-            <div className="rounded-none border border-border bg-accent px-3 py-2 text-accent-fg shadow-sm">
-              <div className="label-mono text-[10px] opacity-80">
-                {t("personal.streakMap.weeklyStreak")}
+          <div className="flex flex-col items-stretch gap-2">
+            <div className="flex items-stretch gap-2">
+              <div className="rounded-none border border-border bg-accent px-3 py-2 text-accent-fg shadow-sm">
+                <div className="label-mono text-[10px] opacity-80">
+                  {t("personal.streakMap.weeklyStreak")}
+                </div>
+                <div className="mt-1 flex items-center gap-1.5 text-2xl font-bold leading-none tabular-nums">
+                  <img
+                    src={fireIcon}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    className="h-[18px] w-[18px] shrink-0 object-contain"
+                  />
+                  <span>
+                    {t("personal.streakMap.weeks", { count: streakWeeks })}
+                  </span>
+                </div>
               </div>
-              <div className="mt-1 text-2xl font-bold leading-none tabular-nums">
-                {t("personal.streakMap.weeks", { count: streakWeeks })}
+              <div className="rounded-none border border-border bg-gold-soft px-3 py-2 shadow-sm">
+                <div className="label-mono text-[10px] text-gold">
+                  {t("personal.streakMap.dailyRecord")}
+                </div>
+                <div className="mt-1 flex items-center gap-1.5 text-2xl font-bold leading-none text-ink tabular-nums">
+                  <img
+                    src={medalIcon}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    className="h-[18px] w-[18px] shrink-0 object-contain"
+                  />
+                  <span>
+                    {t("personal.streakMap.days", {
+                      count: longestDailyStreak,
+                    })}
+                  </span>
+                </div>
               </div>
             </div>
-            <div className="rounded-none border border-border bg-gold-soft px-3 py-2 shadow-sm">
-              <div className="label-mono text-[10px] text-gold">
-                {t("personal.streakMap.dailyRecord")}
-              </div>
-              <div className="mt-1 text-2xl font-bold leading-none text-ink tabular-nums">
-                {t("personal.streakMap.days", { count: longestDailyStreak })}
-              </div>
+
+            <div
+              role="group"
+              aria-label={t("personal.streakMap.milestones")}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              <span className="label-mono text-[9px] uppercase tracking-wide text-ink-muted">
+                {t("personal.streakMap.milestones")}
+              </span>
+              {MILESTONES.map((milestone) => {
+                const unlocked = longestDailyStreak >= milestone.threshold;
+                const name = unlocked
+                  ? t("personal.streakMap.milestoneUnlocked", {
+                      count: milestone.threshold,
+                    })
+                  : t("personal.streakMap.milestoneLocked", {
+                      count: milestone.threshold,
+                    });
+                return (
+                  <span
+                    key={milestone.threshold}
+                    role="img"
+                    aria-label={name}
+                    title={name}
+                    className={`flex items-center gap-1 rounded-none border px-1.5 py-1 transition-transform hover:scale-105 motion-reduce:transition-none ${
+                      unlocked
+                        ? "border-positive/60 bg-accent-soft text-positive"
+                        : "border-dashed border-border bg-panel text-ink-faint"
+                    }`}
+                  >
+                    <img
+                      src={milestone.icon}
+                      alt=""
+                      aria-hidden="true"
+                      draggable={false}
+                      className={`h-3.5 w-3.5 shrink-0 object-contain ${
+                        unlocked ? "" : "grayscale opacity-40"
+                      }`}
+                    />
+                    <span className="label-mono text-[10px] leading-none tabular-nums">
+                      {t(milestone.labelKey)}
+                    </span>
+                  </span>
+                );
+              })}
+              {streakFreezes > 0 && (
+                <span
+                  role="img"
+                  aria-label={t("personal.streakMap.freezeAria", {
+                    count: streakFreezes,
+                  })}
+                  title={t("personal.streakMap.freezeAria", {
+                    count: streakFreezes,
+                  })}
+                  className="flex items-center gap-1 rounded-none border border-border bg-panel px-1.5 py-1 text-ink shadow-sm"
+                >
+                  <img
+                    src={snowflakeIcon}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    className="h-3.5 w-3.5 shrink-0 object-contain"
+                  />
+                  <span className="label-mono text-[10px] leading-none tabular-nums">
+                    {streakFreezes} {t("personal.streakMap.freezeLabel")}
+                  </span>
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -260,13 +382,21 @@ export function StreakMap({
           >
             {legendLevels.map((item) => (
               <span key={item.label} className="flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className={`h-3 w-3 border ${item.className}`}
-                />
-                <span className="label-mono text-[9px]">
-                  {item.label}
-                </span>
+                {item.icon ? (
+                  <img
+                    src={item.icon}
+                    alt=""
+                    aria-hidden="true"
+                    draggable={false}
+                    className="h-3.5 w-3.5 object-contain"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={`h-3 w-3 border ${item.className}`}
+                  />
+                )}
+                <span className="label-mono text-[9px]">{item.label}</span>
               </span>
             ))}
             <span className="flex items-center gap-1.5">

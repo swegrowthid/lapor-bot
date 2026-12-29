@@ -135,7 +135,7 @@ Aplikasi ini menggunakan arsitektur monorepo untuk frontend dan backend Go:
 
 ## Atribusi
 
-Job icons use Twemoji graphics by Twitter, Inc and other contributors, licensed under CC-BY 4.0.
+Job icons and streak map emotes use Twemoji graphics by Twitter, Inc and other contributors, licensed under CC-BY 4.0.
 
 ## Troubleshooting
 
