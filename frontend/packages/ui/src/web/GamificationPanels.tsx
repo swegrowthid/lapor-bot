@@ -1,10 +1,6 @@
 import { useState } from "react";
 import { CalendarDays, Trophy } from "lucide-react";
-import {
-  intlLocale,
-  useLanguage,
-  useTranslation,
-} from "@lapor-bot/i18n";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
 import { useGuildWar, useHallOfFame } from "@lapor-bot/shared";
 import { JobIcon } from "./JobIcon";
 
@@ -21,8 +17,7 @@ function currentMonth(locale: string) {
 
 export function GuildWarPanel() {
   const { t } = useTranslation();
-  const { language } = useLanguage();
-  const locale = intlLocale(language);
+  const { locale } = useLanguage();
   const [month, setMonth] = useState(() => currentMonth(locale));
   const query = useGuildWar(month);
   const result = query.data;

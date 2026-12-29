@@ -20,7 +20,6 @@ export const common = {
   },
   language: {
     label: "Change language",
-    switchTo: "Change language to {{language}}",
   },
   profile: {
     open: "Open my profile",
@@ -46,8 +45,6 @@ export const common = {
     save: "Save",
     cancel: "Cancel",
     close: "Close",
-    back: "Back",
     retry: "Retry",
-    loading: "Loading...",
   },
 };

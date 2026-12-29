@@ -1,12 +1,7 @@
 import { Flame } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { DailyActivity } from "@lapor-bot/shared";
-import {
-  DEFAULT_LANGUAGE,
-  intlLocale,
-  normalizeLanguage,
-  useTranslation,
-} from "@lapor-bot/i18n";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
 
 const DAY_KEYS = [
   "personal.days.sun",
@@ -17,19 +12,6 @@ const DAY_KEYS = [
   "personal.days.fri",
   "personal.days.sat",
 ] as const;
-
-interface LegendLevel {
-  labelKey?: "personal.streakMap.rest";
-  label?: string;
-  className: string;
-}
-
-const LEGEND_LEVELS: LegendLevel[] = [
-  { labelKey: "personal.streakMap.rest", className: "border-border-soft bg-panel" },
-  { label: "1x", className: "border-positive/50 bg-positive-soft" },
-  { label: "2x", className: "border-positive bg-positive" },
-  { label: "3x+", className: "border-border bg-accent" },
-];
 
 interface StreakMapProps {
   dailyActivity: DailyActivity[];
@@ -84,8 +66,17 @@ export function StreakMap({
   longestDailyStreak,
   todayStr,
 }: StreakMapProps) {
-  const { t, i18n } = useTranslation();
-  const locale = intlLocale(normalizeLanguage(i18n.language) ?? DEFAULT_LANGUAGE);
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
+  const legendLevels = [
+    {
+      label: t("personal.streakMap.rest"),
+      className: "border-border-soft bg-panel",
+    },
+    { label: "1x", className: "border-positive/50 bg-positive-soft" },
+    { label: "2x", className: "border-positive bg-positive" },
+    { label: "3x+", className: "border-border bg-accent" },
+  ];
   const activeDays = dailyActivity.filter((day) => day.active).length;
   const weeks = chunkWeeks(dailyActivity);
   const startDate = dailyActivity[0]?.date;
@@ -267,17 +258,14 @@ export function StreakMap({
             className="flex flex-wrap items-center gap-2"
             aria-label={t("personal.streakMap.legendLabel")}
           >
-            {LEGEND_LEVELS.map((item) => (
-              <span
-                key={item.labelKey ?? item.label}
-                className="flex items-center gap-1.5"
-              >
+            {legendLevels.map((item) => (
+              <span key={item.label} className="flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
                   className={`h-3 w-3 border ${item.className}`}
                 />
                 <span className="label-mono text-[9px]">
-                  {item.labelKey ? t(item.labelKey) : item.label}
+                  {item.label}
                 </span>
               </span>
             ))}

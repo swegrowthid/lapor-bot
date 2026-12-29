@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
 import type { TFunction } from "i18next";
-import { intlLocaleFor, useTranslation } from "@lapor-bot/i18n";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
 import {
   useRepositories,
   clampAttribute,
@@ -194,8 +194,8 @@ export function PersonalPage({
   onLogout,
   onUserRefresh,
 }: PersonalPageProps) {
-  const { t, i18n } = useTranslation();
-  const locale = intlLocaleFor(i18n.language);
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
   const { reports: repo } = useRepositories();
 
   // inline edit states

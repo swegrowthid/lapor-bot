@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRepositories } from "@lapor-bot/shared";
 import type { StravaStatus } from "@lapor-bot/shared";
-import {
-  DEFAULT_LANGUAGE,
-  intlLocale,
-  normalizeLanguage,
-  useTranslation,
-} from "@lapor-bot/i18n";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
 
 interface StravaConnectPanelProps {
   onMessage?: (message: string, tone?: "success" | "error") => void;
@@ -28,10 +23,8 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
-  const { t, i18n } = useTranslation();
-  const locale = intlLocale(
-    normalizeLanguage(i18n.language) ?? DEFAULT_LANGUAGE,
-  );
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
   const { reports: repo } = useRepositories();
   const [status, setStatus] = useState<StravaStatus | null>(null);
   const [loading, setLoading] = useState(true);

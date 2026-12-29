@@ -160,7 +160,6 @@ export const personal: TranslationShape<Translation["personal"]> = {
     placeholderToday: "Apa aktivitasmu hari ini?",
     placeholderBackfill: "Aktivitas tanggal {{date}}?",
     submit: "Lapor",
-    defaultMessage: "Olahraga",
     sendFailed: "Gagal mengirim laporan",
     sideQuestFailed: "Gagal mengirim side quest",
     chips: {

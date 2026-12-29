@@ -12,12 +12,10 @@ import {
   Activity,
 } from "lucide-react";
 import type { ReportResult } from "@lapor-bot/shared";
-import {
-  DEFAULT_LANGUAGE,
-  intlLocale,
-  normalizeLanguage,
-  useTranslation,
-} from "@lapor-bot/i18n";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
+
+/** Default payload for an empty quick report. The bot parses Indonesian keywords. */
+const DEFAULT_REPORT_MESSAGE = "Olahraga";
 
 export interface QuickReportCallbacks {
   /** date is YYYY-MM-DD for backfill (max 7 days back); omit for today. */
@@ -108,10 +106,8 @@ export function QuickReport({
   callbacks,
   hasReportedToday,
 }: QuickReportProps) {
-  const { t, i18n } = useTranslation();
-  const locale = intlLocale(
-    normalizeLanguage(i18n.language) ?? DEFAULT_LANGUAGE,
-  );
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
   const [message, setMessage] = useState("");
   const todayJakarta = jakartaToday();
   const [reportDate, setReportDate] = useState(todayJakarta);
@@ -140,7 +136,9 @@ export function QuickReport({
     setFeedback(null);
     try {
       const result = await callbacks.createReport(
-        text || t("personal.quickReport.defaultMessage"),
+        // The bot matches Indonesian activity keywords, so the default payload
+        // stays Indonesian like the other quick report messages.
+        text || DEFAULT_REPORT_MESSAGE,
         isBackfill ? reportDate : undefined,
       );
       showFeedback(result.message, "success");

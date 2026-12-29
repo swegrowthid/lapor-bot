@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import {
   DEFAULT_LANGUAGE,
+  intlLocale,
   normalizeLanguage,
   writeStoredLanguage,
   type Language,
@@ -9,6 +10,8 @@ import {
 
 export interface UseLanguageResult {
   language: Language;
+  /** BCP 47 locale for Intl.NumberFormat and Intl.DateTimeFormat. */
+  locale: string;
   setLanguage: (language: Language) => void;
 }
 
@@ -24,5 +27,5 @@ export function useLanguage(): UseLanguageResult {
     [i18n],
   );
 
-  return { language, setLanguage };
+  return { language, locale: intlLocale(language), setLanguage };
 }

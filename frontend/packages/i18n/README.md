@@ -5,11 +5,13 @@ Two languages: Indonesian (`id`, default) and English (`en`).
 ## Use it in a component
 
 ```tsx
-import { useTranslation, intlLocaleFor } from "@lapor-bot/i18n";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
 
-const { t, i18n } = useTranslation();
-const locale = intlLocaleFor(i18n.language); // "id-ID" or "en-US"
+const { t } = useTranslation();
+const { locale } = useLanguage(); // "id-ID" or "en-US"
 ```
+
+Outside a React hook, call `intlLocaleFor(i18n.language)`.
 
 Keys are type-checked. A wrong or missing key fails the build.
 
@@ -24,10 +26,11 @@ Keys are type-checked. A wrong or missing key fails the build.
 ## Rules
 
 - No plural suffixes (`_one`, `_other`). Use `{{count}}` and a neutral wording.
-- Keep `t()` keys as string literals. Never pass a variable key.
+- A `t()` key is a string literal or a typed literal union (`as const`). Never pass a plain `string`.
 - Brand names, WhatsApp commands such as `/lapor`, and backend data stay as they are.
-- Format numbers and dates with `intlLocaleFor(i18n.language)`.
+- Format numbers and dates with `useLanguage().locale`.
   Use `formatSteps(value, locale)` and `formatDistance(km, locale)` from `@lapor-bot/shared`.
+- Text that goes to the WhatsApp bot stays Indonesian, because the bot parses Indonesian keywords.
 
 ## Language choice
 

@@ -22,7 +22,6 @@ export const common: TranslationShape<Translation["common"]> = {
   },
   language: {
     label: "Ganti bahasa",
-    switchTo: "Ganti bahasa ke {{language}}",
   },
   profile: {
     open: "Buka profil saya",
@@ -48,8 +47,6 @@ export const common: TranslationShape<Translation["common"]> = {
     save: "Simpan",
     cancel: "Batal",
     close: "Tutup",
-    back: "Kembali",
     retry: "Coba lagi",
-    loading: "Memuat...",
   },
 };

@@ -1,6 +1,11 @@
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
-import { detectLanguage, normalizeLanguage, type Language } from "./languages";
+import {
+  DEFAULT_LANGUAGE,
+  detectLanguage,
+  normalizeLanguage,
+  type Language,
+} from "./languages";
 import { en } from "./locales/en";
 import { id } from "./locales/id";
 
@@ -19,7 +24,7 @@ function applyDocumentLanguage(language: Language): void {
 i18next.use(initReactI18next).init({
   resources,
   lng: detectLanguage(),
-  fallbackLng: "id",
+  fallbackLng: DEFAULT_LANGUAGE,
   supportedLngs: ["id", "en"],
   defaultNS,
   interpolation: {
@@ -31,8 +36,10 @@ i18next.use(initReactI18next).init({
   },
 });
 
-applyDocumentLanguage(normalizeLanguage(i18next.resolvedLanguage) ?? "id");
+applyDocumentLanguage(
+  normalizeLanguage(i18next.resolvedLanguage) ?? DEFAULT_LANGUAGE,
+);
 
 i18next.on("languageChanged", (language) => {
-  applyDocumentLanguage(normalizeLanguage(language) ?? "id");
+  applyDocumentLanguage(normalizeLanguage(language) ?? DEFAULT_LANGUAGE);
 });

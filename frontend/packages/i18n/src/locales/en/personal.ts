@@ -156,7 +156,6 @@ export const personal = {
     placeholderToday: "What is your activity today?",
     placeholderBackfill: "Activity on {{date}}?",
     submit: "Report",
-    defaultMessage: "Workout",
     sendFailed: "Failed to send the report",
     sideQuestFailed: "Failed to send the side quest",
     chips: {

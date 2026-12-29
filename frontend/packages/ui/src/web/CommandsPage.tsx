@@ -521,9 +521,13 @@ function WebsiteGuide() {
 
 type Platform = "whatsapp" | "website";
 
-const PLATFORMS: { id: Platform; icon: LucideIcon }[] = [
-  { id: "whatsapp", icon: MessageCircle },
-  { id: "website", icon: Globe },
+const PLATFORMS: {
+  id: Platform;
+  icon: LucideIcon;
+  labelKey: "commands.platform.whatsapp" | "commands.platform.website";
+}[] = [
+  { id: "whatsapp", icon: MessageCircle, labelKey: "commands.platform.whatsapp" },
+  { id: "website", icon: Globe, labelKey: "commands.platform.website" },
 ];
 
 interface CommandsPageProps {
@@ -585,9 +589,7 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
               }`}
             >
               <Icon size={14} aria-hidden="true" />
-              {p.id === "whatsapp"
-                ? t("commands.platform.whatsapp")
-                : t("commands.platform.website")}
+              {t(p.labelKey)}
             </button>
           );
         })}

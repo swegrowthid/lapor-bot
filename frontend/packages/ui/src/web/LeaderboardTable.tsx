@@ -23,7 +23,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import type { TFunction } from "i18next";
-import { intlLocale, useLanguage, useTranslation } from "@lapor-bot/i18n";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
 import type {
   EnrichedReport,
   LeaderboardTab,
@@ -346,7 +346,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   updatedAt,
 }) => {
   const { t } = useTranslation();
-  const { language } = useLanguage();
+  const { locale } = useLanguage();
   const {
     search,
     setSearch,
@@ -373,7 +373,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   } = useLeaderboardData(challengers);
 
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
-  const updatedLabel = formatUpdatedAt(updatedAt, intlLocale(language));
+  const updatedLabel = formatUpdatedAt(updatedAt, locale);
 
   const leaderboardTabs: {
     id: LeaderboardTab;
@@ -765,8 +765,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              const key = column.sortKey;
-                              if (key) toggleSort(key);
+                              if (column.sortKey) toggleSort(column.sortKey);
                             }}
                             title={t("leaderboard.table.sortHint", {
                               column: column.label,
