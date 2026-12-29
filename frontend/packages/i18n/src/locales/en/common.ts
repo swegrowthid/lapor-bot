@@ -1,4 +1,8 @@
 export const common = {
+  meta: {
+    description:
+      "SWEG Healthy Club consistency leaderboard. Report activity through the WhatsApp bot, then track your streak, season points, and challenger rank.",
+  },
   brand: "SWEG Healthy Club",
   tagline: "Lapor Bot - consistency becomes ranking",
   skipToContent: "Skip to content",

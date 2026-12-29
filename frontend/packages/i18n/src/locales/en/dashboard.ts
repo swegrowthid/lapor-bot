@@ -34,6 +34,7 @@ export const dashboard = {
     pointsToNext: "{{points}} points to {{next}}",
   },
   guildWar: {
+    title: "Guild War",
     subtitle: "Average points per active challenger this month",
     monthLabel: "Choose Guild War month",
     loading: "Loading Guild War results...",
@@ -42,9 +43,11 @@ export const dashboard = {
     winner: "Top job:",
     tied: "Tied on the highest average points",
     averagePoints: "{{points}} avg points",
-    totalLine: "{{total}} total · {{count}} challengers",
+    totalLine_one: "{{total}} total · {{count}} challenger",
+    totalLine_other: "{{total}} total · {{count}} challengers",
   },
   hallOfFame: {
+    title: "Hall of Fame",
     subtitle: "Challengers with the best season record",
     seasonLabel: "Choose Hall of Fame season",
     seasonOption: "Season {{season}}",

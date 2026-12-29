@@ -19,6 +19,9 @@ const resources = {
 function applyDocumentLanguage(language: Language): void {
   if (typeof document === "undefined") return;
   document.documentElement.lang = language;
+  document
+    .querySelector('meta[name="description"]')
+    ?.setAttribute("content", i18next.t("common.meta.description"));
 }
 
 i18next.use(initReactI18next).init({

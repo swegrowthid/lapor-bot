@@ -24,6 +24,19 @@ interface JobInfo {
   trait: string;
 }
 
+type SetupErrorKey =
+  | "auth.setup.loadJobsError"
+  | "auth.setup.updateNameError"
+  | "auth.setup.selectJobError"
+  | "auth.setup.saveGoalError";
+
+/** Fallbacks stay as keys so a language switch re-translates a visible error. */
+type SetupError = { key: SetupErrorKey } | { message: string };
+
+function setupError(error: unknown, key: SetupErrorKey): SetupError {
+  return error instanceof Error ? { message: error.message } : { key };
+}
+
 interface ProfileSetupProps {
   user: EnrichedReport;
   onComplete: (user: EnrichedReport) => void;
@@ -43,7 +56,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
   const [targetDays, setTargetDays] = useState(3);
   const [activity, setActivity] = useState("Olahraga");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SetupError | null>(null);
   const [jobs, setJobs] = useState<JobInfo[]>([]);
   const [jobsLoading, setJobsLoading] = useState(true);
 
@@ -61,12 +74,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
         if (!cancelled) setJobs(data);
       })
       .catch((err) => {
-        if (!cancelled)
-          setError(
-            err instanceof Error
-              ? err.message
-              : t("auth.setup.loadJobsError"),
-          );
+        if (!cancelled) setError(setupError(err, "auth.setup.loadJobsError"));
       })
       .finally(() => {
         if (!cancelled) setJobsLoading(false);
@@ -74,7 +82,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
     return () => {
       cancelled = true;
     };
-  }, [repo, t]);
+  }, [repo]);
 
   const handleStep1 = async () => {
     const trimmed = name.trim();
@@ -85,9 +93,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
       await repo.updateName(trimmed);
       setStep(2);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : t("auth.setup.updateNameError"),
-      );
+      setError(setupError(err, "auth.setup.updateNameError"));
     } finally {
       setLoading(false);
     }
@@ -102,9 +108,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
       }
       setStep(3);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : t("auth.setup.selectJobError"),
-      );
+      setError(setupError(err, "auth.setup.selectJobError"));
     } finally {
       setLoading(false);
     }
@@ -122,9 +126,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
       const refreshedUser = await repo.fetchUser();
       onComplete(refreshedUser);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : t("auth.setup.saveGoalError"),
-      );
+      setError(setupError(err, "auth.setup.saveGoalError"));
     } finally {
       setLoading(false);
     }
@@ -199,7 +201,9 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
         {error && (
           <div className="mb-6 p-4 rounded-none bg-danger-soft border border-border shadow-sm flex items-start gap-3">
             <AlertCircle className="text-danger mt-0.5 shrink-0" size={16} />
-            <p className="text-sm text-danger">{error}</p>
+            <p className="text-sm text-danger">
+              {"key" in error ? t(error.key) : error.message}
+            </p>
           </div>
         )}
 
@@ -377,7 +381,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                     <option key={d} value={d}>
-                      {t("auth.setup.daysPerWeek", { days: d })}
+                      {t("auth.setup.daysPerWeek", { count: d })}
                     </option>
                   ))}
                 </select>

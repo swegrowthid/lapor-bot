@@ -40,7 +40,8 @@ export const auth: TranslationShape<Translation["auth"]> = {
     goalDescription:
       "Tetapkan target mingguan untuk konsistensi latihan kamu.",
     daysLabel: "Target Hari per Minggu",
-    daysPerWeek: "{{days}} hari / minggu",
+    daysPerWeek_one: "{{count}} hari / minggu",
+    daysPerWeek_other: "{{count}} hari / minggu",
     activityLabel: "Aktivitas",
     activityPlaceholder: "Contoh: Olahraga, Lari, Gym",
     finish: "Selesai",

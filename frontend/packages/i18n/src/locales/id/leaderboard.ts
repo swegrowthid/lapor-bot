@@ -94,7 +94,8 @@ export const leaderboard: TranslationShape<Translation["leaderboard"]> = {
   progress: {
     max: "Maksimal",
     remaining: "{{count}} lagi",
-    points: "{{count}} poin",
+    points_one: "{{count}} poin",
+    points_other: "{{count}} poin",
   },
   quest: {
     none: "Belum ada",
@@ -119,7 +120,8 @@ export const leaderboard: TranslationShape<Translation["leaderboard"]> = {
   streak: {
     currentDaily: "hari streak",
     currentWeekly: "minggu streak",
-    freezeLeft: "{{count}} streak freeze tersisa",
+    freezeLeft_one: "{{count}} streak freeze tersisa",
+    freezeLeft_other: "{{count}} streak freeze tersisa",
     status: {
       active: "🔥 Aktif",
       comeback: "🗡️ Comeback",

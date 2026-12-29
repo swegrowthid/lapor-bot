@@ -92,7 +92,8 @@ export const leaderboard = {
   progress: {
     max: "Max",
     remaining: "{{count}} to go",
-    points: "{{count}} points",
+    points_one: "{{count}} point",
+    points_other: "{{count}} points",
   },
   quest: {
     none: "None yet",
@@ -117,7 +118,8 @@ export const leaderboard = {
   streak: {
     currentDaily: "days streak",
     currentWeekly: "weeks streak",
-    freezeLeft: "{{count}} streak freezes left",
+    freezeLeft_one: "{{count}} streak freeze left",
+    freezeLeft_other: "{{count}} streak freezes left",
     status: {
       active: "🔥 Active",
       comeback: "🗡️ Comeback",

@@ -16,8 +16,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { EnrichedReport } from "@lapor-bot/shared";
-import { clampAttribute } from "@lapor-bot/shared";
-import { useTranslation } from "@lapor-bot/i18n";
+import { clampAttribute, formatNumber } from "@lapor-bot/shared";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
 import { JobIcon } from "./JobIcon";
 
 interface ProfileModalProps {
@@ -47,6 +47,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
+  const { locale } = useLanguage();
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -176,7 +177,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </span>
                   <span className="font-mono text-lg font-bold text-ink tabular-nums">
                     {t("personal.profileModal.points", {
-                      points: challenger.seasonal_points,
+                      points: formatNumber(challenger.seasonal_points, locale),
                     })}
                   </span>
                 </div>
@@ -311,7 +312,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     aria-hidden="true"
                   />
                   <span className="text-lg font-bold text-ink tabular-nums">
-                    {challenger.max_streak}
+                    {formatNumber(challenger.max_streak, locale)}
                   </span>
                   <span className="text-xs text-ink-muted">
                     {t("personal.profileModal.bestWeeks")}
@@ -324,7 +325,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     aria-hidden="true"
                   />
                   <span className="text-lg font-bold text-ink tabular-nums">
-                    {challenger.seasonal_activity_count}
+                    {formatNumber(challenger.seasonal_activity_count, locale)}
                   </span>
                   <span className="text-xs text-ink-muted">
                     {t("personal.profileModal.activeDays")}

@@ -1,7 +1,7 @@
 import React from "react";
 import { CalendarDays, Flame } from "lucide-react";
-import { useTranslation } from "@lapor-bot/i18n";
-import type { EnrichedReport } from "@lapor-bot/shared";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
+import { formatNumber, type EnrichedReport } from "@lapor-bot/shared";
 import { RankBadge } from "./leaderboard/RankBadge";
 import { JobIcon } from "./JobIcon";
 
@@ -17,6 +17,7 @@ export const ChallengerCard: React.FC<ChallengerCardProps> = ({
   onClick,
 }) => {
   const { t } = useTranslation();
+  const { locale } = useLanguage();
   const progress = challenger.season_rank_progress;
 
   return (
@@ -26,7 +27,7 @@ export const ChallengerCard: React.FC<ChallengerCardProps> = ({
       aria-label={t("dashboard.card.ariaLabel", {
         name: challenger.name,
         rank: rank + 1,
-        points: challenger.seasonal_points,
+        points: formatNumber(challenger.seasonal_points, locale),
         streak: challenger.streak,
       })}
       className="brutal-press relative flex h-full w-full flex-col rounded-lg border border-border bg-panel p-4 text-left shadow-sm hover:border-border-strong hover:shadow-md focus-visible:outline-2"
@@ -78,7 +79,7 @@ export const ChallengerCard: React.FC<ChallengerCardProps> = ({
         <div>
           <p className="flex items-center gap-1 font-mono text-sm font-bold text-ink tabular-nums">
             <CalendarDays size={12} aria-hidden="true" />
-            {challenger.seasonal_activity_count}
+            {formatNumber(challenger.seasonal_activity_count, locale)}
           </p>
           <p className="text-[11px] text-ink-muted">
             {t("dashboard.card.activeDays")}
@@ -86,7 +87,7 @@ export const ChallengerCard: React.FC<ChallengerCardProps> = ({
         </div>
         <div className="text-right">
           <p className="font-mono text-sm font-bold text-ink tabular-nums">
-            {challenger.seasonal_points}
+            {formatNumber(challenger.seasonal_points, locale)}
           </p>
           <p className="text-[11px] text-ink-muted">
             {t("dashboard.card.seasonPoints")}
@@ -105,7 +106,7 @@ export const ChallengerCard: React.FC<ChallengerCardProps> = ({
           {progress.is_max
             ? t("dashboard.card.maxRank")
             : t("dashboard.card.pointsToNext", {
-                points: progress.remaining,
+                points: formatNumber(progress.remaining, locale),
                 next: progress.next_name,
               })}
         </p>

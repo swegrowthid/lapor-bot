@@ -22,14 +22,16 @@ Keys are type-checked. A wrong or missing key fails the build.
    The Indonesian file is typed as `TranslationShape<Translation["<namespace>"]>`,
    so TypeScript reports every key you forget.
 3. Call `t("<namespace>.<key>")`. Use `{{name}}` placeholders for values.
+   For counted text, add `<key>_one` and `<key>_other` and pass `{ count }`.
 
 ## Rules
 
-- No plural suffixes (`_one`, `_other`). Use `{{count}}` and a neutral wording.
+- Counted text uses i18next plural keys: `key_one` and `key_other`, called with `t("ns.key", { count })`.
+  Indonesian has one plural form, so both keys hold the same text.
 - A `t()` key is a string literal or a typed literal union (`as const`). Never pass a plain `string`.
 - Brand names, WhatsApp commands such as `/lapor`, and backend data stay as they are.
 - Format numbers and dates with `useLanguage().locale`.
-  Use `formatSteps(value, locale)` and `formatDistance(km, locale)` from `@lapor-bot/shared`.
+  Use `formatNumber`, `formatDecimal`, `formatSteps`, and `formatDistance` from `@lapor-bot/shared`.
 - Text that goes to the WhatsApp bot stays Indonesian, because the bot parses Indonesian keywords.
 
 ## Language choice

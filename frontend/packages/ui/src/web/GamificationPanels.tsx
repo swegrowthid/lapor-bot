@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CalendarDays, Trophy } from "lucide-react";
 import { useLanguage, useTranslation } from "@lapor-bot/i18n";
-import { useGuildWar, useHallOfFame } from "@lapor-bot/shared";
+import { formatDecimal, formatNumber, useGuildWar, useHallOfFame } from "@lapor-bot/shared";
 import { JobIcon } from "./JobIcon";
 
 function currentMonth(locale: string) {
@@ -31,7 +31,7 @@ export function GuildWarPanel() {
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
             <Trophy size={18} className="text-gold" aria-hidden="true" />
-            Guild War
+            {t("dashboard.guildWar.title")}
           </h2>
           <p className="mt-1 text-xs text-ink-muted">
             {t("dashboard.guildWar.subtitle")}
@@ -106,12 +106,12 @@ export function GuildWarPanel() {
                   <div className="shrink-0 text-right">
                     <p className="text-sm font-bold tabular-nums text-ink">
                       {t("dashboard.guildWar.averagePoints", {
-                        points: score.average_points.toFixed(1),
+                        points: formatDecimal(score.average_points, locale, 1),
                       })}
                     </p>
                     <p className="text-xs text-ink-muted">
                       {t("dashboard.guildWar.totalLine", {
-                        total: score.total_points,
+                        total: formatNumber(score.total_points, locale),
                         count: score.active_contributors,
                       })}
                     </p>
@@ -127,6 +127,7 @@ export function GuildWarPanel() {
 
 export function HallOfFamePanel() {
   const { t } = useTranslation();
+  const { locale } = useLanguage();
   const [season, setSeason] = useState<number | undefined>();
   const query = useHallOfFame(season);
   const result = query.data;
@@ -137,7 +138,7 @@ export function HallOfFamePanel() {
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink">
             <Trophy size={18} className="text-gold" aria-hidden="true" />
-            Hall of Fame
+            {t("dashboard.hallOfFame.title")}
           </h2>
           <p className="mt-1 text-xs text-ink-muted">
             {t("dashboard.hallOfFame.subtitle")}
@@ -220,7 +221,9 @@ export function HallOfFamePanel() {
                 </div>
               </div>
               <p className="shrink-0 text-sm font-bold tabular-nums text-ink">
-                {t("dashboard.hallOfFame.points", { points: entry.points })}
+                {t("dashboard.hallOfFame.points", {
+                  points: formatNumber(entry.points, locale),
+                })}
               </p>
             </li>
           ))}

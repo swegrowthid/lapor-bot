@@ -17,12 +17,13 @@ import {
   Edit2,
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
-import type { TFunction } from "i18next";
-import { useLanguage, useTranslation } from "@lapor-bot/i18n";
+import { useLanguage, useTranslation, type TFunction } from "@lapor-bot/i18n";
 import {
   useRepositories,
   clampAttribute,
   attributeBarWidth,
+  formatDistance,
+  formatNumber,
 } from "@lapor-bot/shared";
 import { QuickReport } from "../QuickReport";
 import type { QuickReportCallbacks } from "../QuickReport";
@@ -83,25 +84,27 @@ function formatQuestDifficulty(t: TFunction, difficulty: string) {
   return difficulty;
 }
 
-function formatQuestTarget(t: TFunction, task: QuestTask) {
+function formatQuestTarget(t: TFunction, task: QuestTask, locale: string) {
   if (task.id === "easycardio") return t("personal.quest.easyCardioTarget");
   if (task.unit === "100m")
-    return t("personal.quest.kmTarget", { km: (task.target / 10).toFixed(1) });
+    return t("personal.quest.kmTarget", {
+      km: formatDistance(task.target / 10, locale),
+    });
   return t("personal.quest.unitTarget", {
     target: task.target,
     unit: task.unit,
   });
 }
 
-function formatQuestProgress(t: TFunction, task: QuestTask) {
+function formatQuestProgress(t: TFunction, task: QuestTask, locale: string) {
   if (task.id === "easycardio")
     return task.progress >= task.target
       ? t("personal.quest.done")
       : t("personal.quest.notDone");
   if (task.unit === "100m")
     return t("personal.quest.kmProgress", {
-      progress: (task.progress / 10).toFixed(1),
-      target: (task.target / 10).toFixed(1),
+      progress: formatDistance(task.progress / 10, locale),
+      target: formatDistance(task.target / 10, locale),
     });
   return t("personal.quest.unitProgress", {
     progress: task.progress,
@@ -459,7 +462,7 @@ export function PersonalPage({
               </div>
               <div className="text-right">
                 <p className="text-xl font-bold text-ink tabular-nums">
-                  {localUser.seasonal_points}
+                  {formatNumber(localUser.seasonal_points, locale)}
                 </p>
                 <p className="label-mono text-ink-muted">
                   {t("personal.page.seasonPoints")}
@@ -505,7 +508,7 @@ export function PersonalPage({
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <StatCard
           label={t("personal.page.seasonPoints")}
-          value={localUser.seasonal_points}
+          value={formatNumber(localUser.seasonal_points, locale)}
           tone="text-gold"
         />
         <StatCard
@@ -955,12 +958,12 @@ export function PersonalPage({
                           </div>
                           <p className="text-xs text-ink-muted mt-1">
                             {t("personal.quest.targetLabel", {
-                              target: formatQuestTarget(t, quest),
+                              target: formatQuestTarget(t, quest, locale),
                             })}
                           </p>
                           <p className="text-xs text-ink-muted mt-1 tabular-nums">
                             {t("personal.quest.progressLabel", {
-                              progress: formatQuestProgress(t, quest),
+                              progress: formatQuestProgress(t, quest, locale),
                             })}
                           </p>
                         </div>
@@ -1169,22 +1172,22 @@ export function PersonalPage({
             <div className="grid grid-cols-2 gap-3">
               <StatCard
                 label={t("personal.seasonSummary.goalsCompleted")}
-                value={localUser.goals_completed}
+                value={formatNumber(localUser.goals_completed, locale)}
                 tone="text-gold"
               />
               <StatCard
                 label={t("personal.seasonSummary.sideQuests")}
-                value={localUser.seasonal_side_quests}
+                value={formatNumber(localUser.seasonal_side_quests, locale)}
                 tone="text-positive"
               />
               <StatCard
                 label={t("personal.seasonSummary.activeDaysSeason")}
-                value={localUser.seasonal_activity_count}
+                value={formatNumber(localUser.seasonal_activity_count, locale)}
                 tone="text-info"
               />
               <StatCard
                 label={t("personal.seasonSummary.totalActiveDays")}
-                value={localUser.total_active_days}
+                value={formatNumber(localUser.total_active_days, locale)}
               />
             </div>
           </section>

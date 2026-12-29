@@ -1,6 +1,10 @@
 import type { Translation, TranslationShape } from "../en";
 
 export const common: TranslationShape<Translation["common"]> = {
+  meta: {
+    description:
+      "Klasemen konsistensi olahraga SWEG Healthy Club. Lapor aktivitas lewat bot WhatsApp, lihat streak, poin season, dan peringkat challenger.",
+  },
   brand: "SWEG Healthy Club",
   tagline: "Lapor Bot - konsistensi jadi peringkat",
   skipToContent: "Lompat ke konten",

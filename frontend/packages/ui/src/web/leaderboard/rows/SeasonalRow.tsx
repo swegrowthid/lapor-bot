@@ -1,6 +1,7 @@
 import React from "react";
 import type { EnrichedReport } from "@lapor-bot/shared";
-import { useTranslation } from "@lapor-bot/i18n";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
+import { formatNumber } from "@lapor-bot/shared";
 import { RankBadge } from "../RankBadge";
 import { ChallengerCell } from "../ChallengerCell";
 import { JobCell } from "../JobCell";
@@ -22,6 +23,7 @@ export const SeasonalRow: React.FC<SeasonalRowProps> = ({
   onSelectChallenger,
 }) => {
   const { t } = useTranslation();
+  const { locale } = useLanguage();
 
   return (
     <tr onClick={() => onSelectChallenger(challenger)} className={rowClass}>
@@ -81,7 +83,7 @@ export const SeasonalRow: React.FC<SeasonalRowProps> = ({
           <ProgressBar
             progress={challenger.season_rank_progress}
             valueLabel={t("leaderboard.progress.points", {
-              count: challenger.seasonal_points,
+              count: formatNumber(challenger.seasonal_points, locale),
             })}
           />
         </div>

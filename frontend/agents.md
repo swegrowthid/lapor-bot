@@ -34,7 +34,8 @@ Hello AI Agents! If you are working in this directory, please adhere to the foll
 - All UI text comes from `@lapor-bot/i18n` (Indonesian `id` and English `en`). Never hardcode user-visible text in a component.
 - Use `const { t } = useTranslation()` and a typed key such as `t("leaderboard.table.rank")`.
 - Add a key to `packages/i18n/src/locales/en/<namespace>.ts` first, then to the matching `id` file. TypeScript reports every key the Indonesian file misses.
-- Format numbers and dates with `useLanguage().locale`. Use `formatSteps` and `formatDistance` from `@lapor-bot/shared`.
+- Format numbers and dates with `useLanguage().locale`. Use `formatNumber`, `formatDecimal`, `formatSteps`, and `formatDistance` from `@lapor-bot/shared`.
+- Counted text uses plural keys `key_one` and `key_other` with `{ count }`.
 - Text sent to the WhatsApp bot stays Indonesian, because the bot parses Indonesian keywords.
 - Full rules: `packages/i18n/README.md`.
 

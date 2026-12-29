@@ -18,32 +18,39 @@ interface LoginPageProps {
   onBack: () => void;
 }
 
+type LoginValidationKey =
+  | "auth.login.countryCodeRequired"
+  | "auth.login.phoneRequired"
+  | "auth.login.phoneLength";
+
 export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
   const { t } = useTranslation();
   useDocumentTitle(t("common.pageTitle.login"));
   const [countryCode, setCountryCode] = useState("62");
   const [phone, setPhone] = useState("");
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationErrorKey, setValidationErrorKey] =
+    useState<LoginValidationKey | null>(null);
   const { login, loading, error: authError } = useAuth();
 
-  const error = validationError || authError;
+  // Translate at render time so a language switch updates a visible error.
+  const error = validationErrorKey ? t(validationErrorKey) : authError;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setValidationError(null);
+    setValidationErrorKey(null);
 
     if (!countryCode || !/^\d+$/.test(countryCode)) {
-      setValidationError(t("auth.login.countryCodeRequired"));
+      setValidationErrorKey("auth.login.countryCodeRequired");
       return;
     }
 
     const digits = phone.replace(/\D/g, "");
     if (!digits) {
-      setValidationError(t("auth.login.phoneRequired"));
+      setValidationErrorKey("auth.login.phoneRequired");
       return;
     }
     if (digits.length < 6 || digits.length > 14) {
-      setValidationError(t("auth.login.phoneLength"));
+      setValidationErrorKey("auth.login.phoneLength");
       return;
     }
 

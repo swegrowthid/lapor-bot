@@ -36,6 +36,7 @@ export const dashboard: TranslationShape<Translation["dashboard"]> = {
     pointsToNext: "{{points}} poin ke {{next}}",
   },
   guildWar: {
+    title: "Guild War",
     subtitle: "Rata-rata poin per challenger aktif bulan ini",
     monthLabel: "Pilih bulan Guild War",
     loading: "Memuat hasil Guild War...",
@@ -44,9 +45,11 @@ export const dashboard: TranslationShape<Translation["dashboard"]> = {
     winner: "Job unggulan:",
     tied: "Seri pada poin rata-rata tertinggi",
     averagePoints: "{{points}} poin rata-rata",
-    totalLine: "{{total}} total · {{count}} challenger",
+    totalLine_one: "{{total}} total · {{count}} challenger",
+    totalLine_other: "{{total}} total · {{count}} challenger",
   },
   hallOfFame: {
+    title: "Hall of Fame",
     subtitle: "Challenger yang menorehkan season terbaik",
     seasonLabel: "Pilih season Hall of Fame",
     seasonOption: "Season {{season}}",

@@ -164,14 +164,6 @@ export function hasWalkDistanceActivity(r: EnrichedReport): boolean {
   );
 }
 
-export function formatSteps(steps: number, locale: string): string {
-  return new Intl.NumberFormat(locale).format(steps);
-}
-
-export function formatDistance(km: number, locale: string): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(km);
-}
-
 export function compareReports(
   a: EnrichedReport,
   b: EnrichedReport,

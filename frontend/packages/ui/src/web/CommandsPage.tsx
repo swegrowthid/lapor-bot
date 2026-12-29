@@ -18,8 +18,7 @@ import {
   XCircle,
   type LucideIcon,
 } from "lucide-react";
-import { useTranslation } from "@lapor-bot/i18n";
-import type { TFunction } from "i18next";
+import { useTranslation, type TFunction } from "@lapor-bot/i18n";
 
 /* -------------------------------------------------------------------------- */
 /* Data - source of truth: internal/app/usecase/get_help_usecase.go            */

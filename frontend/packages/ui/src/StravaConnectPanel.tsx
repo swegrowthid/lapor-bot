@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRepositories } from "@lapor-bot/shared";
 import type { StravaStatus } from "@lapor-bot/shared";
-import { useLanguage, useTranslation } from "@lapor-bot/i18n";
+import { useLanguage, useTranslation, type TFunction } from "@lapor-bot/i18n";
 
 interface StravaConnectPanelProps {
   onMessage?: (message: string, tone?: "success" | "error") => void;
@@ -18,8 +18,22 @@ function formatExpiry(expiresAt: string | undefined, locale: string) {
   }).format(new Date(expiresAt));
 }
 
-function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
+type StravaErrorKey =
+  | "personal.strava.loadStatusFailed"
+  | "personal.strava.reloadStatusFailed"
+  | "personal.strava.linkFailed"
+  | "personal.strava.disconnectFailed"
+  | "personal.strava.refreshStatusFailed";
+
+/** Fallbacks stay as keys so a language switch re-translates a visible error. */
+type StravaError = { key: StravaErrorKey } | { message: string };
+
+function stravaError(error: unknown, key: StravaErrorKey): StravaError {
+  return error instanceof Error ? { message: error.message } : { key };
+}
+
+function stravaErrorText(error: StravaError, t: TFunction): string {
+  return "key" in error ? t(error.key) : error.message;
 }
 
 export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
@@ -30,7 +44,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<StravaError | null>(null);
   const popupRef = useRef<Window | null>(null);
   const allowedCallbackOriginRef = useRef<string | null>(null);
 
@@ -46,7 +60,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
     refreshStatus()
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(errorMessage(err, t("personal.strava.loadStatusFailed")));
+          setError(stravaError(err, "personal.strava.loadStatusFailed"));
         }
       })
       .finally(() => {
@@ -75,7 +89,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
           onMessage?.(t("personal.strava.connectedToast"));
         }
       } catch (err: unknown) {
-        setError(errorMessage(err, t("personal.strava.reloadStatusFailed")));
+        setError(stravaError(err, "personal.strava.reloadStatusFailed"));
       }
     };
 
@@ -119,7 +133,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
         }
       }, 1_000);
     } catch (err: unknown) {
-      setError(errorMessage(err, t("personal.strava.linkFailed")));
+      setError(stravaError(err, "personal.strava.linkFailed"));
       setConnecting(false);
     }
   };
@@ -132,9 +146,9 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
       await refreshStatus();
       onMessage?.(result.message || t("personal.strava.disconnectedToast"));
     } catch (err: unknown) {
-      const message = errorMessage(err, t("personal.strava.disconnectFailed"));
-      setError(message);
-      onMessage?.(message, "error");
+      const failure = stravaError(err, "personal.strava.disconnectFailed");
+      setError(failure);
+      onMessage?.(stravaErrorText(failure, t), "error");
     } finally {
       setDisconnecting(false);
     }
@@ -216,7 +230,9 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
         )}
       </div>
 
-      {error && <p className="mt-3 text-xs text-danger">{error}</p>}
+      {error && (
+        <p className="mt-3 text-xs text-danger">{stravaErrorText(error, t)}</p>
+      )}
 
       <div className="mt-4 flex flex-col sm:flex-row gap-2">
         {linked ? (
@@ -250,9 +266,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
             try {
               await refreshStatus();
             } catch (err: unknown) {
-              setError(
-                errorMessage(err, t("personal.strava.refreshStatusFailed")),
-              );
+              setError(stravaError(err, "personal.strava.refreshStatusFailed"));
             } finally {
               setLoading(false);
             }

@@ -24,7 +24,7 @@ All feature implementation, view logic, and API calls **MUST** reside within the
 
 ## Prerequisites
 
-- Node.js (v18+ recommended)
+- Node.js (v22+ required by i18next 27 and react-i18next 18)
 - npm (v11.12.1 is specified in packageManager)
 
 ## Scripts and Workflows

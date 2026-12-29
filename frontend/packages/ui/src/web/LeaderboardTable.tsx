@@ -22,8 +22,7 @@ import {
   Table2,
   RefreshCw,
 } from "lucide-react";
-import type { TFunction } from "i18next";
-import { useLanguage, useTranslation } from "@lapor-bot/i18n";
+import { useLanguage, useTranslation, type TFunction } from "@lapor-bot/i18n";
 import type {
   EnrichedReport,
   LeaderboardTab,
