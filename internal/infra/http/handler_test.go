@@ -5,9 +5,13 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"io"
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -277,5 +281,50 @@ func TestBuildDailyActivityUsesRealDailyCounts(t *testing.T) {
 	}
 	if len(activity) != 3 || activity[0].Count != 1 || activity[1].Count != 2 || activity[2].Count != 3 {
 		t.Fatalf("daily counts wrong: %+v", activity)
+	}
+}
+
+func TestHandleStaticCachePolicy(t *testing.T) {
+	dist := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dist, "assets"), 0o755); err != nil {
+		t.Fatalf("mkdir assets: %v", err)
+	}
+	writeFile := func(rel, content string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dist, rel), []byte(content), 0o644); err != nil {
+			t.Fatalf("write %s: %v", rel, err)
+		}
+	}
+	writeFile("index.html", "<html>index</html>")
+	writeFile(filepath.Join("assets", "index-abc123.js"), "console.log(1)")
+	writeFile("favicon.svg", "<svg/>")
+
+	server := &Server{StaticDir: dist}
+	srv := httptest.NewServer(http.HandlerFunc(server.HandleStatic))
+	t.Cleanup(srv.Close)
+
+	cases := []struct {
+		path       string
+		wantCache  string
+		wantSubset string
+	}{
+		{path: "/", wantCache: "no-cache", wantSubset: "index"},
+		{path: "/some/spa/route", wantCache: "no-cache", wantSubset: "index"},
+		{path: "/assets/index-abc123.js", wantCache: "public, max-age=31536000, immutable", wantSubset: "console.log"},
+		{path: "/favicon.svg", wantCache: "public, max-age=3600, must-revalidate", wantSubset: "<svg"},
+	}
+	for _, tc := range cases {
+		resp, err := srv.Client().Get(srv.URL + tc.path)
+		if err != nil {
+			t.Fatalf("GET %s: %v", tc.path, err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if got := resp.Header.Get("Cache-Control"); got != tc.wantCache {
+			t.Errorf("GET %s Cache-Control = %q, want %q", tc.path, got, tc.wantCache)
+		}
+		if !strings.Contains(string(body), tc.wantSubset) {
+			t.Errorf("GET %s body missing %q", tc.path, tc.wantSubset)
+		}
 	}
 }
