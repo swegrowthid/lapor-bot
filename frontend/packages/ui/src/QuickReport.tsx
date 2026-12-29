@@ -12,6 +12,12 @@ import {
   Activity,
 } from "lucide-react";
 import type { ReportResult } from "@lapor-bot/shared";
+import {
+  DEFAULT_LANGUAGE,
+  intlLocale,
+  normalizeLanguage,
+  useTranslation,
+} from "@lapor-bot/i18n";
 
 export interface QuickReportCallbacks {
   /** date is YYYY-MM-DD for backfill (max 7 days back); omit for today. */
@@ -31,8 +37,8 @@ function jakartaMinDate(today: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-function formatTanggalID(date: string): string {
-  return new Intl.DateTimeFormat("id-ID", {
+function formatTanggal(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -48,24 +54,53 @@ interface QuickReportProps {
   hasReportedToday: boolean;
 }
 
-const QUICK_CHIPS = [
-  { label: "Gym", icon: Dumbbell, message: "Gym hari ini" },
-  { label: "Lari", icon: Footprints, message: "Lari" },
-  { label: "Sepeda", icon: Bike, message: "Sepeda" },
-  { label: "5rb langkah", icon: Footprints, message: "jalan kaki 5000" },
+type QuickChipLabelKey =
+  | "personal.quickReport.chips.gym"
+  | "personal.quickReport.chips.run"
+  | "personal.quickReport.chips.bike"
+  | "personal.quickReport.chips.steps5k"
+  | "personal.quickReport.chips.walk62km"
+  | "personal.quickReport.chips.workout";
+
+const QUICK_CHIPS: {
+  labelKey: QuickChipLabelKey;
+  icon: typeof Dumbbell;
+  message: string;
+}[] = [
+  { labelKey: "personal.quickReport.chips.gym", icon: Dumbbell, message: "Gym hari ini" },
+  { labelKey: "personal.quickReport.chips.run", icon: Footprints, message: "Lari" },
+  { labelKey: "personal.quickReport.chips.bike", icon: Bike, message: "Sepeda" },
   {
-    label: "Jalan 6,2 km",
+    labelKey: "personal.quickReport.chips.steps5k",
+    icon: Footprints,
+    message: "jalan kaki 5000",
+  },
+  {
+    labelKey: "personal.quickReport.chips.walk62km",
     icon: Footprints,
     message: "jalan kaki 8000 langkah 6,2 km",
   },
-  { label: "Olahraga", icon: Activity, message: "Olahraga" },
+  {
+    labelKey: "personal.quickReport.chips.workout",
+    icon: Activity,
+    message: "Olahraga",
+  },
 ];
 
-const SIDEQUEST_QUICK = [
-  { label: "Jalan Kaki", value: "jalan kaki 4000" },
-  { label: "Push Up", value: "pushup 15" },
-  { label: "Squat", value: "squat 20" },
-  { label: "Sepeda", value: "sepeda 5 km" },
+type SidequestQuickLabelKey =
+  | "personal.quickReport.quick.walk"
+  | "personal.quickReport.quick.pushUp"
+  | "personal.quickReport.quick.squat"
+  | "personal.quickReport.quick.bike";
+
+const SIDEQUEST_QUICK: {
+  labelKey: SidequestQuickLabelKey;
+  value: string;
+}[] = [
+  { labelKey: "personal.quickReport.quick.walk", value: "jalan kaki 4000" },
+  { labelKey: "personal.quickReport.quick.pushUp", value: "pushup 15" },
+  { labelKey: "personal.quickReport.quick.squat", value: "squat 20" },
+  { labelKey: "personal.quickReport.quick.bike", value: "sepeda 5 km" },
 ];
 
 export function QuickReport({
@@ -73,6 +108,10 @@ export function QuickReport({
   callbacks,
   hasReportedToday,
 }: QuickReportProps) {
+  const { t, i18n } = useTranslation();
+  const locale = intlLocale(
+    normalizeLanguage(i18n.language) ?? DEFAULT_LANGUAGE,
+  );
   const [message, setMessage] = useState("");
   const todayJakarta = jakartaToday();
   const [reportDate, setReportDate] = useState(todayJakarta);
@@ -101,7 +140,7 @@ export function QuickReport({
     setFeedback(null);
     try {
       const result = await callbacks.createReport(
-        text || "Olahraga",
+        text || t("personal.quickReport.defaultMessage"),
         isBackfill ? reportDate : undefined,
       );
       showFeedback(result.message, "success");
@@ -111,7 +150,9 @@ export function QuickReport({
       await onReported();
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Gagal mengirim laporan";
+        err instanceof Error
+          ? err.message
+          : t("personal.quickReport.sendFailed");
       showFeedback(message, "error");
     } finally {
       setSubmitting(false);
@@ -132,7 +173,9 @@ export function QuickReport({
       await onReported();
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Gagal mengirim side quest";
+        err instanceof Error
+          ? err.message
+          : t("personal.quickReport.sideQuestFailed");
       showFeedback(message, "error");
     } finally {
       setSubmitting(false);
@@ -151,15 +194,17 @@ export function QuickReport({
           <h3 className="text-lg font-bold text-ink flex items-center gap-2">
             <Sparkles className="text-accent" size={18} />
             {isBackfill
-              ? `Lapor Tanggal ${formatTanggalID(reportDate)}`
-              : "Lapor Hari Ini"}
+              ? t("personal.quickReport.titleBackfill", {
+                  date: formatTanggal(reportDate, locale),
+                })
+              : t("personal.quickReport.titleToday")}
           </h3>
           <p className="text-xs text-ink-muted mt-1 leading-relaxed">
             {isBackfill
-              ? "Laporan susulan maksimal 7 hari ke belakang, 3 laporan per hari tujuan."
+              ? t("personal.quickReport.descBackfill")
               : hasReportedToday
-                ? "Kamu masih bisa menambah laporan hari ini. Batas total 3 laporan per hari."
-                : "Catat aktivitas pertamamu hari ini. Batas total 3 laporan per hari. Lupa lapor? Ubah tanggalnya di bawah."}
+                ? t("personal.quickReport.descReported")
+                : t("personal.quickReport.descFirst")}
           </p>
         </div>
         <span
@@ -169,7 +214,9 @@ export function QuickReport({
               : "border-border bg-panel-raised text-ink-soft"
           }`}
         >
-          {hasReportedToday ? "Sudah lapor" : "Belum lapor"}
+          {hasReportedToday
+            ? t("personal.quickReport.reported")
+            : t("personal.quickReport.notReported")}
         </span>
       </div>
 
@@ -179,7 +226,7 @@ export function QuickReport({
           htmlFor="quick-report-date"
           className="label-mono text-ink-muted shrink-0"
         >
-          Tanggal laporan
+          {t("personal.quickReport.dateLabel")}
         </label>
         <input
           id="quick-report-date"
@@ -197,7 +244,7 @@ export function QuickReport({
             onClick={() => setReportDate(todayJakarta)}
             className="text-xs font-bold text-accent underline-offset-4 hover:underline shrink-0"
           >
-            Kembali ke hari ini
+            {t("personal.quickReport.backToToday")}
           </button>
         )}
       </div>
@@ -213,8 +260,10 @@ export function QuickReport({
               onChange={(e) => setMessage(e.target.value)}
               placeholder={
                 isBackfill
-                  ? `Aktivitas tanggal ${formatTanggalID(reportDate)}?`
-                  : "Apa aktivitasmu hari ini?"
+                  ? t("personal.quickReport.placeholderBackfill", {
+                      date: formatTanggal(reportDate, locale),
+                    })
+                  : t("personal.quickReport.placeholderToday")
               }
               disabled={submitting}
               className="w-full rounded-none border border-border bg-panel px-3 py-3 text-base text-ink shadow-sm placeholder:text-ink-faint focus:border-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] sm:text-sm"
@@ -230,7 +279,7 @@ export function QuickReport({
             ) : (
               <Send size={16} />
             )}
-            Lapor
+            {t("personal.quickReport.submit")}
           </button>
         </div>
       </form>
@@ -241,21 +290,21 @@ export function QuickReport({
           const Icon = chip.icon;
           return (
             <button
-              key={chip.label}
+              key={chip.labelKey}
               type="button"
               disabled={submitting}
               onClick={() => handleChipClick(chip.message)}
               className="brutal-press inline-flex items-center gap-1.5 rounded-none border border-border bg-panel px-2.5 py-1.5 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised disabled:opacity-50 min-h-[44px]"
             >
               <Icon size={12} />
-              {chip.label}
+              {t(chip.labelKey)}
             </button>
           );
         })}
       </div>
 
       <p className="text-xs text-ink-muted mb-3">
-        Jalan kaki: tulis langkah, jarak (km), atau keduanya. Contoh:{" "}
+        {t("personal.quickReport.walkHint")}{" "}
         <span className="text-ink-soft">jalan kaki 8000 langkah 6,2 km</span>
       </p>
 
@@ -272,7 +321,7 @@ export function QuickReport({
           className="flex items-center gap-2 text-xs font-medium text-ink-muted hover:text-ink transition-colors min-h-[44px]"
         >
           <ScrollText size={14} />
-          Lapor Side Quest
+          {t("personal.quickReport.sideQuestToggle")}
           <ChevronDown
             size={12}
             className={`transition-transform ${showSidequest ? "rotate-180" : ""}`}
@@ -282,20 +331,19 @@ export function QuickReport({
         {showSidequest && (
           <div className="mt-3 rounded-lg border border-border bg-panel-raised p-4">
             <p className="text-xs text-ink-muted mb-3">
-              Tulis kegiatan dan jumlah. Contoh: pushup 15, lari 10 km, plank 30
-              detik.
+              {t("personal.quickReport.sideQuestHint")}
             </p>
 
             <div className="flex flex-wrap gap-1.5 mb-3">
               {SIDEQUEST_QUICK.map((sq) => (
                 <button
-                  key={sq.label}
+                  key={sq.labelKey}
                   type="button"
                   disabled={submitting}
                   onClick={() => setSidequestInput(sq.value)}
                   className="rounded-none border border-border bg-panel px-3 py-1 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised transition-colors disabled:opacity-50 min-h-[44px]"
                 >
-                  {sq.label}
+                  {t(sq.labelKey)}
                 </button>
               ))}
             </div>
@@ -320,7 +368,7 @@ export function QuickReport({
                 ) : (
                   <Timer size={12} />
                 )}
-                Kirim
+                {t("personal.quickReport.sideQuestSubmit")}
               </button>
             </form>
           </div>

@@ -12,6 +12,7 @@
   "dependencies": {
     "@lapor-bot/contract": "*",
     "@lapor-bot/design-system": "*",
+    "@lapor-bot/i18n": "*",
     "@lapor-bot/shared": "*",
     "@lapor-bot/ui": "*",
     "@tanstack/react-query": "^5.101.0",

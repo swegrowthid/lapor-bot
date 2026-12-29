@@ -17,6 +17,7 @@ import {
 import { useEffect, useRef } from "react";
 import type { EnrichedReport } from "@lapor-bot/shared";
 import { clampAttribute } from "@lapor-bot/shared";
+import { useTranslation } from "@lapor-bot/i18n";
 import { JobIcon } from "./JobIcon";
 
 interface ProfileModalProps {
@@ -45,6 +46,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   challenger,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -149,7 +151,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <button
             ref={closeRef}
             onClick={onClose}
-            aria-label="Tutup profil"
+            aria-label={t("personal.profileModal.close")}
             className="brutal-press shrink-0 h-11 w-11 flex items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised"
           >
             <X size={20} aria-hidden="true" />
@@ -158,7 +160,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-4">
-            <Section title="Peringkat Season">
+            <Section title={t("personal.profileModal.seasonRank")}>
               <div className="flex justify-between items-start mb-3">
                 <div>
                   <span className="text-2xl font-bold" aria-hidden="true">
@@ -170,10 +172,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </div>
                 <div className="text-right">
                   <span className="label-mono text-ink-muted block">
-                    Poin Season
+                    {t("personal.profileModal.seasonPoints")}
                   </span>
                   <span className="font-mono text-lg font-bold text-ink tabular-nums">
-                    {challenger.seasonal_points} poin
+                    {t("personal.profileModal.points", {
+                      points: challenger.seasonal_points,
+                    })}
                   </span>
                 </div>
               </div>
@@ -188,8 +192,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <div className="flex justify-between items-center text-xs text-ink-muted tabular-nums mt-2">
                 <span>
                   {challenger.season_rank_progress.is_max
-                    ? "Rank season ini sudah maksimal"
-                    : `${challenger.season_rank_progress.remaining} poin lagi`}
+                    ? t("personal.profileModal.rankMax")
+                    : t("personal.profileModal.pointsToNext", {
+                        remaining: challenger.season_rank_progress.remaining,
+                      })}
                 </span>
                 <span className="font-semibold text-ink-soft">
                   {challenger.season_rank_progress.percent}%
@@ -197,7 +203,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
             </Section>
 
-            <Section title="Atribut">
+            <Section title={t("personal.profileModal.attributes")}>
               <div className="space-y-2.5">
                 {[
                   {
@@ -248,37 +254,42 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </Section>
 
             <div className="grid grid-cols-2 gap-3">
-              <Section title="Side Quest">
+              <Section title={t("personal.profileModal.sideQuests")}>
                 <p className="font-mono text-2xl font-bold text-ink tabular-nums">
                   {challenger.seasonal_side_quests}
                 </p>
-                <p className="text-xs text-ink-muted mt-1">Season ini</p>
+                <p className="text-xs text-ink-muted mt-1">
+                  {t("personal.profileModal.thisSeason")}
+                </p>
               </Section>
-              <Section title="Target selesai">
+              <Section title={t("personal.profileModal.goalsCompleted")}>
                 <p className="font-mono text-2xl font-bold text-ink tabular-nums">
                   {challenger.goals_completed}
                 </p>
                 <p className="text-xs text-ink-muted mt-1 inline-flex items-center gap-1">
-                  <CalendarCheck size={11} aria-hidden="true" /> Target mingguan
+                  <CalendarCheck size={11} aria-hidden="true" />{" "}
+                  {t("personal.profileModal.weeklyTarget")}
                 </p>
               </Section>
             </div>
           </div>
 
           <div className="space-y-4">
-            <Section title="Job Challenger">
+            <Section title={t("personal.profileModal.job")}>
               <p className="text-sm text-ink-soft leading-relaxed">
                 {challenger.job_description}
               </p>
               {challenger.job_trait && (
                 <div className="mt-3 rounded-none bg-panel border border-border shadow-xs px-2.5 py-2 text-xs text-ink-soft">
-                  <span className="font-semibold text-ink">Bonus:</span>{" "}
+                  <span className="font-semibold text-ink">
+                    {t("personal.profileModal.bonus")}
+                  </span>{" "}
                   {challenger.job_trait}
                 </div>
               )}
             </Section>
 
-            <Section title="Rekor streak">
+            <Section title={t("personal.profileModal.streakRecord")}>
               <div className="grid grid-cols-3 gap-2">
                 <div className="bg-panel border border-border rounded-none shadow-xs py-3 flex flex-col items-center">
                   <Flame
@@ -290,7 +301,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     {challenger.streak}
                   </span>
                   <span className="text-xs text-ink-muted">
-                    minggu sekarang
+                    {t("personal.profileModal.currentWeeks")}
                   </span>
                 </div>
                 <div className="bg-panel border border-border rounded-none shadow-xs py-3 flex flex-col items-center">
@@ -302,7 +313,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <span className="text-lg font-bold text-ink tabular-nums">
                     {challenger.max_streak}
                   </span>
-                  <span className="text-xs text-ink-muted">minggu terbaik</span>
+                  <span className="text-xs text-ink-muted">
+                    {t("personal.profileModal.bestWeeks")}
+                  </span>
                 </div>
                 <div className="bg-panel border border-border rounded-none shadow-xs py-3 flex flex-col items-center">
                   <Compass
@@ -313,16 +326,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <span className="text-lg font-bold text-ink tabular-nums">
                     {challenger.seasonal_activity_count}
                   </span>
-                  <span className="text-xs text-ink-muted">hari aktif</span>
+                  <span className="text-xs text-ink-muted">
+                    {t("personal.profileModal.activeDays")}
+                  </span>
                 </div>
               </div>
             </Section>
 
-            <Section title="Pencapaian">
+            <Section title={t("personal.profileModal.achievements")}>
               {challenger.achievements.length === 0 &&
               challenger.seasonal_achievements.length === 0 ? (
                 <p className="text-xs text-ink-muted italic">
-                  Belum ada pencapaian.
+                  {t("personal.profileModal.achievementsEmpty")}
                 </p>
               ) : (
                 <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto pr-1">
@@ -330,7 +345,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <span
                       key={`life-${idx}`}
                       className="label-mono inline-flex items-center gap-1 rounded-none border border-border bg-panel px-1.5 py-0.5 text-[10px] text-ink-soft"
-                      title="Pencapaian sepanjang waktu"
+                      title={t("personal.profileModal.allTimeTitle")}
                     >
                       <Award
                         size={11}
@@ -344,7 +359,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <span
                       key={`season-${idx}`}
                       className="label-mono inline-flex items-center gap-1 rounded-none border border-border bg-gold-soft px-1.5 py-0.5 text-[10px] text-gold"
-                      title="Pencapaian season ini"
+                      title={t("personal.profileModal.seasonTitle")}
                     >
                       <Award size={11} aria-hidden="true" />
                       {badge}

@@ -27,3 +27,4 @@ frontend/.turbo/
 /*.png
 /*.jpg
 /*.jpeg
+frontend/**/.turbo/

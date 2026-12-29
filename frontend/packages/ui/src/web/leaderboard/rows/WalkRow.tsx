@@ -1,6 +1,7 @@
 import React from "react";
 import type { EnrichedReport, WalkTab } from "@lapor-bot/shared";
-import { formatDistanceID, formatStepsID } from "@lapor-bot/shared";
+import { formatDistance, formatSteps } from "@lapor-bot/shared";
+import { intlLocale, useLanguage, useTranslation } from "@lapor-bot/i18n";
 import { RankBadge } from "../RankBadge";
 import { ChallengerCell } from "../ChallengerCell";
 import { JobCell } from "../JobCell";
@@ -20,9 +21,14 @@ export const WalkRow: React.FC<WalkRowProps> = ({
   walkTab,
   onSelectChallenger,
 }) => {
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const locale = intlLocale(language);
   const isDistance = walkTab === "distance";
-  const format = isDistance ? formatDistanceID : formatStepsID;
-  const unit = isDistance ? "km" : "langkah";
+  const format = isDistance
+    ? (value: number) => formatDistance(value, locale)
+    : (value: number) => formatSteps(value, locale);
+  const unit = isDistance ? "km" : t("leaderboard.units.steps");
   const weekValue = isDistance
     ? (challenger.week_walk_distance_km ?? 0)
     : (challenger.week_walk_steps ?? 0);

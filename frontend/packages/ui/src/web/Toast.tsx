@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
+import { useTranslation } from "@lapor-bot/i18n";
 
 export type ToastTone = "success" | "error";
 
@@ -19,6 +20,7 @@ const AUTO_DISMISS_MS = 4000;
 const EXIT_MS = 160;
 
 export function Toast({ toast, onDismiss }: ToastProps) {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   const dismissTimer = useRef<number | null>(null);
   const exitTimer = useRef<number | null>(null);
@@ -87,7 +89,7 @@ export function Toast({ toast, onDismiss }: ToastProps) {
       <button
         type="button"
         onClick={handleClose}
-        aria-label="Tutup notifikasi"
+        aria-label={t("common.toast.close")}
         className="shrink-0 self-center mr-3 p-1.5 rounded-none text-ink-muted hover:text-ink hover:bg-panel-raised transition-colors"
       >
         <X size={14} aria-hidden="true" />

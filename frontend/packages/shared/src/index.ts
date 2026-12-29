@@ -7,6 +7,7 @@ export * from "./hooks/useGamification";
 export * from "./hooks/useAuth";
 
 export { ATTRIBUTE_MIN, clampAttribute, attributeBarWidth } from "./attributes";
+export type { StreakStatus } from "./leaderboard-sort";
 export {
   LEADERBOARD_SORT_KEYS,
   ATTRIBUTE_SORT_KEYS,
@@ -25,8 +26,8 @@ export {
   walkDistanceTotal,
   walkDistanceSeason,
   walkDistanceWeek,
-  formatStepsID,
-  formatDistanceID,
+  formatSteps,
+  formatDistance,
   totalActiveDays,
   currentDailyStreak,
   longestDailyStreak,

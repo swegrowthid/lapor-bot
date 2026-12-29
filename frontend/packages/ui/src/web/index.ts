@@ -16,6 +16,8 @@ export { PersonalPage } from "./PersonalPage";
 export { ProfileSetup } from "./ProfileSetup";
 export { JobIcon } from "./JobIcon";
 export { JobPickerModal } from "./JobPickerModal";
+export { LanguageSwitcher } from "./LanguageSwitcher";
+export { useDocumentTitle } from "./use-document-title";
 export { CommandsPage } from "./CommandsPage";
 
 export * from "./leaderboard";

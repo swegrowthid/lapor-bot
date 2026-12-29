@@ -164,14 +164,12 @@ export function hasWalkDistanceActivity(r: EnrichedReport): boolean {
   );
 }
 
-export function formatStepsID(steps: number): string {
-  return new Intl.NumberFormat("id-ID").format(steps);
+export function formatSteps(steps: number, locale = "id-ID"): string {
+  return new Intl.NumberFormat(locale).format(steps);
 }
 
-export function formatDistanceID(km: number): string {
-  return new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(
-    km,
-  );
+export function formatDistance(km: number, locale = "id-ID"): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(km);
 }
 
 export function compareReports(
@@ -434,10 +432,13 @@ function filterPredicateForSortKey(
   }
 }
 
-export function getStreakStatus(challenger: EnrichedReport): string {
+export type StreakStatus = "active" | "comeback" | "inactive";
+
+/** Status key for the streak badge. The UI owns the localized label. */
+export function getStreakStatus(challenger: EnrichedReport): StreakStatus {
   if (challenger.days_since_last_report <= 7 && challenger.streak > 0)
-    return "🔥 Aktif";
+    return "active";
   if (challenger.comeback_streak > 0 || challenger.days_since_last_report <= 14)
-    return "🗡️ Comeback";
-  return "💔 Tidak aktif";
+    return "comeback";
+  return "inactive";
 }

@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { CalendarDays, Trophy } from "lucide-react";
+import {
+  intlLocale,
+  useLanguage,
+  useTranslation,
+} from "@lapor-bot/i18n";
 import { useGuildWar, useHallOfFame } from "@lapor-bot/shared";
 import { JobIcon } from "./JobIcon";
 
-function currentMonth() {
-  const parts = new Intl.DateTimeFormat("en", {
+function currentMonth(locale: string) {
+  const parts = new Intl.DateTimeFormat(locale, {
     timeZone: "Asia/Jakarta",
     year: "numeric",
     month: "2-digit",
@@ -15,7 +20,10 @@ function currentMonth() {
 }
 
 export function GuildWarPanel() {
-  const [month, setMonth] = useState(currentMonth);
+  const { t } = useTranslation();
+  const { language } = useLanguage();
+  const locale = intlLocale(language);
+  const [month, setMonth] = useState(() => currentMonth(locale));
   const query = useGuildWar(month);
   const result = query.data;
   const winner = result?.scores.find(
@@ -31,16 +39,16 @@ export function GuildWarPanel() {
             Guild War
           </h2>
           <p className="mt-1 text-xs text-ink-muted">
-            Rata-rata poin per challenger aktif bulan ini
+            {t("dashboard.guildWar.subtitle")}
           </p>
         </div>
         <label className="flex min-h-[40px] items-center gap-2 rounded-none border border-border bg-panel px-3 text-sm text-ink shadow-sm">
           <CalendarDays size={14} aria-hidden="true" />
-          <span className="sr-only">Pilih bulan Guild War</span>
+          <span className="sr-only">{t("dashboard.guildWar.monthLabel")}</span>
           <input
             type="month"
             value={month}
-            max={currentMonth()}
+            max={currentMonth(locale)}
             onChange={(event) => setMonth(event.target.value)}
             className="bg-transparent text-ink"
           />
@@ -49,21 +57,21 @@ export function GuildWarPanel() {
 
       {query.isPending ? (
         <p className="mt-5 text-sm text-ink-muted" role="status">
-          Memuat hasil Guild War...
+          {t("dashboard.guildWar.loading")}
         </p>
       ) : query.error ? (
         <p className="mt-5 text-sm text-danger" role="alert">
-          Gagal memuat Guild War: {query.error.message}
+          {t("dashboard.guildWar.loadError", { message: query.error.message })}
         </p>
       ) : !result?.scores.some((score) => score.active_contributors > 0) ? (
         <p className="mt-5 text-sm text-ink-muted">
-          Belum ada kontribusi job tercatat untuk bulan ini.
+          {t("dashboard.guildWar.empty")}
         </p>
       ) : (
         <>
           {winner && (
             <p className="mt-4 flex items-center gap-1.5 rounded-none border border-border bg-yellow px-3 py-2 text-sm font-bold text-on-fill shadow-sm">
-              <span>Job unggulan:</span>
+              <span>{t("dashboard.guildWar.winner")}</span>
               <JobIcon
                 jobId={winner.job_class}
                 fallbackIcon={winner.job_icon}
@@ -75,7 +83,7 @@ export function GuildWarPanel() {
           )}
           {result?.tied && (
             <p className="mt-4 rounded-none border border-border bg-page-sunken px-3 py-2 text-sm font-bold text-ink-soft">
-              Seri pada poin rata-rata tertinggi
+              {t("dashboard.guildWar.tied")}
             </p>
           )}
           <ol className="mt-4 divide-y divide-border-soft">
@@ -102,11 +110,15 @@ export function GuildWarPanel() {
                   </div>
                   <div className="shrink-0 text-right">
                     <p className="text-sm font-bold tabular-nums text-ink">
-                      {score.average_points.toFixed(1)} avg pts
+                      {t("dashboard.guildWar.averagePoints", {
+                        points: score.average_points.toFixed(1),
+                      })}
                     </p>
                     <p className="text-xs text-ink-muted">
-                      {score.total_points} total · {score.active_contributors}{" "}
-                      challenger
+                      {t("dashboard.guildWar.totalLine", {
+                        total: score.total_points,
+                        count: score.active_contributors,
+                      })}
                     </p>
                   </div>
                 </li>
@@ -119,6 +131,7 @@ export function GuildWarPanel() {
 }
 
 export function HallOfFamePanel() {
+  const { t } = useTranslation();
   const [season, setSeason] = useState<number | undefined>();
   const query = useHallOfFame(season);
   const result = query.data;
@@ -132,12 +145,14 @@ export function HallOfFamePanel() {
             Hall of Fame
           </h2>
           <p className="mt-1 text-xs text-ink-muted">
-            Challenger yang menorehkan season terbaik
+            {t("dashboard.hallOfFame.subtitle")}
           </p>
         </div>
         {result && result.latest_season > 0 && (
           <label className="flex min-h-[40px] items-center gap-2 rounded-none border border-border bg-panel px-3 text-sm text-ink shadow-sm">
-            <span className="sr-only">Pilih season Hall of Fame</span>
+            <span className="sr-only">
+              {t("dashboard.hallOfFame.seasonLabel")}
+            </span>
             <select
               value={season ?? result.latest_season}
               onChange={(event) => setSeason(Number(event.target.value))}
@@ -148,7 +163,7 @@ export function HallOfFamePanel() {
                 (_, index) => result.latest_season - index,
               ).map((value) => (
                 <option key={value} value={value} className="bg-panel text-ink">
-                  Season {value}
+                  {t("dashboard.hallOfFame.seasonOption", { season: value })}
                 </option>
               ))}
             </select>
@@ -158,16 +173,17 @@ export function HallOfFamePanel() {
 
       {query.isPending ? (
         <p className="mt-5 text-sm text-ink-muted" role="status">
-          Memuat Hall of Fame...
+          {t("dashboard.hallOfFame.loading")}
         </p>
       ) : query.error ? (
         <p className="mt-5 text-sm text-danger" role="alert">
-          Gagal memuat Hall of Fame: {query.error.message}
+          {t("dashboard.hallOfFame.loadError", {
+            message: query.error.message,
+          })}
         </p>
       ) : !result?.entries.length ? (
         <p className="mt-5 text-sm text-ink-muted">
-          Belum ada season yang diarsipkan. Hall of Fame terbuka setelah season
-          lengkap pertama.
+          {t("dashboard.hallOfFame.empty")}
         </p>
       ) : (
         <ol className="mt-4 divide-y divide-border-soft">
@@ -200,13 +216,16 @@ export function HallOfFamePanel() {
                       fallbackIcon={entry.job_icon}
                       className="mr-1 h-3.5 w-3.5"
                     />
-                    {entry.job_name} · {entry.active_days} hari · streak{" "}
-                    {entry.max_streak}
+                    {t("dashboard.hallOfFame.entryMeta", {
+                      job: entry.job_name,
+                      days: entry.active_days,
+                      streak: entry.max_streak,
+                    })}
                   </p>
                 </div>
               </div>
               <p className="shrink-0 text-sm font-bold tabular-nums text-ink">
-                {entry.points} pts
+                {t("dashboard.hallOfFame.points", { points: entry.points })}
               </p>
             </li>
           ))}

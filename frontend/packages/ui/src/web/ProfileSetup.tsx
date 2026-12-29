@@ -10,7 +10,10 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { useRepositories } from "@lapor-bot/shared";
+import { useTranslation } from "@lapor-bot/i18n";
 import type { EnrichedReport } from "@lapor-bot/shared";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useDocumentTitle } from "./use-document-title";
 import { JobIcon } from "./JobIcon";
 
 interface JobInfo {
@@ -27,13 +30,9 @@ interface ProfileSetupProps {
   onBack: () => void;
 }
 
-const STEPS = [
-  { step: 1, label: "Nama", icon: User },
-  { step: 2, label: "Job", icon: Compass },
-  { step: 3, label: "Target", icon: Target },
-] as const;
-
 export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
+  const { t } = useTranslation();
+  useDocumentTitle(t("common.pageTitle.profileSetup"));
   const { reports: repo } = useRepositories();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -48,6 +47,12 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
   const [jobs, setJobs] = useState<JobInfo[]>([]);
   const [jobsLoading, setJobsLoading] = useState(true);
 
+  const STEPS = [
+    { step: 1, label: t("auth.setup.stepName"), icon: User },
+    { step: 2, label: t("auth.setup.stepJob"), icon: Compass },
+    { step: 3, label: t("auth.setup.stepGoal"), icon: Target },
+  ] as const;
+
   useEffect(() => {
     let cancelled = false;
     repo
@@ -58,7 +63,9 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
       .catch((err) => {
         if (!cancelled)
           setError(
-            err instanceof Error ? err.message : "Gagal memuat daftar job",
+            err instanceof Error
+              ? err.message
+              : t("auth.setup.loadJobsError"),
           );
       })
       .finally(() => {
@@ -67,7 +74,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
     return () => {
       cancelled = true;
     };
-  }, [repo]);
+  }, [repo, t]);
 
   const handleStep1 = async () => {
     const trimmed = name.trim();
@@ -78,7 +85,9 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
       await repo.updateName(trimmed);
       setStep(2);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memperbarui nama");
+      setError(
+        err instanceof Error ? err.message : t("auth.setup.updateNameError"),
+      );
     } finally {
       setLoading(false);
     }
@@ -93,7 +102,9 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
       }
       setStep(3);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal memilih job");
+      setError(
+        err instanceof Error ? err.message : t("auth.setup.selectJobError"),
+      );
     } finally {
       setLoading(false);
     }
@@ -111,7 +122,9 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
       const refreshedUser = await repo.fetchUser();
       onComplete(refreshedUser);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menyimpan target");
+      setError(
+        err instanceof Error ? err.message : t("auth.setup.saveGoalError"),
+      );
     } finally {
       setLoading(false);
     }
@@ -127,7 +140,11 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center px-4 py-8">
+    <div className="relative flex min-h-screen flex-col justify-center px-4 py-8">
+      <div className="absolute right-4 top-4">
+        <LanguageSwitcher />
+      </div>
+
       <div className="w-full max-w-lg mx-auto">
         <button
           onClick={handleBack}
@@ -135,7 +152,9 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
           className="flex items-center gap-2 min-h-[44px] px-3 -ml-1 mb-6 rounded-none text-sm font-bold text-ink-soft hover:bg-panel-raised hover:text-ink disabled:opacity-50"
         >
           <ArrowLeft size={16} />
-          {step === 1 ? "Kembali ke halaman masuk" : "Sebelumnya"}
+          {step === 1
+            ? t("auth.setup.backToLogin")
+            : t("auth.setup.previous")}
         </button>
 
         <div className="flex items-center justify-center gap-3 mb-8">
@@ -191,11 +210,11 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                 <User size={20} />
               </div>
               <h1 className="text-lg font-bold tracking-tight text-ink">
-                Nama Challenger
+                {t("auth.setup.nameTitle")}
               </h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
-              Nama ini akan tampil di klasemen dan profilmu.
+              {t("auth.setup.nameDescription")}
             </p>
             <div className="space-y-4">
               <div>
@@ -203,7 +222,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                   htmlFor="challenger-name"
                   className="label-mono mb-1.5 block text-ink-muted"
                 >
-                  Nama Kamu
+                  {t("auth.setup.nameLabel")}
                 </label>
                 <input
                   id="challenger-name"
@@ -213,7 +232,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && name.trim()) handleStep1();
                   }}
-                  placeholder="Masukkan nama challenger..."
+                  placeholder={t("auth.setup.namePlaceholder")}
                   className="w-full min-h-[44px] rounded-none border border-border bg-panel px-4 text-sm text-ink shadow-sm placeholder:text-ink-faint focus:border-accent"
                   autoFocus
                 />
@@ -227,7 +246,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                   <Loader2 size={18} className="animate-spin" />
                 ) : (
                   <>
-                    Lanjut
+                    {t("auth.setup.next")}
                     <ChevronRight size={18} />
                   </>
                 )}
@@ -243,19 +262,18 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                 <Compass size={20} />
               </div>
               <h1 className="text-lg font-bold tracking-tight text-ink">
-                Pilih Job
+                {t("auth.setup.jobTitle")}
               </h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
-              Job menentukan peran challenger kamu. Pilih satu, atau lewati
-              untuk melanjutkan.
+              {t("auth.setup.jobDescription")}
             </p>
 
             {jobsLoading ? (
               <div className="flex flex-col items-center justify-center gap-2 py-12">
                 <Loader2 size={28} className="animate-spin text-ink-muted" />
                 <span className="text-sm text-ink-muted">
-                  Memuat daftar job...
+                  {t("auth.setup.loadingJobs")}
                 </span>
               </div>
             ) : (
@@ -309,7 +327,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                 disabled={loading}
                 className="brutal-press flex-1 min-h-[44px] rounded-none border border-border bg-panel px-6 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Lewati
+                {t("auth.setup.skip")}
               </button>
               <button
                 onClick={handleStep2}
@@ -320,7 +338,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                   <Loader2 size={18} className="animate-spin" />
                 ) : (
                   <>
-                    Lanjut
+                    {t("auth.setup.next")}
                     <ChevronRight size={18} />
                   </>
                 )}
@@ -336,11 +354,11 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                 <Target size={20} />
               </div>
               <h1 className="text-lg font-bold tracking-tight text-ink">
-                Target Mingguan
+                {t("auth.setup.goalTitle")}
               </h1>
             </div>
             <p className="text-sm text-ink-soft mb-6">
-              Tetapkan target mingguan untuk konsistensi latihan kamu.
+              {t("auth.setup.goalDescription")}
             </p>
 
             <div className="space-y-5 mb-6">
@@ -349,7 +367,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                   htmlFor="target-days"
                   className="label-mono mb-1.5 block text-ink-muted"
                 >
-                  Target Hari per Minggu
+                  {t("auth.setup.daysLabel")}
                 </label>
                 <select
                   id="target-days"
@@ -359,7 +377,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                 >
                   {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                     <option key={d} value={d}>
-                      {d} hari / minggu
+                      {t("auth.setup.daysPerWeek", { days: d })}
                     </option>
                   ))}
                 </select>
@@ -370,7 +388,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                   htmlFor="goal-activity"
                   className="label-mono mb-1.5 block text-ink-muted"
                 >
-                  Aktivitas
+                  {t("auth.setup.activityLabel")}
                 </label>
                 <input
                   id="goal-activity"
@@ -380,7 +398,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
                   onKeyDown={(e) => {
                     if (e.key === "Enter") handleStep3();
                   }}
-                  placeholder="Contoh: Olahraga, Lari, Gym"
+                  placeholder={t("auth.setup.activityPlaceholder")}
                   className="w-full min-h-[44px] rounded-none border border-border bg-panel px-4 text-sm text-ink shadow-sm placeholder:text-ink-faint focus:border-accent"
                 />
               </div>
@@ -396,7 +414,7 @@ export function ProfileSetup({ user, onComplete, onBack }: ProfileSetupProps) {
               ) : (
                 <>
                   <Check size={18} />
-                  Selesai
+                  {t("auth.setup.finish")}
                 </>
               )}
             </button>

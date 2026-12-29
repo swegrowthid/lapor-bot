@@ -8,8 +8,11 @@ import {
   UserCircle2,
 } from "lucide-react";
 import type { ThemeName } from "@lapor-bot/design-system";
+import { useTranslation } from "@lapor-bot/i18n";
 import type { EnrichedReport } from "@lapor-bot/shared";
 import { BrandMark } from "./BrandMark";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useDocumentTitle } from "./use-document-title";
 
 export type AppRoute = "dashboard" | "commands" | "login" | "personal";
 
@@ -28,13 +31,16 @@ interface NavItem {
   icon: typeof Trophy;
 }
 
-function navItems(personalUser: EnrichedReport | null): NavItem[] {
+function navItems(
+  personalUser: EnrichedReport | null,
+  labels: Record<AppRoute, string>,
+): NavItem[] {
   return [
-    { route: "dashboard", label: "Klasemen", icon: Trophy },
-    { route: "commands", label: "Panduan", icon: BookOpen },
+    { route: "dashboard", label: labels.dashboard, icon: Trophy },
+    { route: "commands", label: labels.commands, icon: BookOpen },
     personalUser
-      ? { route: "personal", label: "Profil", icon: UserCircle2 }
-      : { route: "login", label: "Masuk", icon: LogIn },
+      ? { route: "personal", label: labels.personal, icon: UserCircle2 }
+      : { route: "login", label: labels.login, icon: LogIn },
   ];
 }
 
@@ -46,18 +52,27 @@ export function AppShell({
   onNavigate,
   children,
 }: AppShellProps) {
-  const items = navItems(personalUser);
+  const { t } = useTranslation();
+  const items = navItems(personalUser, {
+    dashboard: t("common.nav.leaderboard"),
+    commands: t("common.nav.guide"),
+    personal: t("common.nav.profile"),
+    login: t("common.nav.login"),
+  });
   const nextTheme: ThemeName = theme === "dark" ? "light" : "dark";
+  const nextThemeLabel =
+    nextTheme === "dark" ? t("common.theme.toDark") : t("common.theme.toLight");
   const isFirstPage = useRef(true);
 
-  useEffect(() => {
-    const titles = {
-      dashboard: "Klasemen",
-      commands: "Panduan",
-      personal: "Profil",
-    } as const;
-    document.title = `${titles[page]} - SWEG Healthy Club`;
+  useDocumentTitle(
+    page === "dashboard"
+      ? t("common.pageTitle.leaderboard")
+      : page === "commands"
+        ? t("common.pageTitle.guide")
+        : t("common.pageTitle.profile"),
+  );
 
+  useEffect(() => {
     if (isFirstPage.current) {
       isFirstPage.current = false;
       return;
@@ -72,20 +87,18 @@ export function AppShell({
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-none focus:border focus:border-border focus:bg-panel focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-ink focus:shadow-md focus:outline-none"
       >
-        Lompat ke konten
+        {t("common.skipToContent")}
       </a>
 
       <button
         type="button"
         onClick={() => onNavigate("commands")}
-        aria-label="Buka panduan"
+        aria-label={t("common.strip.guide")}
         className="flex min-h-11 w-full items-center justify-center gap-2 bg-strip-bg px-3 text-strip-fg transition-colors hover:text-yellow sm:min-h-8"
       >
-        <span className="label-mono truncate">
-          Lapor lewat WhatsApp - kirim /lapor di grup
-        </span>
+        <span className="label-mono truncate">{t("common.strip.cta")}</span>
         <span className="label-mono hidden shrink-0 text-yellow underline underline-offset-2 sm:inline">
-          Panduan
+          {t("common.strip.guide")}
         </span>
       </button>
 
@@ -95,24 +108,24 @@ export function AppShell({
             type="button"
             onClick={() => onNavigate("dashboard")}
             className="flex min-h-[44px] min-w-0 items-center gap-2.5 justify-self-start rounded-none text-left"
-            aria-label="SWEG Healthy Club - ke klasemen"
+            aria-label={t("common.brandLink")}
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-none border border-border bg-panel text-accent shadow-sm">
               <BrandMark className="h-8 w-8" />
             </span>
             <span className="min-w-0">
               <span className="block truncate text-base font-bold leading-tight md:text-lg">
-                SWEG Healthy Club
+                {t("common.brand")}
               </span>
               <span className="label-mono hidden text-[10px] font-bold opacity-85 lg:block">
-                Lapor Bot - konsistensi jadi peringkat
+                {t("common.tagline")}
               </span>
             </span>
           </button>
 
           <nav
             className="hidden items-center gap-1.5 md:flex"
-            aria-label="Navigasi utama"
+            aria-label={t("common.mainNav")}
           >
             {items.slice(0, 2).map((item) => {
               const Icon = item.icon;
@@ -137,12 +150,14 @@ export function AppShell({
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 md:justify-self-end">
+            <LanguageSwitcher />
+
             <button
               type="button"
               onClick={() => onThemeChange(nextTheme)}
               className="brutal-press flex h-11 w-11 items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised"
-              title={`Aktifkan tema ${nextTheme === "dark" ? "gelap" : "terang"}`}
-              aria-label={`Aktifkan tema ${nextTheme === "dark" ? "gelap" : "terang"}`}
+              title={nextThemeLabel}
+              aria-label={nextThemeLabel}
             >
               {theme === "dark" ? (
                 <Sun size={17} aria-hidden="true" />
@@ -156,8 +171,12 @@ export function AppShell({
                 type="button"
                 onClick={() => onNavigate("personal")}
                 className="brutal-press flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-panel px-2.5 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised sm:px-3"
-                title="Buka profil saya"
-                aria-label={`Buka profil ${personalUser.name || "saya"}`}
+                title={t("common.profile.open")}
+                aria-label={
+                  personalUser.name
+                    ? t("common.profile.openNamed", { name: personalUser.name })
+                    : t("common.profile.open")
+                }
               >
                 <UserCircle2
                   size={18}
@@ -165,7 +184,7 @@ export function AppShell({
                   aria-hidden="true"
                 />
                 <span className="hidden max-w-28 truncate sm:inline">
-                  {personalUser.name || "Profil"}
+                  {personalUser.name || t("common.profile.fallbackName")}
                 </span>
               </button>
             ) : (
@@ -175,7 +194,7 @@ export function AppShell({
                 className="brutal-press flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-yellow px-3 text-sm font-bold text-on-fill shadow-sm hover:bg-panel hover:text-ink sm:px-4"
               >
                 <LogIn size={15} aria-hidden="true" />
-                Masuk
+                {t("common.nav.login")}
               </button>
             )}
           </div>
@@ -191,13 +210,13 @@ export function AppShell({
       </main>
 
       <footer className="mx-auto mt-8 flex max-w-7xl flex-col items-center justify-between gap-1.5 border-t border-border-soft px-3 pb-24 pt-5 text-ink-muted sm:flex-row sm:px-4 md:px-8 md:pb-8">
-        <p className="label-mono">&copy; 2026 SWEG Healthy Club</p>
-        <p className="label-mono">Lapor Bot - konsistensi jadi peringkat</p>
+        <p className="label-mono">&copy; 2026 {t("common.footer.rights")}</p>
+        <p className="label-mono">{t("common.footer.tagline")}</p>
       </footer>
 
       <nav
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
-        aria-label="Navigasi bawah"
+        aria-label={t("common.bottomNav")}
       >
         <div className="grid grid-cols-3">
           {items.map((item) => {

@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { useRepositories } from "@lapor-bot/shared";
 import type { StravaStatus } from "@lapor-bot/shared";
+import {
+  DEFAULT_LANGUAGE,
+  intlLocale,
+  normalizeLanguage,
+  useTranslation,
+} from "@lapor-bot/i18n";
 
 interface StravaConnectPanelProps {
   onMessage?: (message: string, tone?: "success" | "error") => void;
 }
 
-function formatExpiry(expiresAt?: string) {
+function formatExpiry(expiresAt: string | undefined, locale: string) {
   if (!expiresAt) return "";
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -22,6 +28,10 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
+  const { t, i18n } = useTranslation();
+  const locale = intlLocale(
+    normalizeLanguage(i18n.language) ?? DEFAULT_LANGUAGE,
+  );
   const { reports: repo } = useRepositories();
   const [status, setStatus] = useState<StravaStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,7 +53,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
     refreshStatus()
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(errorMessage(err, "Gagal memuat status Strava"));
+          setError(errorMessage(err, t("personal.strava.loadStatusFailed")));
         }
       })
       .finally(() => {
@@ -52,7 +62,7 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const handleMessage = async (event: MessageEvent) => {
@@ -69,16 +79,16 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
       try {
         const nextStatus = await refreshStatus();
         if (nextStatus.linked) {
-          onMessage?.("Strava berhasil terhubung");
+          onMessage?.(t("personal.strava.connectedToast"));
         }
       } catch (err: unknown) {
-        setError(errorMessage(err, "Gagal memuat ulang status Strava"));
+        setError(errorMessage(err, t("personal.strava.reloadStatusFailed")));
       }
     };
 
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [onMessage]);
+  }, [onMessage, t]);
 
   const connect = async () => {
     setConnecting(true);
@@ -108,14 +118,15 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
           setConnecting(false);
           try {
             const nextStatus = await refreshStatus();
-            if (nextStatus.linked) onMessage?.("Strava berhasil terhubung");
+            if (nextStatus.linked)
+              onMessage?.(t("personal.strava.connectedToast"));
           } catch {
             return;
           }
         }
       }, 1_000);
     } catch (err: unknown) {
-      setError(errorMessage(err, "Gagal membuat link Strava"));
+      setError(errorMessage(err, t("personal.strava.linkFailed")));
       setConnecting(false);
     }
   };
@@ -126,9 +137,9 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
     try {
       const result = await repo.disconnectStrava();
       await refreshStatus();
-      onMessage?.(result.message || "Strava berhasil diputus");
+      onMessage?.(result.message || t("personal.strava.disconnectedToast"));
     } catch (err: unknown) {
-      const message = errorMessage(err, "Gagal memutus Strava");
+      const message = errorMessage(err, t("personal.strava.disconnectFailed"));
       setError(message);
       onMessage?.(message, "error");
     } finally {
@@ -155,11 +166,10 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
                 <path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169" />
               </svg>
             </span>
-            Sinkronisasi Strava
+            {t("personal.strava.title")}
           </h3>
           <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-            Hubungkan Strava agar aktivitas baru bisa otomatis masuk ke Lapor
-            Bot.
+            {t("personal.strava.subtitle")}
           </p>
         </div>
         <span
@@ -169,7 +179,11 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
               : "border-border bg-panel-raised text-ink-soft"
           }`}
         >
-          {loading ? "Memeriksa" : linked ? "Terhubung" : "Belum terhubung"}
+          {loading
+            ? t("personal.strava.checking")
+            : linked
+              ? t("personal.strava.connected")
+              : t("personal.strava.notConnected")}
         </span>
       </div>
 
@@ -179,25 +193,32 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
         }`}
       >
         {loading ? (
-          <p className="text-xs text-ink-muted">Memuat status Strava...</p>
+          <p className="text-xs text-ink-muted">
+            {t("personal.strava.loadingStatus")}
+          </p>
         ) : linked ? (
           <div className="space-y-1">
             <p className="text-sm font-semibold text-ink">
-              Strava aktif{status?.name ? ` untuk ${status.name}` : ""}
+              {status?.name
+                ? t("personal.strava.activeFor", { name: status.name })
+                : t("personal.strava.active")}
             </p>
             <p className="text-xs text-ink-muted tabular-nums">
-              ID Atlet: {status?.athlete_id ?? "-"}
+              {t("personal.strava.athleteId", {
+                id: status?.athlete_id ?? "-",
+              })}
             </p>
             {status?.expires_at && (
               <p className="text-xs text-ink-muted tabular-nums">
-                Perlu diperbarui sebelum {formatExpiry(status.expires_at)}
+                {t("personal.strava.expires", {
+                  date: formatExpiry(status.expires_at, locale),
+                })}
               </p>
             )}
           </div>
         ) : (
           <p className="text-sm text-ink-soft">
-            Belum terhubung. Klik tombol di bawah untuk masuk ke Strava dan
-            memberi akses baca aktivitas.
+            {t("personal.strava.notConnectedBody")}
           </p>
         )}
       </div>
@@ -212,7 +233,9 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
             disabled={disconnecting}
             className="brutal-press inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-danger-soft px-4 text-xs font-bold text-danger shadow-sm hover:bg-danger-soft/70 disabled:opacity-50"
           >
-            {disconnecting ? "Memutus..." : "Putuskan Strava"}
+            {disconnecting
+              ? t("personal.strava.disconnecting")
+              : t("personal.strava.disconnect")}
           </button>
         ) : (
           <button
@@ -221,7 +244,9 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
             disabled={connecting}
             className="brutal-press inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-accent px-4 text-xs font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {connecting ? "Menunggu Strava..." : "Hubungkan Strava"}
+            {connecting
+              ? t("personal.strava.connecting")
+              : t("personal.strava.connect")}
           </button>
         )}
         <button
@@ -232,14 +257,16 @@ export function StravaConnectPanel({ onMessage }: StravaConnectPanelProps) {
             try {
               await refreshStatus();
             } catch (err: unknown) {
-              setError(errorMessage(err, "Gagal refresh status Strava"));
+              setError(
+                errorMessage(err, t("personal.strava.refreshStatusFailed")),
+              );
             } finally {
               setLoading(false);
             }
           }}
           className="brutal-press inline-flex min-h-[44px] items-center justify-center rounded-none border border-border bg-panel px-4 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised"
         >
-          Cek status
+          {t("personal.strava.checkStatus")}
         </button>
       </div>
     </section>

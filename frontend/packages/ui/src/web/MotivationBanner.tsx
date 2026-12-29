@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { Sparkles } from "lucide-react";
+import { useTranslation } from "@lapor-bot/i18n";
 
 export function MotivationBanner() {
+  const { t } = useTranslation();
   const [quote, setQuote] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export function MotivationBanner() {
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-border bg-yellow text-on-fill shadow-sm">
           <Sparkles size={14} aria-hidden="true" />
         </span>
-        <span className="label-mono">Penyemangat hari ini</span>
+        <span className="label-mono">{t("dashboard.motivation.label")}</span>
       </p>
       <p className="text-sm text-ink-soft mt-1.5">&ldquo;{quote}&rdquo;</p>
     </div>

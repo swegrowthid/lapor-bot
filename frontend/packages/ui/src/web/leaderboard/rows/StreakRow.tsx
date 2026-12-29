@@ -1,10 +1,15 @@
 import React from "react";
 import type { EnrichedReport, StreakTab } from "@lapor-bot/shared";
-import { currentDailyStreak, longestDailyStreak } from "@lapor-bot/shared";
+import {
+  currentDailyStreak,
+  getStreakStatus,
+  longestDailyStreak,
+} from "@lapor-bot/shared";
+import type { StreakStatus } from "@lapor-bot/shared";
+import { useTranslation } from "@lapor-bot/i18n";
 import { RankBadge } from "../RankBadge";
 import { ChallengerCell } from "../ChallengerCell";
 import { JobCell } from "../JobCell";
-import { getStreakStatus } from "@lapor-bot/shared";
 
 interface StreakRowProps {
   challenger: EnrichedReport;
@@ -13,6 +18,12 @@ interface StreakRowProps {
   streakTab: StreakTab;
   onSelectChallenger: (challenger: EnrichedReport) => void;
 }
+
+const STREAK_STATUS_LABEL = {
+  active: "leaderboard.streak.status.active",
+  comeback: "leaderboard.streak.status.comeback",
+  inactive: "leaderboard.streak.status.inactive",
+} as const satisfies Record<StreakStatus, string>;
 
 function numCell(value: string | number, unit: string, strong = true) {
   return (
@@ -34,10 +45,13 @@ export const StreakRow: React.FC<StreakRowProps> = ({
   streakTab,
   onSelectChallenger,
 }) => {
+  const { t } = useTranslation();
   const daily = streakTab === "daily";
   const current = daily ? currentDailyStreak(challenger) : challenger.streak;
   const best = daily ? longestDailyStreak(challenger) : challenger.max_streak;
-  const unit = daily ? "hari" : "minggu";
+  const currentUnit = daily
+    ? t("leaderboard.streak.currentDaily")
+    : t("leaderboard.streak.currentWeekly");
 
   return (
     <tr onClick={() => onSelectChallenger(challenger)} className={rowClass}>
@@ -51,16 +65,20 @@ export const StreakRow: React.FC<StreakRowProps> = ({
         onSelect={() => onSelectChallenger(challenger)}
       />
       <JobCell challenger={challenger} />
-      {numCell(current, `${unit} streak`)}
-      {numCell(best, `terbaik`, false)}
-      {numCell(challenger.total_active_days, "hari", false)}
-      {numCell(challenger.comeback_streak, "comeback", false)}
+      {numCell(current, currentUnit)}
+      {numCell(best, t("leaderboard.units.best"), false)}
+      {numCell(challenger.total_active_days, t("leaderboard.units.days"), false)}
+      {numCell(
+        challenger.comeback_streak,
+        t("leaderboard.units.comeback"),
+        false,
+      )}
       <td className="py-3 px-3 lg:px-2.5 align-middle text-right tabular-nums">
         {challenger.centurion_cycles > 0 ? (
           <span className="font-sans text-sm font-bold text-ink tabular-nums">
             {challenger.centurion_cycles}x{" "}
             <span className="text-xs text-ink-muted font-normal">
-              centurion
+              {t("leaderboard.units.centurion")}
             </span>
           </span>
         ) : (
@@ -69,7 +87,7 @@ export const StreakRow: React.FC<StreakRowProps> = ({
       </td>
       <td className="py-3 px-3 lg:px-2.5 align-middle text-right">
         <span className="label-mono inline-flex items-center whitespace-nowrap rounded-none border border-border bg-panel-raised px-1.5 py-0.5 text-[10px] text-ink-soft">
-          {getStreakStatus(challenger)}
+          {t(STREAK_STATUS_LABEL[getStreakStatus(challenger)])}
         </span>
       </td>
     </tr>

@@ -1,6 +1,7 @@
 import React from "react";
 import type { EnrichedReport, AttributeTab } from "@lapor-bot/shared";
 import { getAttributeAverage, getAttributeValue } from "@lapor-bot/shared";
+import { useTranslation } from "@lapor-bot/i18n";
 import { RankBadge } from "../RankBadge";
 import { ChallengerCell } from "../ChallengerCell";
 import { JobCell } from "../JobCell";
@@ -21,6 +22,7 @@ export const AttributeRow: React.FC<AttributeRowProps> = ({
   attributeTab,
   onSelectChallenger,
 }) => {
+  const { t } = useTranslation();
   const isOverall = attributeTab === "overall";
   const primaryValue = isOverall
     ? getAttributeAverage(challenger)
@@ -43,7 +45,7 @@ export const AttributeRow: React.FC<AttributeRowProps> = ({
           value={primaryValue}
           label={
             isOverall
-              ? "AVG"
+              ? t("leaderboard.attribute.average")
               : attributeTab.charAt(0).toUpperCase() + attributeTab.slice(1)
           }
         />

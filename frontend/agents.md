@@ -6,7 +6,7 @@ Hello AI Agents! If you are working in this directory, please adhere to the foll
 
 - This is a **Turborepo** project using **npm workspaces**.
 - Apps are in `apps/` (web, mobile).
-- Shared packages are in `packages/` (ui, contract, design-system, shared).
+- Shared packages are in `packages/` (ui, contract, design-system, shared, i18n).
 - Always consider the impact of modifying shared packages. A change in `packages/ui` will affect both `apps/web` and `apps/mobile`.
 
 ## 2. Dependency Management
@@ -29,11 +29,19 @@ Hello AI Agents! If you are working in this directory, please adhere to the foll
 - Use `packages/design-system` for tokens like colors, spacing, and typography to maintain visual consistency across all apps.
 - `packages/contract` contains API schemas and endpoints. Ensure both the web and mobile apps utilize these shared contracts when interacting with the backend.
 
-## 5. Working with MCP (Model Context Protocol)
+## 5. Localization
+
+- All UI text comes from `@lapor-bot/i18n` (Indonesian `id` and English `en`). Never hardcode user-visible text in a component.
+- Use `const { t } = useTranslation()` and a typed key such as `t("leaderboard.table.rank")`.
+- Add a key to `packages/i18n/src/locales/en/<namespace>.ts` first, then to the matching `id` file. TypeScript reports every key the Indonesian file misses.
+- Format numbers and dates with `intlLocaleFor(i18n.language)`. Use `formatSteps` and `formatDistance` from `@lapor-bot/shared`.
+- Full rules: `packages/i18n/README.md`.
+
+## 6. Working with MCP (Model Context Protocol)
 
 - As this project has goals related to MCP integration (such as UI/API generation), ensure that any generated code places artifacts in their proper semantic location. For example, generated UI components go to `packages/ui`, and generated schemas go to `packages/contract`.
 
-## 6. Testing Changes
+## 7. Testing Changes
 
 - After making significant changes, run `npm run build` to verify that Turborepo successfully builds all packages and applications without errors.
 - Do not commit code that breaks the `npm run lint` check or the build pipeline.
