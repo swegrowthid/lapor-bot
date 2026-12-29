@@ -94,8 +94,8 @@ export const leaderboard: TranslationShape<Translation["leaderboard"]> = {
   progress: {
     max: "Maksimal",
     remaining: "{{count}} lagi",
-    points_one: "{{count}} poin",
-    points_other: "{{count}} poin",
+    points_one: "{{count, number}} poin",
+    points_other: "{{count, number}} poin",
   },
   quest: {
     none: "Belum ada",

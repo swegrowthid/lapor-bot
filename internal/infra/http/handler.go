@@ -33,6 +33,10 @@ type Server struct {
 	verifyToken    string
 	jwtSecret      string
 	jwtExpiryHours int
+
+	// StaticDir overrides the SPA dist folder when set (tests point it at a
+	// fixture tree). Empty means the default "./frontend/dist".
+	StaticDir string
 }
 
 func NewServer(repo domain.ReportRepository, linkUC *usecase.LinkStravaUsecase, processUC *usecase.ProcessStravaWebhookUsecase, reportUC *usecase.ReportActivityUsecase, dailyQuestUC *usecase.DailyQuestUsecase, disconnectUC *usecase.DisconnectStravaUsecase, waClient *whatsmeow.Client, cfg config.Config) *Server {
@@ -1224,15 +1228,31 @@ func (s *Server) HandleStatic(w http.ResponseWriter, r *http.Request) {
 	}
 
 	path := filepath.Clean(r.URL.Path)
-	distDir := "./frontend/dist"
+	distDir := s.StaticDir
+	if distDir == "" {
+		distDir = "./frontend/dist"
+	}
 	fullPath := filepath.Join(distDir, path)
 
 	info, err := os.Stat(fullPath)
 	if err != nil || info.IsDir() {
-		// Fallback to index.html for SPA client-side routing
+		// Fallback to index.html for SPA client-side routing. Every deploy
+		// rewrites index.html with new asset hashes, so the browser must
+		// revalidate it instead of trusting a heuristic cache entry.
+		w.Header().Set("Cache-Control", "no-cache")
 		http.ServeFile(w, r, filepath.Join(distDir, "index.html"))
 		return
 	}
 
+	// Cache policy per asset kind:
+	//   - /assets/* carry a content hash in the file name, so they can be
+	// cached for a year without revalidation.
+	//   - public files (favicon, fonts, icons) are not hashed: cache for a
+	// short window, then force revalidation so renames propagate.
+	if strings.HasPrefix(path, "/assets/") {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	} else {
+		w.Header().Set("Cache-Control", "public, max-age=3600, must-revalidate")
+	}
 	http.ServeFile(w, r, fullPath)
 }
