@@ -1,6 +1,7 @@
 import React from "react";
 import { Users, Flame, Activity, CalendarClock } from "lucide-react";
-import type { GlobalSummary } from "@lapor-bot/shared";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
+import { formatNumber, type GlobalSummary } from "@lapor-bot/shared";
 
 interface StatsOverviewProps {
   summary: GlobalSummary | null;
@@ -28,32 +29,38 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({
   summary,
   loading,
 }) => {
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
   const stats: StatItem[] = [
     {
       key: "challengers",
-      label: "Challenger aktif",
-      value: loading ? "-" : String(summary?.total_participants ?? 0),
+      label: t("dashboard.stats.activeChallengers"),
+      value: loading ? "-" : formatNumber(summary?.total_participants ?? 0, locale),
       icon: Users,
       tone: "accent",
     },
     {
       key: "streak",
-      label: "Streak aktif",
-      value: loading ? "-" : String(summary?.active_streak_count ?? 0),
+      label: t("dashboard.stats.activeStreaks"),
+      value: loading ? "-" : formatNumber(summary?.active_streak_count ?? 0, locale),
       icon: Flame,
       tone: "positive",
     },
     {
       key: "workouts",
-      label: "Total laporan",
-      value: loading ? "-" : String(summary?.total_workouts_logged ?? 0),
+      label: t("dashboard.stats.totalReports"),
+      value: loading ? "-" : formatNumber(summary?.total_workouts_logged ?? 0, locale),
       icon: Activity,
       tone: "info",
     },
     {
       key: "season",
-      label: `Season ${summary?.current_season ?? 1}`,
-      value: loading ? "-" : `Hari ${summary?.current_day ?? 1}`,
+      label: t("dashboard.stats.season", {
+        season: summary?.current_season ?? 1,
+      }),
+      value: loading
+        ? "-"
+        : t("dashboard.stats.day", { day: summary?.current_day ?? 1 }),
       icon: CalendarClock,
       tone: "gold",
     },
@@ -61,7 +68,7 @@ export const StatsOverview: React.FC<StatsOverviewProps> = ({
 
   return (
     <section
-      aria-label="Ringkasan season"
+      aria-label={t("dashboard.stats.sectionLabel")}
       className="grid grid-cols-2 gap-2.5 xl:grid-cols-4"
     >
       {stats.map((stat) => {

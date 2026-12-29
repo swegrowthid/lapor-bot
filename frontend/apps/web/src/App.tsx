@@ -68,15 +68,6 @@ function App() {
       ? page
       : null;
 
-  useEffect(() => {
-    if (shellPage) return;
-    const titles: Record<string, string> = {
-      login: "Masuk",
-      "profile-setup": "Lengkapi Profil",
-    };
-    document.title = `${titles[page] ?? "SWEG Healthy Club"} - SWEG Healthy Club`;
-  }, [page, shellPage]);
-
   if (shellPage) {
     return (
       <AppShell

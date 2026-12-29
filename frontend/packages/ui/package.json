@@ -10,6 +10,7 @@
   "dependencies": {
     "@lapor-bot/contract": "*",
     "@lapor-bot/design-system": "*",
+    "@lapor-bot/i18n": "*",
     "@lapor-bot/shared": "*",
     "lucide-react": "^1.21.0"
   },

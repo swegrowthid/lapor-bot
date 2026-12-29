@@ -17,10 +17,13 @@ import {
   Edit2,
 } from "lucide-react";
 import { useEffect, useState, useRef } from "react";
+import { useLanguage, useTranslation, type TFunction } from "@lapor-bot/i18n";
 import {
   useRepositories,
   clampAttribute,
   attributeBarWidth,
+  formatDistance,
+  formatNumber,
 } from "@lapor-bot/shared";
 import { QuickReport } from "../QuickReport";
 import type { QuickReportCallbacks } from "../QuickReport";
@@ -65,26 +68,49 @@ function jobTone(jobId: string) {
   }
 }
 
-function formatQuestDifficulty(difficulty: string) {
-  if (difficulty === "easy") return "🟢 Mudah";
-  if (difficulty === "medium") return "🟡 Sedang";
-  if (difficulty === "hard") return "🔴 Sulit";
+/** Short weekday name in the active language, derived from a YYYY-MM-DD date. */
+function weekdayShortLabel(dateStr: string, locale: string): string {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return new Intl.DateTimeFormat(locale, {
+    weekday: "short",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+function formatQuestDifficulty(t: TFunction, difficulty: string) {
+  if (difficulty === "easy") return t("personal.quest.difficulty.easy");
+  if (difficulty === "medium") return t("personal.quest.difficulty.medium");
+  if (difficulty === "hard") return t("personal.quest.difficulty.hard");
   return difficulty;
 }
 
-function formatQuestTarget(task: QuestTask) {
-  if (task.id === "easycardio")
-    return "jalan kaki 4000 langkah atau sepeda 5 km";
-  if (task.unit === "100m") return `${(task.target / 10).toFixed(1)} km`;
-  return `${task.target} ${task.unit}`;
+function formatQuestTarget(t: TFunction, task: QuestTask, locale: string) {
+  if (task.id === "easycardio") return t("personal.quest.easyCardioTarget");
+  if (task.unit === "100m")
+    return t("personal.quest.kmTarget", {
+      km: formatDistance(task.target / 10, locale),
+    });
+  return t("personal.quest.unitTarget", {
+    target: task.target,
+    unit: task.unit,
+  });
 }
 
-function formatQuestProgress(task: QuestTask) {
+function formatQuestProgress(t: TFunction, task: QuestTask, locale: string) {
   if (task.id === "easycardio")
-    return task.progress >= task.target ? "selesai" : "belum selesai";
+    return task.progress >= task.target
+      ? t("personal.quest.done")
+      : t("personal.quest.notDone");
   if (task.unit === "100m")
-    return `${(task.progress / 10).toFixed(1)} / ${(task.target / 10).toFixed(1)} km`;
-  return `${task.progress} / ${task.target} ${task.unit}`;
+    return t("personal.quest.kmProgress", {
+      progress: formatDistance(task.progress / 10, locale),
+      target: formatDistance(task.target / 10, locale),
+    });
+  return t("personal.quest.unitProgress", {
+    progress: task.progress,
+    target: task.target,
+    unit: task.unit,
+  });
 }
 
 const jakartaDateFormatter = new Intl.DateTimeFormat("en-CA", {
@@ -104,6 +130,7 @@ function addDaysToDateString(dateStr: string, days: number): string {
 /** Build a best-effort optimistic PersonalGoal from form inputs.
  *  Used for instant UI feedback while the server round-trip completes. */
 function buildOptimisticGoal(
+  locale: string,
   targetDays: number,
   activity: string,
   startDate?: string,
@@ -123,15 +150,13 @@ function buildOptimisticGoal(
   const end = new Date(start);
   end.setDate(end.getDate() + 7);
 
-  const dayLabels = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
   const baseDate = startDate ?? jakartaDateString(now);
   const days: GoalDay[] = [];
   for (let i = 0; i < 7; i++) {
     const dateStr = addDaysToDateString(baseDate, i);
-    const dayIndex = new Date(`${dateStr}T00:00:00Z`).getUTCDay();
     days.push({
       date: dateStr,
-      day_label: dayLabels[dayIndex],
+      day_label: weekdayShortLabel(dateStr, locale),
       activity,
       active: false,
     });
@@ -172,6 +197,8 @@ export function PersonalPage({
   onLogout,
   onUserRefresh,
 }: PersonalPageProps) {
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
   const { reports: repo } = useRepositories();
 
   // inline edit states
@@ -191,7 +218,7 @@ export function PersonalPage({
     user.active_goal?.target_days || 3,
   );
   const [activity, setActivity] = useState<string>(
-    user.active_goal?.activity || "Olahraga",
+    user.active_goal?.activity || t("personal.goal.defaultActivity"),
   );
   const [startDate, setStartDate] = useState<string>(""); // YYYY-MM-DD
   const [startHour, setStartHour] = useState<number>(0);
@@ -284,8 +311,8 @@ export function PersonalPage({
       showToast(
         res.message ||
           (saved
-            ? "Tag pengingat WhatsApp diaktifkan"
-            : "Tag pengingat WhatsApp dinonaktifkan"),
+            ? t("personal.reminder.enabled")
+            : t("personal.reminder.disabled")),
       );
     } catch (e) {
       const rolledBack = {
@@ -295,9 +322,7 @@ export function PersonalPage({
       localUserRef.current = rolledBack;
       setLocalUser(rolledBack);
       showToast(
-        e instanceof Error
-          ? e.message
-          : "Gagal mengubah pengaturan pengingat WhatsApp",
+        e instanceof Error ? e.message : t("personal.reminder.updateFailed"),
         "error",
       );
     } finally {
@@ -337,10 +362,10 @@ export function PersonalPage({
     <div>
       <header className="mb-6">
         <h1 className="text-xl sm:text-2xl font-bold text-ink tracking-tight">
-          Profil Challenger
+          {t("personal.page.title")}
         </h1>
         <p className="text-xs sm:text-sm text-ink-muted mt-1">
-          Ringkasan progres, target, dan aktivitasmu season ini.
+          {t("personal.page.subtitle")}
         </p>
       </header>
 
@@ -367,8 +392,8 @@ export function PersonalPage({
                     setNameError(null);
                   }}
                   className="brutal-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised"
-                  aria-label="Ubah nama"
-                  title="Ubah nama"
+                  aria-label={t("personal.page.editName")}
+                  title={t("personal.page.editName")}
                 >
                   <Edit2 size={14} />
                 </button>
@@ -379,7 +404,7 @@ export function PersonalPage({
                     value={nameValue}
                     onChange={(e) => setNameValue(e.target.value)}
                     className="min-w-0 flex-1 rounded-none border border-border bg-panel px-3 py-1.5 text-sm text-ink shadow-sm placeholder:text-ink-faint focus:border-accent"
-                    placeholder="Nama challenger"
+                    placeholder={t("personal.page.namePlaceholder")}
                   />
                   <button
                     disabled={nameLoading}
@@ -392,10 +417,12 @@ export function PersonalPage({
                         const res = await repo.updateName(v);
                         await refreshUser();
                         setEditingName(false);
-                        showToast(res.message || "Nama berhasil diperbarui");
+                        showToast(res.message || t("personal.page.nameUpdated"));
                       } catch (e) {
                         setNameError(
-                          e instanceof Error ? e.message : "Gagal update nama",
+                          e instanceof Error
+                            ? e.message
+                            : t("personal.page.nameUpdateFailed"),
                         );
                       } finally {
                         setNameLoading(false);
@@ -403,13 +430,13 @@ export function PersonalPage({
                     }}
                     className="brutal-press rounded-none border border-border bg-accent px-3 py-1.5 text-xs font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {nameLoading ? "..." : "Simpan"}
+                    {nameLoading ? "..." : t("common.actions.save")}
                   </button>
                   <button
                     onClick={() => setEditingName(false)}
                     className="rounded-none px-2 py-1.5 text-xs font-bold text-ink-muted hover:text-ink"
                   >
-                    Batal
+                    {t("common.actions.cancel")}
                   </button>
                 </div>
               )}
@@ -426,16 +453,20 @@ export function PersonalPage({
           <div className="rounded-lg border border-border bg-panel-raised shadow-sm p-4">
             <div className="flex items-center justify-between gap-4 mb-3">
               <div>
-                <p className="label-mono text-ink-muted">Peringkat Season</p>
+                <p className="label-mono text-ink-muted">
+                  {t("personal.page.seasonRank")}
+                </p>
                 <p className="text-lg font-bold text-ink">
                   {localUser.rank_icon} {localUser.rank_name}
                 </p>
               </div>
               <div className="text-right">
                 <p className="text-xl font-bold text-ink tabular-nums">
-                  {localUser.seasonal_points}
+                  {formatNumber(localUser.seasonal_points, locale)}
                 </p>
-                <p className="label-mono text-ink-muted">Poin Season</p>
+                <p className="label-mono text-ink-muted">
+                  {t("personal.page.seasonPoints")}
+                </p>
               </div>
             </div>
             <div className="h-3 rounded-full bg-page-sunken overflow-hidden p-[2px]">
@@ -447,7 +478,11 @@ export function PersonalPage({
               />
             </div>
             <div className="mt-2 flex justify-between text-xs text-ink-muted tabular-nums">
-              <span>{localUser.season_rank_progress.remaining} poin lagi</span>
+              <span>
+                {t("personal.page.pointsToNext", {
+                  remaining: localUser.season_rank_progress.remaining,
+                })}
+              </span>
               <span className="text-accent font-semibold">
                 {localUser.season_rank_progress.is_max
                   ? "MAX"
@@ -472,23 +507,30 @@ export function PersonalPage({
 
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         <StatCard
-          label="Poin Season"
-          value={localUser.seasonal_points}
+          label={t("personal.page.seasonPoints")}
+          value={formatNumber(localUser.seasonal_points, locale)}
           tone="text-gold"
         />
         <StatCard
-          label="Streak Harian"
-          value={`${localUser.current_daily_streak ?? 0} hari`}
+          label={t("personal.page.dailyStreak")}
+          value={t("personal.page.dailyStreakDays", {
+            count: localUser.current_daily_streak ?? 0,
+          })}
           tone="text-positive"
         />
         <StatCard
-          label="Streak Mingguan"
-          value={`${localUser.streak} minggu`}
+          label={t("personal.page.weeklyStreak")}
+          value={t("personal.page.weeklyStreakWeeks", {
+            count: localUser.streak,
+          })}
           tone="text-positive"
         />
         <StatCard
-          label="Hari Aktif"
-          value={`${localUser.active_days_in_window ?? 0} dari ${activeWindowDays} hari`}
+          label={t("personal.page.activeDays")}
+          value={t("personal.page.activeDaysOutOf", {
+            active: localUser.active_days_in_window ?? 0,
+            total: activeWindowDays,
+          })}
           tone="text-info"
         />
       </section>
@@ -508,11 +550,10 @@ export function PersonalPage({
               <div>
                 <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2">
                   <Target className="text-accent" size={18} />
-                  Target Mingguan
+                  {t("personal.goal.title")}
                 </h3>
                 <p className="text-xs text-ink-muted mt-1">
-                  Target mingguan pribadi - atur target, lacak progres, raih
-                  streak.
+                  {t("personal.goal.subtitle")}
                 </p>
               </div>
               {activeGoal && (
@@ -521,11 +562,13 @@ export function PersonalPage({
                     className={`text-sm font-bold tabular-nums ${activeGoal.is_completed ? "text-gold" : "text-ink"}`}
                   >
                     {activeGoal.is_completed
-                      ? "✅ Selesai"
+                      ? t("personal.goal.completedBadge")
                       : `${activeGoal.completed_days}/${activeGoal.target_days}`}
                   </div>
                   <div className="label-mono text-[10px] text-ink-muted">
-                    {activeGoal.is_completed ? "Target tercapai" : "Progres"}
+                    {activeGoal.is_completed
+                      ? t("personal.goal.targetReached")
+                      : t("personal.goal.progress")}
                   </div>
                 </div>
               )}
@@ -534,10 +577,11 @@ export function PersonalPage({
             {!activeGoal ? (
               <div className="rounded-lg border border-border bg-page-sunken p-6 text-center">
                 <Target className="mx-auto mb-3 text-ink-muted" size={28} />
-                <p className="text-sm text-ink-soft">Belum ada target aktif.</p>
+                <p className="text-sm text-ink-soft">
+                  {t("personal.goal.emptyTitle")}
+                </p>
                 <p className="text-xs text-ink-muted mt-1 mb-4 max-w-xs mx-auto">
-                  Tentukan target mingguanmu dan lacak konsistensimu setiap
-                  hari.
+                  {t("personal.goal.emptyBody")}
                 </p>
                 <button
                   type="button"
@@ -548,7 +592,7 @@ export function PersonalPage({
                   className="brutal-press inline-flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90"
                 >
                   <Target size={14} />
-                  Atur target
+                  {t("personal.goal.emptyAction")}
                 </button>
               </div>
             ) : (
@@ -557,15 +601,16 @@ export function PersonalPage({
                 {activeGoal.is_completed && (
                   <div className="mb-4 rounded-lg border border-border bg-gold-soft shadow-sm p-4 text-center">
                     <p className="text-base font-bold text-gold">
-                      🎉 Target tercapai! 🎉
+                      {t("personal.goal.bannerTitle")}
                     </p>
                     <p className="text-sm text-ink-soft mt-1 tabular-nums">
-                      {activeGoal.target_days}x {activeGoal.activity} berhasil
-                      kamu selesaikan!
+                      {t("personal.goal.bannerBody", {
+                        count: activeGoal.target_days,
+                        activity: activeGoal.activity,
+                      })}
                     </p>
                     <p className="text-xs text-ink-muted mt-2">
-                      Konsisten itu kunci 💪 Sekarang kamu bisa set target baru
-                      dan lanjutkan streak mingguanmu!
+                      {t("personal.goal.bannerFootnote")}
                     </p>
                   </div>
                 )}
@@ -575,7 +620,10 @@ export function PersonalPage({
                   <div className="mb-4 rounded-lg border border-border bg-panel-raised shadow-sm p-4">
                     <div className="flex items-center justify-between gap-3 mb-2">
                       <p className="text-sm text-ink font-semibold">
-                        {activeGoal.target_days}x {activeGoal.activity}
+                        {t("personal.goal.progressTitle", {
+                          count: activeGoal.target_days,
+                          activity: activeGoal.activity,
+                        })}
                       </p>
                       <p className="text-xs text-accent font-semibold tabular-nums">
                         {activeGoal.percent}%
@@ -588,8 +636,9 @@ export function PersonalPage({
                       />
                     </div>
                     <p className="mt-2 text-xs text-ink-muted">
-                      Sisa {activeGoal.remaining_days} hari lagi untuk mencapai
-                      target.
+                      {t("personal.goal.progressRemaining", {
+                        count: activeGoal.remaining_days,
+                      })}
                     </p>
                   </div>
                 )}
@@ -606,10 +655,15 @@ export function PersonalPage({
                             : "border-border bg-positive-soft"
                           : "border-border-soft bg-page-sunken"
                       }`}
-                      title={`${day.day_label} - ${day.active ? "aktif" : "belum aktif"}`}
+                      title={t(
+                        day.active
+                          ? "personal.goal.dayActive"
+                          : "personal.goal.dayInactive",
+                        { day: weekdayShortLabel(day.date, locale) },
+                      )}
                     >
                       <div className="text-xs text-ink-muted">
-                        {day.day_label}
+                        {weekdayShortLabel(day.date, locale)}
                       </div>
                       <div className="mt-1 flex justify-center">
                         {day.active ? (
@@ -640,16 +694,19 @@ export function PersonalPage({
                     setGoalError(null);
                     if (localUser.active_goal) {
                       setTargetDays(localUser.active_goal.target_days || 3);
-                      setActivity(localUser.active_goal.activity || "Olahraga");
+                      setActivity(
+                        localUser.active_goal.activity ||
+                          t("personal.goal.defaultActivity"),
+                      );
                     }
                   }}
                   className="brutal-press min-h-[44px] rounded-none border border-border bg-panel px-3 py-1.5 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised"
                 >
                   {showGoalForm
-                    ? "Tutup"
+                    ? t("common.actions.close")
                     : localUser.active_goal?.is_completed
-                      ? "Set target baru 🎯"
-                      : "Atur / ubah target"}
+                      ? t("personal.goal.setNew")
+                      : t("personal.goal.setOrChange")}
                 </button>
                 {localUser.active_goal &&
                   !localUser.active_goal.is_completed && (
@@ -661,12 +718,14 @@ export function PersonalPage({
                         try {
                           const res = await repo.resetGoal!();
                           await refreshUser();
-                          showToast(res.message || "Target berhasil direset");
+                          showToast(
+                            res.message || t("personal.goal.resetSuccess"),
+                          );
                         } catch (e) {
                           setGoalError(
                             e instanceof Error
                               ? e.message
-                              : "Gagal reset target",
+                              : t("personal.goal.resetFailed"),
                           );
                         } finally {
                           setResetLoading(false);
@@ -674,7 +733,9 @@ export function PersonalPage({
                       }}
                       className="brutal-press min-h-[44px] rounded-none border border-border bg-danger-soft px-3 py-1.5 text-xs font-bold text-danger shadow-sm hover:bg-danger/20"
                     >
-                      {resetLoading ? "Reset..." : "Reset target"}
+                      {resetLoading
+                        ? t("personal.goal.resetting")
+                        : t("personal.goal.reset")}
                     </button>
                   )}
               </div>
@@ -683,7 +744,7 @@ export function PersonalPage({
                 <div className="rounded-lg border border-border bg-page-sunken p-4 space-y-3">
                   <div>
                     <label className="label-mono mb-1 block text-ink-muted">
-                      Target Hari (1-7)
+                      {t("personal.goal.targetDaysLabel")}
                     </label>
                     <select
                       value={targetDays}
@@ -692,26 +753,26 @@ export function PersonalPage({
                     >
                       {[1, 2, 3, 4, 5, 6, 7].map((d) => (
                         <option key={d} value={d}>
-                          {d} hari / minggu
+                          {t("personal.goal.daysPerWeek", { count: d })}
                         </option>
                       ))}
                     </select>
                   </div>
                   <div>
                     <label className="label-mono mb-1 block text-ink-muted">
-                      Aktivitas
+                      {t("personal.goal.activityLabel")}
                     </label>
                     <input
                       value={activity}
                       onChange={(e) => setActivity(e.target.value)}
                       className="w-full rounded-none border border-border bg-panel px-3 py-2 text-sm text-ink shadow-sm focus:border-accent"
-                      placeholder="Olahraga"
+                      placeholder={t("personal.goal.activityPlaceholder")}
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="label-mono mb-1 block text-ink-muted">
-                        Mulai Tanggal
+                        {t("personal.goal.startDateLabel")}
                       </label>
                       <input
                         type="date"
@@ -722,7 +783,7 @@ export function PersonalPage({
                     </div>
                     <div>
                       <label className="label-mono mb-1 block text-ink-muted">
-                        Jam Mulai
+                        {t("personal.goal.startHourLabel")}
                       </label>
                       <select
                         value={startHour}
@@ -758,15 +819,16 @@ export function PersonalPage({
                             startPayload.startHour = startHour;
                           const res = await repo.setGoal(
                             targetDays,
-                            activity || "Olahraga",
+                            activity || t("personal.goal.defaultActivity"),
                             startPayload,
                           );
                           // Optimistic update: apply goal to local state
                           // immediately so the UI transitions from empty→active
                           // before the server round-trip completes.
                           const optimisticGoal = buildOptimisticGoal(
+                            locale,
                             targetDays,
-                            activity || "Olahraga",
+                            activity || t("personal.goal.defaultActivity"),
                             startDate || undefined,
                             startHour,
                           );
@@ -779,7 +841,7 @@ export function PersonalPage({
                           onUserRefresh?.(optimisticUser);
                           setShowGoalForm(false);
                           showToast(
-                            res.message || "Target berhasil diperbarui",
+                            res.message || t("personal.goal.saveSuccess"),
                           );
                           // Sync with server in background - on success the
                           // server data (with real day statuses) replaces
@@ -795,7 +857,7 @@ export function PersonalPage({
                           setGoalError(
                             e instanceof Error
                               ? e.message
-                              : "Gagal menyimpan target (mungkin sudah ada target aktif)",
+                              : t("personal.goal.saveFailed"),
                           );
                         } finally {
                           setGoalLoading(false);
@@ -803,18 +865,19 @@ export function PersonalPage({
                       }}
                       className="brutal-press min-h-[44px] flex-1 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {goalLoading ? "Menyimpan..." : "Simpan target"}
+                      {goalLoading
+                        ? t("personal.goal.saving")
+                        : t("personal.goal.save")}
                     </button>
                     <button
                       onClick={() => setShowGoalForm(false)}
                       className="brutal-press min-h-[44px] rounded-none border border-border bg-panel px-4 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised"
                     >
-                      Batal
+                      {t("common.actions.cancel")}
                     </button>
                   </div>
                   <p className="text-xs text-ink-muted">
-                    Target berlaku 7 hari dari tanggal+jam yang dipilih.
-                    Kosongkan tanggal untuk mulai hari ini.
+                    {t("personal.goal.note")}
                   </p>
                 </div>
               )}
@@ -827,10 +890,10 @@ export function PersonalPage({
               <div>
                 <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2">
                   <ScrollText className="text-accent" size={18} />
-                  Side Quest Hari Ini
+                  {t("personal.quest.title")}
                 </h3>
                 <p className="text-xs text-ink-muted mt-1 leading-relaxed">
-                  Selesaikan lewat WhatsApp, contoh:{" "}
+                  {t("personal.quest.howTo")}{" "}
                   <span className="font-mono text-ink-soft">
                     /lapor sidequest push-up 24
                   </span>
@@ -842,7 +905,7 @@ export function PersonalPage({
                   {completedSideQuests}/{sideQuests.length}
                 </div>
                 <div className="label-mono text-[10px] text-ink-muted">
-                  Selesai
+                  {t("personal.quest.completedLabel")}
                 </div>
               </div>
             </div>
@@ -850,10 +913,10 @@ export function PersonalPage({
             {sideQuests.length === 0 ? (
               <div className="rounded-lg border border-border bg-page-sunken p-4 text-center">
                 <p className="text-sm text-ink-soft">
-                  Side quest belum terbuka.
+                  {t("personal.quest.lockedTitle")}
                 </p>
                 <p className="text-xs text-ink-muted mt-1 tabular-nums">
-                  Side quest tersedia untuk profil yang sudah punya job.
+                  {t("personal.quest.lockedBody")}
                 </p>
               </div>
             ) : (
@@ -884,18 +947,24 @@ export function PersonalPage({
                             </p>
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-ink-muted">
-                                {formatQuestDifficulty(quest.difficulty)}
+                                {formatQuestDifficulty(t, quest.difficulty)}
                               </span>
                               <span className="label-mono inline-flex items-center rounded-none border border-border bg-gold-soft px-1.5 py-0.5 text-[10px] text-gold tabular-nums">
-                                +{quest.reward_points} poin
+                                {t("personal.quest.rewardPoints", {
+                                  count: quest.reward_points,
+                                })}
                               </span>
                             </div>
                           </div>
                           <p className="text-xs text-ink-muted mt-1">
-                            Target: {formatQuestTarget(quest)}
+                            {t("personal.quest.targetLabel", {
+                              target: formatQuestTarget(t, quest, locale),
+                            })}
                           </p>
                           <p className="text-xs text-ink-muted mt-1 tabular-nums">
-                            Progress: {formatQuestProgress(quest)}
+                            {t("personal.quest.progressLabel", {
+                              progress: formatQuestProgress(t, quest, locale),
+                            })}
                           </p>
                         </div>
                       </div>
@@ -912,7 +981,9 @@ export function PersonalPage({
           {/* Job Profile - same layout as public leaderboard click (ProfileModal) */}
           <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="label-mono text-ink-muted">Job Challenger</h3>
+              <h3 className="label-mono text-ink-muted">
+                {t("personal.job.title")}
+              </h3>
               <button
                 onClick={async () => {
                   setJobError(null);
@@ -924,7 +995,9 @@ export function PersonalPage({
                       setJobs(list);
                     } catch (e) {
                       setJobError(
-                        e instanceof Error ? e.message : "Gagal memuat jobs",
+                        e instanceof Error
+                          ? e.message
+                          : t("personal.job.loadFailed"),
                       );
                     } finally {
                       setJobsLoading(false);
@@ -933,7 +1006,7 @@ export function PersonalPage({
                 }}
                 className="brutal-press inline-flex min-h-11 items-center rounded-none border border-border bg-panel px-3 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised"
               >
-                Ganti
+                {t("personal.job.change")}
               </button>
             </div>
             <div className="mb-3 flex items-center gap-3">
@@ -954,7 +1027,9 @@ export function PersonalPage({
             </p>
             {localUser.job_trait && (
               <div className="mt-3 p-2.5 rounded-lg bg-page-sunken border border-border text-xs text-ink-soft">
-                <span className="text-positive font-semibold">Bonus:</span>{" "}
+                <span className="text-positive font-semibold">
+                  {t("personal.job.bonus")}
+                </span>{" "}
                 {localUser.job_trait}
               </div>
             )}
@@ -963,7 +1038,7 @@ export function PersonalPage({
           <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2">
               <Bell className="text-accent" size={18} />
-              Pengingat WhatsApp
+              {t("personal.reminder.title")}
             </h3>
             <div className="mt-4 flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -971,14 +1046,13 @@ export function PersonalPage({
                   id="mention-preference-label"
                   className="text-sm font-semibold text-ink"
                 >
-                  Tag saya di pengingat olahraga
+                  {t("personal.reminder.tagLabel")}
                 </p>
                 <p
                   id="mention-preference-help"
                   className="text-xs text-ink-muted mt-1 leading-relaxed"
                 >
-                  Jika aktif, kamu di-tag di pengingat olahraga saat belum
-                  lapor.
+                  {t("personal.reminder.tagHelp")}
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -1005,7 +1079,9 @@ export function PersonalPage({
                   aria-hidden="true"
                   className="label-mono text-[10px] text-ink-muted"
                 >
-                  {allowMention ? "Aktif" : "Nonaktif"}
+                  {allowMention
+                    ? t("personal.reminder.on")
+                    : t("personal.reminder.off")}
                 </span>
               </div>
             </div>
@@ -1014,44 +1090,44 @@ export function PersonalPage({
           <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2 mb-4">
               <Activity className="text-accent" size={18} />
-              Atribut
+              {t("personal.attributes.title")}
             </h3>
             <div className="space-y-4">
               {[
                 {
                   icon: Swords,
                   label: "STR",
-                  hint: "Kekuatan / Gym",
+                  hint: t("personal.attributes.str"),
                   value: clampAttribute(localUser.str),
                 },
                 {
                   icon: Zap,
                   label: "STA",
-                  hint: "Stamina / Kardio",
+                  hint: t("personal.attributes.sta"),
                   value: clampAttribute(localUser.sta),
                 },
                 {
                   icon: Shield,
                   label: "AGI",
-                  hint: "Kelincahan / Olahraga",
+                  hint: t("personal.attributes.agi"),
                   value: clampAttribute(localUser.agi),
                 },
                 {
                   icon: Heart,
                   label: "VIT",
-                  hint: "Vitalitas / Pemulihan",
+                  hint: t("personal.attributes.vit"),
                   value: clampAttribute(localUser.vit),
                 },
                 {
                   icon: Mountain,
                   label: "END",
-                  hint: "Ketahanan / Hiking",
+                  hint: t("personal.attributes.end"),
                   value: clampAttribute(localUser.end),
                 },
                 {
                   icon: Moon,
                   label: "LUK",
-                  hint: "Keberuntungan / Comeback",
+                  hint: t("personal.attributes.luk"),
                   value: clampAttribute(localUser.luk),
                 },
               ].map((stat) => {
@@ -1091,27 +1167,27 @@ export function PersonalPage({
           <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2 mb-4">
               <TrendingUp className="text-accent" size={18} />
-              Ringkasan Season
+              {t("personal.seasonSummary.title")}
             </h3>
             <div className="grid grid-cols-2 gap-3">
               <StatCard
-                label="Target selesai"
-                value={localUser.goals_completed}
+                label={t("personal.seasonSummary.goalsCompleted")}
+                value={formatNumber(localUser.goals_completed, locale)}
                 tone="text-gold"
               />
               <StatCard
-                label="Side Quest"
-                value={localUser.seasonal_side_quests}
+                label={t("personal.seasonSummary.sideQuests")}
+                value={formatNumber(localUser.seasonal_side_quests, locale)}
                 tone="text-positive"
               />
               <StatCard
-                label="Hari aktif season"
-                value={localUser.seasonal_activity_count}
+                label={t("personal.seasonSummary.activeDaysSeason")}
+                value={formatNumber(localUser.seasonal_activity_count, locale)}
                 tone="text-info"
               />
               <StatCard
-                label="Total hari aktif"
-                value={localUser.total_active_days}
+                label={t("personal.seasonSummary.totalActiveDays")}
+                value={formatNumber(localUser.total_active_days, locale)}
               />
             </div>
           </section>
@@ -1119,11 +1195,11 @@ export function PersonalPage({
           <section className="rounded-lg border border-border bg-panel shadow-md p-4 sm:p-5">
             <h3 className="text-lg font-bold tracking-tight text-ink flex items-center gap-2 mb-4">
               <Award className="text-accent" size={18} />
-              Pencapaian
+              {t("personal.achievements.title")}
             </h3>
             {allBadges.length === 0 ? (
               <p className="text-xs text-ink-muted">
-                Belum ada badge. Fokus ke streak, target, dan side quest dulu.
+                {t("personal.achievements.empty")}
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -1158,7 +1234,7 @@ export function PersonalPage({
           className="inline-flex min-h-[44px] items-center gap-2 rounded-none px-3 text-sm font-bold text-ink-muted hover:text-danger hover:bg-danger-soft"
         >
           <LogOut size={16} />
-          Keluar dari akun
+          {t("personal.page.logout")}
         </button>
       </div>
 
@@ -1176,12 +1252,12 @@ export function PersonalPage({
               const res = await repo.selectJob(jobId);
               await refreshUser();
               setShowJobModal(false);
-              showToast(res.message || "Job berhasil diganti");
+              showToast(res.message || t("personal.job.changeSuccess"));
             } catch (e) {
               setJobError(
                 e instanceof Error
                   ? e.message
-                  : "Gagal memilih job (mungkin butuh >=50 poin)",
+                  : t("personal.job.changeFailed"),
               );
             } finally {
               setJobLoading(false);

@@ -8,6 +8,7 @@ import {
   handleUnauthorized,
 } from "@lapor-bot/shared";
 import { HttpReportRepository, HttpAuthRepository } from "@lapor-bot/contract";
+import "@lapor-bot/i18n";
 import "./index.css";
 import App from "./App.tsx";
 

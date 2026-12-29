@@ -8,6 +8,7 @@ import {
   RefreshCw,
   Trophy,
 } from "lucide-react";
+import { useTranslation } from "@lapor-bot/i18n";
 import type { EnrichedReport } from "@lapor-bot/shared";
 import { useReports } from "@lapor-bot/shared";
 import { StatsOverview } from "./StatsOverview";
@@ -27,6 +28,7 @@ export function DashboardPage({
   onNavigate,
   personalUser,
 }: DashboardPageProps) {
+  const { t } = useTranslation();
   const {
     summary,
     challengers,
@@ -40,7 +42,9 @@ export function DashboardPage({
     useState<EnrichedReport | null>(null);
 
   const goToReport = () => onNavigate(personalUser ? "personal" : "commands");
-  const reportLabel = personalUser ? "Lapor sekarang" : "Cara lapor";
+  const reportLabel = personalUser
+    ? t("dashboard.page.reportNow")
+    : t("dashboard.page.howToReport");
 
   return (
     <div>
@@ -52,15 +56,17 @@ export function DashboardPage({
               aria-hidden="true"
             />
             {summary
-              ? `Season ${summary.current_season} - Hari ${summary.current_day}`
-              : "Memuat season..."}
+              ? t("dashboard.page.seasonDay", {
+                  season: summary.current_season,
+                  day: summary.current_day,
+                })
+              : t("dashboard.page.loadingSeason")}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink md:text-3xl">
-            Klasemen
+            {t("dashboard.page.title")}
           </h1>
           <p className="mt-1 max-w-2xl text-balance text-sm leading-relaxed text-ink-muted">
-            Konsistensi jadi peringkat. Lapor aktivitasmu lewat WhatsApp, lalu
-            lihat posisimu di sini.
+            {t("dashboard.page.subtitle")}
           </p>
         </div>
         <button
@@ -90,7 +96,7 @@ export function DashboardPage({
           />
           <div>
             <p className="text-sm font-semibold text-danger">
-              Gagal memuat klasemen
+              {t("dashboard.page.loadError")}
             </p>
             <p className="mt-1 text-sm text-ink-soft">
               {error instanceof Error ? error.message : String(error)}
@@ -101,7 +107,7 @@ export function DashboardPage({
               className="brutal-press mt-3 inline-flex min-h-[40px] items-center gap-2 rounded-none border border-border bg-panel px-3 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised"
             >
               <RefreshCw size={13} aria-hidden="true" />
-              Coba lagi
+              {t("common.actions.retry")}
             </button>
           </div>
         </div>
@@ -132,7 +138,9 @@ export function DashboardPage({
                 className="animate-spin text-ink-faint"
                 aria-hidden="true"
               />
-              <p className="text-sm text-ink-muted">Memuat klasemen...</p>
+              <p className="text-sm text-ink-muted">
+                {t("dashboard.page.loading")}
+              </p>
             </div>
           ) : error ? null : challengers.length === 0 ? (
             <div className="rounded-lg border border-border bg-panel p-10 text-center shadow-md">
@@ -142,11 +150,12 @@ export function DashboardPage({
                 aria-hidden="true"
               />
               <h2 className="text-base font-bold tracking-tight text-ink">
-                Belum ada laporan
+                {t("dashboard.page.empty.title")}
               </h2>
               <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-muted">
-                Kirim <span className="font-mono text-ink-soft">/lapor</span> di
-                grup WhatsApp untuk masuk klasemen pertama.
+                {t("dashboard.page.empty.bodyBefore")}{" "}
+                <span className="font-mono text-ink-soft">/lapor</span>{" "}
+                {t("dashboard.page.empty.bodyAfter")}
               </p>
               <button
                 type="button"

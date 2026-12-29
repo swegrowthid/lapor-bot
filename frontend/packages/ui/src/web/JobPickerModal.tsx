@@ -1,6 +1,7 @@
 import React from "react";
 import { X, Loader2, Check } from "lucide-react";
 import type { JobInfo } from "@lapor-bot/shared";
+import { useTranslation } from "@lapor-bot/i18n";
 import { JobIcon } from "./JobIcon";
 
 // Tone pair per job id; the web uses semantic token colors instead of the old
@@ -37,6 +38,7 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
   onClose,
   selecting,
 }) => {
+  const { t } = useTranslation();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-scrim animate-fade-in">
       {/* Backdrop click dismiss */}
@@ -45,23 +47,23 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Pilih job class"
+        aria-label={t("personal.jobPicker.dialogAria")}
         className="relative w-full max-w-lg overflow-hidden rounded-lg border border-border bg-panel shadow-lg max-h-[90vh] flex flex-col animate-scale-in z-10"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4 sm:px-6 border-b border-border-soft shrink-0">
           <div>
             <h2 className="text-lg font-bold tracking-tight text-ink">
-              Pilih Job
+              {t("personal.jobPicker.title")}
             </h2>
             <p className="text-xs text-ink-muted mt-1">
-              Job menentukan peran dan side quest challenger kamu.
+              {t("personal.jobPicker.subtitle")}
             </p>
           </div>
           <button
             onClick={onClose}
             disabled={selecting}
-            aria-label="Tutup"
+            aria-label={t("common.actions.close")}
             className="brutal-press h-10 w-10 shrink-0 inline-flex items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised disabled:opacity-50"
           >
             <X size={20} />
@@ -80,7 +82,7 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
               <div className="flex flex-col items-center justify-center py-16 gap-2">
                 <Loader2 size={28} className="animate-spin text-ink-muted" />
                 <span className="text-sm text-ink-muted">
-                  Memuat daftar job...
+                  {t("personal.jobPicker.loading")}
                 </span>
               </div>
             ) : (
@@ -132,13 +134,13 @@ export const JobPickerModal: React.FC<JobPickerModalProps> = ({
                         <div
                           className={`label-mono inline-flex items-center rounded-none border border-border px-1.5 py-0.5 text-[10px] ${tone}`}
                         >
-                          Trait: {j.trait}
+                          {t("personal.jobPicker.trait", { trait: j.trait })}
                         </div>
                       )}
                       {isCurrent && (
                         <div className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-positive">
                           <Check size={12} aria-hidden="true" />
-                          Job aktif
+                          {t("personal.jobPicker.currentJob")}
                         </div>
                       )}
                     </button>

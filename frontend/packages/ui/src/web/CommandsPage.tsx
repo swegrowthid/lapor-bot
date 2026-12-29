@@ -18,6 +18,7 @@ import {
   XCircle,
   type LucideIcon,
 } from "lucide-react";
+import { useTranslation, type TFunction } from "@lapor-bot/i18n";
 
 /* -------------------------------------------------------------------------- */
 /* Data - source of truth: internal/app/usecase/get_help_usecase.go            */
@@ -41,150 +42,140 @@ interface CommandCategory {
   commands: WhatsAppCommand[];
 }
 
-const WHATSAPP_CATEGORIES: CommandCategory[] = [
-  {
-    id: "lapor",
-    icon: Dumbbell,
-    title: "Melaporkan Aktivitas",
-    summary:
-      "Cara utama mencatat workout. Laporan valid menambah streak mingguan, poin season, dan total hari aktif.",
-    commands: [
-      {
-        syntax: "/lapor",
-        aliases: ["#lapor"],
-        description:
-          "Laporkan workout atau aktivitas harianmu. Posisi perintah fleksibel - bisa di awal, tengah, atau akhir kalimat.",
-        examples: ["/lapor", "/lapor Push Day", "gym pagi ini /lapor"],
-        note: "Maksimal 3 laporan per hari. Laporan ke-2 dan ke-3 tetap dihitung 1 hari, tapi poin dibagi 2. Kamu punya 1 Streak Freeze gratis per season, +1 lagi setiap mencapai 4 minggu streak.",
-      },
-      {
-        syntax: "/lapor-kemarin [DD-MM-YYYY] [aktivitas]",
-        aliases: ["#lapor-kemarin [DD-MM-YYYY] [aktivitas]"],
-        description:
-          "Laporan susulan kalau lupa lapor, untuk 7 hari sebelumnya. Tulis tanggalnya dulu: /lapor-kemarin 20-12-2026 lari pagi. Tanpa tanggal, laporan masuk untuk kemarin.",
-        examples: [
-          "/lapor-kemarin 20-12-2026 lari 5K",
-          "/lapor-kemarin 19-12-2026 gym",
-          "/lapor-kemarin lari pagi",
-        ],
-        note: "Tanggal wajib format DD-MM-YYYY dan hanya bisa 7 hari ke belakang (hari ini pakai /lapor). Maksimal 3 laporan per hari tujuan - laporan ke-2/3 tetap 1 hari aktif dengan poin dibagi 2. Di web, pilih tanggalnya lewat pemilih tanggal di form Lapor. Laporan tanggal lalu tidak bisa dibatalkan dengan /cancel (khusus hari ini).",
-      },
-      {
-        syntax: "/lapor jalan kaki [langkah] [jarak km]",
-        aliases: ["#lapor jalan kaki [langkah] [jarak km]"],
-        description:
-          "Catat langkah harian sebagai laporan utama - masuk streak, poin, dan klasemen langkah di web. Bisa langkah saja, jarak saja, atau keduanya sekaligus.",
-        examples: [
-          "/lapor jalan kaki 5000",
-          "/lapor jalan kaki 12.500",
-          "/lapor jalan kaki 8rb",
-          "/lapor jalan kaki 2,5 km",
-          "/lapor jalan kaki 8000 langkah 6,2 km",
-          "walking 6500 steps /lapor",
-        ],
-        note: "Langkah atau jarak WAJIB (min 100 langkah, max 250.000) - tanpa angka valid laporan tidak tercatat. Format bebas: 12.500, 12,500, 8rb, 8k, atau nempel 12500langkah. Jarak saja dihitung 1 km = 1.300 langkah. Pakai keduanya: langkah yang dihitung, jarak ditampilkan di balasan. Durasi seperti `jalan 30 menit` dianggap laporan biasa.",
-      },
-    ],
-  },
-  {
-    id: "sidequest",
-    icon: Sparkles,
-    title: "Side Quest Harian",
-    summary:
-      "Quest bonus harian untuk challenger yang sudah punya job - mudah, sedang, dan sulit dengan poin bonus per tingkat kesulitan.",
-    commands: [
-      {
-        syntax: "/lapor sidequest",
-        aliases: ["#lapor sidequest"],
-        description:
-          "Lihat daftar side quest easy, medium, dan hard hari ini untuk profilmu.",
-        note: "Mudah: jalan kaki min 4.000 langkah atau sepeda 5 km. Sedang/sulit: latihan ringan yang naik sedikit sesuai rank job.",
-      },
-      {
-        syntax: "/lapor sidequest [kegiatan] [jumlah]",
-        aliases: ["#lapor sidequest [kegiatan] [jumlah]"],
-        description:
-          "Lapor penyelesaian side quest. Nama kegiatan harus sama persis dengan yang tertera di daftar quest, dan target harus tercapai.",
-        examples: [
-          "/lapor sidequest jalan kaki 4000",
-          "/lapor sidequest sepeda 5 km",
-          "/lapor sidequest chair squat 18",
-        ],
-        note: "Slot side quest terpisah (3x/hari) dari laporan utama. Langkah dari side quest easy ikut masuk akumulasi jalan kaki di web.",
-      },
-    ],
-  },
-  {
-    id: "cancel",
-    icon: XCircle,
-    title: "Membatalkan Laporan",
-    summary:
-      "Salah input? Batalkan laporanmu - hanya bisa pada hari yang sama dengan laporan.",
-    commands: [
-      {
-        syntax: "/cancel",
-        aliases: ["#cancel"],
-        description:
-          "Batalkan laporan utama terakhir hari ini. Kalau ada 2–3 laporan, hanya yang paling akhir yang dihapus.",
-      },
-      {
-        syntax: "/cancel-all",
-        aliases: ["#cancel-all"],
-        description:
-          "Hapus semua laporan utama hari ini dan hitung ulang progresmu.",
-      },
-      {
-        syntax: "/cancel sidequest",
-        aliases: ["#cancel sidequest"],
-        description: "Batalkan side quest terakhir hari ini.",
-      },
-      {
-        syntax: "/cancel-all sidequest",
-        aliases: ["#cancel-all sidequest"],
-        description: "Hapus semua side quest hari ini.",
-      },
-    ],
-  },
-  {
-    id: "strava",
-    icon: Link2,
-    title: "Integrasi Strava",
-    summary:
-      "Hubungkan Strava sekali, aktivitas larimu otomatis terlapor tanpa perintah.",
-    commands: [
-      {
-        syntax: "/strava",
-        description:
-          "Dapatkan link otorisasi Strava. Kalau dikirim di grup, bot akan mengarahkanmu ke chat pribadi demi keamanan.",
-        note: "Setelah terhubung, aktivitas Strava otomatis dilaporkan bot.",
-      },
-      {
-        syntax: "/disconnect-strava",
-        aliases: ["/disconnectstrava"],
-        description: "Putuskan koneksi akun Strava dari profilmu.",
-      },
-    ],
-  },
-  {
-    id: "bantuan",
-    icon: CircleHelp,
-    title: "Bantuan",
-    summary: "Panduan langsung dari bot di dalam chat.",
-    commands: [
-      {
-        syntax: "/help",
-        aliases: ["#help"],
-        description: "Tampilkan daftar perintah ringkas.",
-      },
-      {
-        syntax: "/tutorial",
-        aliases: ["#tutorial"],
-        description:
-          "Tampilkan panduan lengkap penggunaan bot, termasuk atribut RPG dan alur side quest.",
-      },
-    ],
-  },
-];
+/** Syntax, aliases and examples stay verbatim: they are literal WhatsApp text. */
+function buildWhatsappCategories(t: TFunction): CommandCategory[] {
+  return [
+    {
+      id: "lapor",
+      icon: Dumbbell,
+      title: t("commands.category.lapor.title"),
+      summary: t("commands.category.lapor.summary"),
+      commands: [
+        {
+          syntax: "/lapor",
+          aliases: ["#lapor"],
+          description: t("commands.category.lapor.report.description"),
+          examples: ["/lapor", "/lapor Push Day", "gym pagi ini /lapor"],
+          note: t("commands.category.lapor.report.note"),
+        },
+        {
+          syntax: "/lapor-kemarin [DD-MM-YYYY] [aktivitas]",
+          aliases: ["#lapor-kemarin [DD-MM-YYYY] [aktivitas]"],
+          description: t("commands.category.lapor.backReport.description"),
+          examples: [
+            "/lapor-kemarin 20-12-2026 lari 5K",
+            "/lapor-kemarin 19-12-2026 gym",
+            "/lapor-kemarin lari pagi",
+          ],
+          note: t("commands.category.lapor.backReport.note"),
+        },
+        {
+          syntax: "/lapor jalan kaki [langkah] [jarak km]",
+          aliases: ["#lapor jalan kaki [langkah] [jarak km]"],
+          description: t("commands.category.lapor.walk.description"),
+          examples: [
+            "/lapor jalan kaki 5000",
+            "/lapor jalan kaki 12.500",
+            "/lapor jalan kaki 8rb",
+            "/lapor jalan kaki 2,5 km",
+            "/lapor jalan kaki 8000 langkah 6,2 km",
+            "walking 6500 steps /lapor",
+          ],
+          note: t("commands.category.lapor.walk.note"),
+        },
+      ],
+    },
+    {
+      id: "sidequest",
+      icon: Sparkles,
+      title: t("commands.category.sidequest.title"),
+      summary: t("commands.category.sidequest.summary"),
+      commands: [
+        {
+          syntax: "/lapor sidequest",
+          aliases: ["#lapor sidequest"],
+          description: t("commands.category.sidequest.view.description"),
+          note: t("commands.category.sidequest.view.note"),
+        },
+        {
+          syntax: "/lapor sidequest [kegiatan] [jumlah]",
+          aliases: ["#lapor sidequest [kegiatan] [jumlah]"],
+          description: t("commands.category.sidequest.complete.description"),
+          examples: [
+            "/lapor sidequest jalan kaki 4000",
+            "/lapor sidequest sepeda 5 km",
+            "/lapor sidequest chair squat 18",
+          ],
+          note: t("commands.category.sidequest.complete.note"),
+        },
+      ],
+    },
+    {
+      id: "cancel",
+      icon: XCircle,
+      title: t("commands.category.cancel.title"),
+      summary: t("commands.category.cancel.summary"),
+      commands: [
+        {
+          syntax: "/cancel",
+          aliases: ["#cancel"],
+          description: t("commands.category.cancel.latest.description"),
+        },
+        {
+          syntax: "/cancel-all",
+          aliases: ["#cancel-all"],
+          description: t("commands.category.cancel.all.description"),
+        },
+        {
+          syntax: "/cancel sidequest",
+          aliases: ["#cancel sidequest"],
+          description: t("commands.category.cancel.latestSidequest.description"),
+        },
+        {
+          syntax: "/cancel-all sidequest",
+          aliases: ["#cancel-all sidequest"],
+          description: t("commands.category.cancel.allSidequest.description"),
+        },
+      ],
+    },
+    {
+      id: "strava",
+      icon: Link2,
+      title: t("commands.category.strava.title"),
+      summary: t("commands.category.strava.summary"),
+      commands: [
+        {
+          syntax: "/strava",
+          description: t("commands.category.strava.connect.description"),
+          note: t("commands.category.strava.connect.note"),
+        },
+        {
+          syntax: "/disconnect-strava",
+          aliases: ["/disconnectstrava"],
+          description: t("commands.category.strava.disconnect.description"),
+        },
+      ],
+    },
+    {
+      id: "bantuan",
+      icon: CircleHelp,
+      title: t("commands.category.help.title"),
+      summary: t("commands.category.help.summary"),
+      commands: [
+        {
+          syntax: "/help",
+          aliases: ["#help"],
+          description: t("commands.category.help.help.description"),
+        },
+        {
+          syntax: "/tutorial",
+          aliases: ["#tutorial"],
+          description: t("commands.category.help.tutorial.description"),
+        },
+      ],
+    },
+  ];
+}
 
 interface WebsiteStep {
   icon: LucideIcon;
@@ -192,44 +183,40 @@ interface WebsiteStep {
   description: string;
 }
 
-const WEBSITE_STEPS: WebsiteStep[] = [
-  {
-    icon: Trophy,
-    title: "Buka Klasemen",
-    description:
-      "Peringkat season, streak, dan klasemen langkah bisa dilihat siapa saja - tanpa perlu masuk.",
-  },
-  {
-    icon: UserCircle2,
-    title: "Masuk dengan Nomor WhatsApp",
-    description:
-      "Klik tombol Masuk di kanan atas, lalu isi nomor WhatsApp yang kamu gunakan untuk lapor di grup.",
-  },
-  {
-    icon: BookOpen,
-    title: "Lengkapi Profil dan Pilih Job",
-    description:
-      "Atur nama tampilan dan pilih job RPG-mu. Job menentukan atribut yang naik dan isi side quest harianmu.",
-  },
-  {
-    icon: Send,
-    title: "Lapor lewat Website",
-    description:
-      "Panel Lapor Hari Ini di halaman Profil bekerja persis seperti /lapor - termasuk lapor sidequest. Berbagi kuota 3 kali per hari dengan WhatsApp.",
-  },
-  {
-    icon: Target,
-    title: "Atur Target Mingguan",
-    description:
-      "Tentukan target aktivitas mingguanmu. Saat target tercapai, bot mengirim notifikasi selebrasi ke grup WhatsApp.",
-  },
-  {
-    icon: Link2,
-    title: "Hubungkan Strava",
-    description:
-      "Dari halaman Profil, hubungkan Strava agar aktivitas lari/sepedamu terlapor otomatis tanpa perlu perintah.",
-  },
-];
+function buildWebsiteSteps(t: TFunction): WebsiteStep[] {
+  return [
+    {
+      icon: Trophy,
+      title: t("commands.website.steps.openLeaderboard.title"),
+      description: t("commands.website.steps.openLeaderboard.description"),
+    },
+    {
+      icon: UserCircle2,
+      title: t("commands.website.steps.login.title"),
+      description: t("commands.website.steps.login.description"),
+    },
+    {
+      icon: BookOpen,
+      title: t("commands.website.steps.completeProfile.title"),
+      description: t("commands.website.steps.completeProfile.description"),
+    },
+    {
+      icon: Send,
+      title: t("commands.website.steps.reportOnWeb.title"),
+      description: t("commands.website.steps.reportOnWeb.description"),
+    },
+    {
+      icon: Target,
+      title: t("commands.website.steps.weeklyGoal.title"),
+      description: t("commands.website.steps.weeklyGoal.description"),
+    },
+    {
+      icon: Link2,
+      title: t("commands.website.steps.connectStrava.title"),
+      description: t("commands.website.steps.connectStrava.description"),
+    },
+  ];
+}
 
 const WEBSITE_URL = "https://lapor-bot.web.id/";
 
@@ -239,6 +226,7 @@ const WEBSITE_URL = "https://lapor-bot.web.id/";
 
 /** kbd-style command chip that copies itself on click (shadcn pattern). */
 function SyntaxChip({ text }: { text: string }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
 
@@ -277,8 +265,8 @@ function SyntaxChip({ text }: { text: string }) {
     <button
       type="button"
       onClick={copy}
-      title={copied ? "Tersalin!" : `Salin ${text}`}
-      aria-label={`Salin perintah ${text}`}
+      title={copied ? t("commands.chip.copied") : t("commands.chip.copy", { text })}
+      aria-label={t("commands.chip.copyCommand", { text })}
       className="group/chip inline-flex max-w-full items-center gap-1.5 min-h-[44px] rounded-none border border-border bg-panel-raised px-2.5 font-mono text-xs font-bold text-ink shadow-sm brutal-press hover:bg-panel cursor-pointer"
     >
       <span className="truncate">{text}</span>
@@ -300,6 +288,7 @@ function SyntaxChip({ text }: { text: string }) {
 }
 
 function CommandCard({ command }: { command: WhatsAppCommand }) {
+  const { t } = useTranslation();
   return (
     <article className="rounded-lg border border-border bg-panel shadow-sm p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
@@ -313,7 +302,9 @@ function CommandCard({ command }: { command: WhatsAppCommand }) {
       </p>
       {command.examples && command.examples.length > 0 && (
         <div className="mt-3 rounded-none border border-border bg-page-sunken px-3 py-2.5 shadow-sm">
-          <p className="label-mono mb-1.5 text-ink-muted">Contoh</p>
+          <p className="label-mono mb-1.5 text-ink-muted">
+            {t("commands.card.examples")}
+          </p>
           <ul className="space-y-1">
             {command.examples.map((example) => (
               <li
@@ -384,6 +375,8 @@ function CategorySection({
 }
 
 function WhatsAppGuide() {
+  const { t } = useTranslation();
+  const categories = buildWhatsappCategories(t);
   return (
     <div className="space-y-10">
       <div className="rounded-lg border border-border bg-accent-soft p-4 shadow-sm sm:p-5">
@@ -393,7 +386,7 @@ function WhatsAppGuide() {
             className="shrink-0 text-positive"
             aria-hidden="true"
           />
-          Mulai cepat
+          {t("commands.quickStart.title")}
         </p>
         <ol className="mt-3 grid gap-2 text-sm text-ink-soft sm:grid-cols-3">
           <li className="flex items-start gap-2">
@@ -403,7 +396,8 @@ function WhatsAppGuide() {
             >
               1.
             </span>
-            Kirim <SyntaxChip text="/lapor" /> di grup WhatsApp
+            {t("commands.quickStart.send")} <SyntaxChip text="/lapor" />{" "}
+            {t("commands.quickStart.inGroup")}
           </li>
           <li className="flex items-start gap-2">
             <span
@@ -412,7 +406,7 @@ function WhatsAppGuide() {
             >
               2.
             </span>
-            Bot membalas dan progresmu tercatat
+            {t("commands.quickStart.step2")}
           </li>
           <li className="flex items-start gap-2">
             <span
@@ -421,18 +415,19 @@ function WhatsAppGuide() {
             >
               3.
             </span>
-            Cek peringkatmu di klasemen web
+            {t("commands.quickStart.step3")}
           </li>
         </ol>
         <p className="mt-3 text-xs text-ink-muted leading-relaxed">
-          Semua perintah bisa pakai awalan{" "}
-          <span className="font-medium text-ink">/</span> atau{" "}
-          <span className="font-medium text-ink">#</span> - fungsinya identik.
-          Bot hanya merespons di grup yang sudah dikonfigurasi.
+          {t("commands.quickStart.prefixA")}{" "}
+          <span className="font-medium text-ink">/</span>{" "}
+          {t("commands.quickStart.or")}{" "}
+          <span className="font-medium text-ink">#</span>{" "}
+          {t("commands.quickStart.prefixB")}
         </p>
       </div>
 
-      {WHATSAPP_CATEGORIES.map((category, i) => (
+      {categories.map((category, i) => (
         <CategorySection key={category.id} category={category} index={i} />
       ))}
     </div>
@@ -440,6 +435,8 @@ function WhatsAppGuide() {
 }
 
 function WebsiteGuide() {
+  const { t } = useTranslation();
+  const steps = buildWebsiteSteps(t);
   return (
     <div className="space-y-10">
       <section aria-labelledby="website-steps-heading">
@@ -453,15 +450,14 @@ function WebsiteGuide() {
               className="shrink-0 text-ink-soft"
               aria-hidden="true"
             />
-            Dari Penonton Jadi Challenger
+            {t("commands.website.fromViewer")}
           </h3>
           <p className="mt-1.5 text-sm text-ink-muted leading-relaxed max-w-2xl">
-            {WEBSITE_URL} - semua fitur di bawah berbagi data yang sama dengan
-            bot WhatsApp.
+            {t("commands.website.intro", { url: WEBSITE_URL })}
           </p>
         </header>
         <ol className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {WEBSITE_STEPS.map((step, i) => {
+          {steps.map((step, i) => {
             const Icon = step.icon;
             return (
               <li
@@ -506,12 +502,10 @@ function WebsiteGuide() {
               id="website-note-heading"
               className="text-sm font-bold text-ink"
             >
-              Satu Akun, Dua Pintu
+              {t("commands.website.oneAccountTitle")}
             </h4>
             <p className="mt-1 text-sm text-ink-soft leading-relaxed">
-              Laporan dari web dan WhatsApp masuk ke streak, poin, dan klasemen
-              yang sama. Kuota 3 kali per hari juga dibagi - lapor lewat mana
-              pun, progresnya tetap satu.
+              {t("commands.website.oneAccountBody")}
             </p>
           </div>
         </div>
@@ -526,9 +520,13 @@ function WebsiteGuide() {
 
 type Platform = "whatsapp" | "website";
 
-const PLATFORMS: { id: Platform; label: string; icon: LucideIcon }[] = [
-  { id: "whatsapp", label: "Bot WhatsApp", icon: MessageCircle },
-  { id: "website", label: "Website", icon: Globe },
+const PLATFORMS: {
+  id: Platform;
+  icon: LucideIcon;
+  labelKey: "commands.platform.whatsapp" | "commands.platform.website";
+}[] = [
+  { id: "whatsapp", icon: MessageCircle, labelKey: "commands.platform.whatsapp" },
+  { id: "website", icon: Globe, labelKey: "commands.platform.website" },
 ];
 
 interface CommandsPageProps {
@@ -536,10 +534,11 @@ interface CommandsPageProps {
 }
 
 /**
- * Public "Panduan" page - everyone who has never used the bot can learn every
+ * Public "Guide" page - everyone who has never used the bot can learn every
  * WhatsApp command and website feature before joining.
  */
 export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
+  const { t } = useTranslation();
   const [platform, setPlatform] = useState<Platform>("whatsapp");
 
   return (
@@ -549,16 +548,18 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
           <Terminal size={20} className="text-accent" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-ink sm:text-2xl">Panduan</h1>
+          <h1 className="text-xl font-bold text-ink sm:text-2xl">
+            {t("commands.page.title")}
+          </h1>
           <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-            Cara pakai bot di WhatsApp dan fitur di website.
+            {t("commands.page.subtitle")}
           </p>
         </div>
       </div>
 
       <div
         role="tablist"
-        aria-label="Pilih platform panduan"
+        aria-label={t("commands.page.pickPlatform")}
         className="mb-8 flex w-full flex-nowrap overflow-x-auto scrollbar-none rounded-none border border-border bg-page-sunken p-1 sm:w-auto sm:max-w-fit"
       >
         {PLATFORMS.map((p) => {
@@ -587,7 +588,7 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
               }`}
             >
               <Icon size={14} aria-hidden="true" />
-              {p.label}
+              {t(p.labelKey)}
             </button>
           );
         })}
@@ -613,12 +614,12 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
 
       <div className="mt-12 rounded-lg border border-border bg-panel p-5 text-center shadow-md sm:p-6">
         <h3 className="text-base font-bold tracking-tight text-ink">
-          Siap mulai?
+          {t("commands.cta.title")}
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-soft">
-          Kirim <span className="font-mono font-semibold text-ink">/lapor</span>{" "}
-          pertamamu di grup WhatsApp, lalu kembali ke sini untuk melihat namamu
-          naik di klasemen.
+          {t("commands.cta.bodyA")}{" "}
+          <span className="font-mono font-semibold text-ink">/lapor</span>{" "}
+          {t("commands.cta.bodyB")}
         </p>
         <button
           type="button"
@@ -626,7 +627,7 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
           className="brutal-press mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90"
         >
           <Trophy size={14} aria-hidden="true" />
-          Lihat Klasemen
+          {t("commands.cta.viewLeaderboard")}
         </button>
       </div>
     </div>

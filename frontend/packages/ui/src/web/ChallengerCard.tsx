@@ -1,6 +1,7 @@
 import React from "react";
 import { CalendarDays, Flame } from "lucide-react";
-import type { EnrichedReport } from "@lapor-bot/shared";
+import { useLanguage, useTranslation } from "@lapor-bot/i18n";
+import { formatNumber, type EnrichedReport } from "@lapor-bot/shared";
 import { RankBadge } from "./leaderboard/RankBadge";
 import { JobIcon } from "./JobIcon";
 
@@ -15,13 +16,20 @@ export const ChallengerCard: React.FC<ChallengerCardProps> = ({
   rank,
   onClick,
 }) => {
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
   const progress = challenger.season_rank_progress;
 
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${challenger.name}, peringkat ${rank + 1}, ${challenger.seasonal_points} poin, streak ${challenger.streak} minggu`}
+      aria-label={t("dashboard.card.ariaLabel", {
+        name: challenger.name,
+        rank: rank + 1,
+        points: formatNumber(challenger.seasonal_points, locale),
+        streak: challenger.streak,
+      })}
       className="brutal-press relative flex h-full w-full flex-col rounded-lg border border-border bg-panel p-4 text-left shadow-sm hover:border-border-strong hover:shadow-md focus-visible:outline-2"
     >
       <div className="flex items-center justify-between gap-2">
@@ -33,7 +41,7 @@ export const ChallengerCard: React.FC<ChallengerCardProps> = ({
         </div>
         {challenger.is_active_today && (
           <span className="label-mono shrink-0 rounded-none border border-border bg-lime px-1.5 py-0.5 text-[10px] text-on-fill">
-            Aktif hari ini
+            {t("dashboard.card.activeToday")}
           </span>
         )}
       </div>
@@ -64,20 +72,26 @@ export const ChallengerCard: React.FC<ChallengerCardProps> = ({
             />
             {challenger.streak}
           </p>
-          <p className="text-[11px] text-ink-muted">minggu streak</p>
+          <p className="text-[11px] text-ink-muted">
+            {t("dashboard.card.streakWeeks")}
+          </p>
         </div>
         <div>
           <p className="flex items-center gap-1 font-mono text-sm font-bold text-ink tabular-nums">
             <CalendarDays size={12} aria-hidden="true" />
-            {challenger.seasonal_activity_count}
+            {formatNumber(challenger.seasonal_activity_count, locale)}
           </p>
-          <p className="text-[11px] text-ink-muted">hari aktif</p>
+          <p className="text-[11px] text-ink-muted">
+            {t("dashboard.card.activeDays")}
+          </p>
         </div>
         <div className="text-right">
           <p className="font-mono text-sm font-bold text-ink tabular-nums">
-            {challenger.seasonal_points}
+            {formatNumber(challenger.seasonal_points, locale)}
           </p>
-          <p className="text-[11px] text-ink-muted">poin season</p>
+          <p className="text-[11px] text-ink-muted">
+            {t("dashboard.card.seasonPoints")}
+          </p>
         </div>
       </div>
 
@@ -90,8 +104,11 @@ export const ChallengerCard: React.FC<ChallengerCardProps> = ({
         </div>
         <p className="mt-1 text-[11px] text-ink-muted">
           {progress.is_max
-            ? "Peringkat maksimal season ini"
-            : `${progress.remaining} poin ke ${progress.next_name}`}
+            ? t("dashboard.card.maxRank")
+            : t("dashboard.card.pointsToNext", {
+                points: formatNumber(progress.remaining, locale),
+                next: progress.next_name,
+              })}
         </p>
       </div>
     </button>

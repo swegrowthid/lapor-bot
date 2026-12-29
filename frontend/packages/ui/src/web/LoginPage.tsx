@@ -8,37 +8,49 @@ import {
   Loader2,
 } from "lucide-react";
 import { useAuth } from "@lapor-bot/shared";
+import { useTranslation } from "@lapor-bot/i18n";
 import type { EnrichedReport } from "@lapor-bot/shared";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useDocumentTitle } from "./use-document-title";
 
 interface LoginPageProps {
   onLoginSuccess: (user: EnrichedReport) => void;
   onBack: () => void;
 }
 
+type LoginValidationKey =
+  | "auth.login.countryCodeRequired"
+  | "auth.login.phoneRequired"
+  | "auth.login.phoneLength";
+
 export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
+  const { t } = useTranslation();
+  useDocumentTitle(t("common.pageTitle.login"));
   const [countryCode, setCountryCode] = useState("62");
   const [phone, setPhone] = useState("");
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationErrorKey, setValidationErrorKey] =
+    useState<LoginValidationKey | null>(null);
   const { login, loading, error: authError } = useAuth();
 
-  const error = validationError || authError;
+  // Translate at render time so a language switch updates a visible error.
+  const error = validationErrorKey ? t(validationErrorKey) : authError;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setValidationError(null);
+    setValidationErrorKey(null);
 
     if (!countryCode || !/^\d+$/.test(countryCode)) {
-      setValidationError("Kode negara wajib diisi (angka saja).");
+      setValidationErrorKey("auth.login.countryCodeRequired");
       return;
     }
 
     const digits = phone.replace(/\D/g, "");
     if (!digits) {
-      setValidationError("Nomor WhatsApp wajib diisi.");
+      setValidationErrorKey("auth.login.phoneRequired");
       return;
     }
     if (digits.length < 6 || digits.length > 14) {
-      setValidationError("Nomor harus 6-14 digit (tanpa kode negara).");
+      setValidationErrorKey("auth.login.phoneLength");
       return;
     }
 
@@ -49,7 +61,11 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
+    <div className="relative min-h-screen flex items-center justify-center px-4">
+      <div className="absolute right-4 top-4">
+        <LanguageSwitcher />
+      </div>
+
       <div className="w-full max-w-md rounded-lg border border-border bg-panel p-6 shadow-md sm:p-8 animate-scale-in">
         <div className="mb-5 flex items-center gap-2.5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-border bg-accent-soft shadow-sm">
@@ -58,7 +74,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
           <div className="min-w-0">
             <p className="text-sm font-bold text-ink">SWEG Healthy Club</p>
             <p className="text-xs text-ink-muted">
-              Masuk untuk melihat progresmu.
+              {t("auth.login.tagline")}
             </p>
           </div>
         </div>
@@ -67,15 +83,17 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
           <button
             onClick={onBack}
             className="brutal-press h-11 w-11 shrink-0 inline-flex items-center justify-center rounded-none border border-border bg-panel text-ink shadow-sm hover:bg-panel-raised"
-            title="Kembali ke klasemen"
-            aria-label="Kembali ke klasemen"
+            title={t("auth.login.backToLeaderboard")}
+            aria-label={t("auth.login.backToLeaderboard")}
           >
             <ArrowLeft size={16} />
           </button>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-ink">Masuk</h1>
+            <h1 className="text-lg font-bold tracking-tight text-ink">
+              {t("auth.login.title")}
+            </h1>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Gunakan nomor WhatsApp yang sudah pernah lapor.
+              {t("auth.login.instruction")}
             </p>
           </div>
         </div>
@@ -86,7 +104,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
               htmlFor="login-phone"
               className="label-mono block text-ink-muted mb-1.5"
             >
-              Nomor WhatsApp
+              {t("auth.login.phoneLabel")}
             </label>
             <div className="flex gap-2">
               <div className="relative shrink-0">
@@ -101,7 +119,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
                   }
                   placeholder="62"
                   maxLength={3}
-                  aria-label="Kode negara"
+                  aria-label={t("auth.login.countryCode")}
                   className="w-16 min-h-[44px] pl-6 pr-2 rounded-none border border-border bg-panel text-sm text-ink tabular-nums shadow-sm placeholder:text-ink-faint focus:border-accent transition-colors"
                   disabled={loading}
                 />
@@ -143,14 +161,14 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
             ) : (
               <LogIn size={16} />
             )}
-            {loading ? "Memeriksa nomor..." : "Masuk"}
+            {loading ? t("auth.login.checking") : t("auth.login.submit")}
           </button>
         </form>
 
         <p className="text-xs text-ink-muted mt-5 text-center">
-          Belum pernah lapor? Kirim{" "}
+          {t("auth.login.notReported")}{" "}
           <span className="font-mono font-semibold text-ink-soft">/lapor</span>{" "}
-          di grup WhatsApp.
+          {t("auth.login.inGroup")}
         </p>
       </div>
     </div>

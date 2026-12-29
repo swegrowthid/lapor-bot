@@ -42,67 +42,98 @@ const TAB_FILTER: Record<LeaderboardTab, (r: EnrichedReport) => boolean> = {
 export type SortDir = "desc" | "asc";
 
 /**
- * Sort getters keyed by the exact header label they sort (see
- * LeaderboardTable TABLE_HEADERS). Getters that depend on a sub-tab are
- * rebuilt reactively, so an active sort survives weekly <-> daily and
- * attribute sub-tab switches.
+ * Stable sort column ids. The header labels are translated, so the ids - not
+ * the labels - are what the table and the sort getters agree on.
+ */
+export type LeaderboardSortColumn =
+  | "streak"
+  | "seasonDays"
+  | "seasonBestStreak"
+  | "freeze"
+  | "seasonPoints"
+  | "currentStreak"
+  | "bestStreak"
+  | "totalDays"
+  | "comeback"
+  | "centurion"
+  | "weekDays"
+  | "weekStreak"
+  | "estimatedPoints"
+  | "walkWeekSteps"
+  | "walkSeasonSteps"
+  | "walkTotalSteps"
+  | "walkWeekDistance"
+  | "walkSeasonDistance"
+  | "walkTotalDistance"
+  | "attributeValue"
+  | "str"
+  | "sta"
+  | "agi"
+  | "vit"
+  | "end"
+  | "luk";
+
+/**
+ * Sort getters keyed by the column id they sort (see LeaderboardTable
+ * columnsFor). Getters that depend on a sub-tab are rebuilt reactively, so an
+ * active sort survives weekly <-> daily and attribute sub-tab switches.
  */
 function buildSortGetters(
   activeTab: LeaderboardTab,
   streakTab: StreakTab,
   attributeTab: AttributeTab,
   walkTab: WalkTab,
-): Record<string, (r: EnrichedReport) => number> {
+): Partial<Record<LeaderboardSortColumn, (r: EnrichedReport) => number>> {
   switch (activeTab) {
     case "seasonal":
       return {
-        Streak: (r) => r.streak,
-        "Hari Aktif": (r) => r.seasonal_activity_count,
-        "Streak Terbaik": (r) => r.seasonal_max_streak,
-        Freeze: (r) => r.streak_freezes,
-        "Poin Season": (r) => r.seasonal_points,
+        streak: (r) => r.streak,
+        seasonDays: (r) => r.seasonal_activity_count,
+        seasonBestStreak: (r) => r.seasonal_max_streak,
+        freeze: (r) => r.streak_freezes,
+        seasonPoints: (r) => r.seasonal_points,
       };
     case "streak":
       return {
-        "Streak Saat Ini": (r) =>
+        currentStreak: (r) =>
           streakTab === "daily" ? currentDailyStreak(r) : r.streak,
-        "Streak Terbaik": (r) =>
+        bestStreak: (r) =>
           streakTab === "daily" ? longestDailyStreak(r) : r.max_streak,
-        "Total Hari": (r) => r.total_active_days,
-        Comeback: (r) => r.comeback_streak,
-        Centurion: (r) => r.centurion_cycles,
+        totalDays: (r) => r.total_active_days,
+        comeback: (r) => r.comeback_streak,
+        centurion: (r) => r.centurion_cycles,
       };
     case "week":
       return {
-        "Hari Minggu Ini": (r) => r.week_active_days,
-        "Streak Minggu": (r) => r.streak,
-        "Estimasi Poin": (r) => r.estimated_weekly_points,
+        weekDays: (r) => r.week_active_days,
+        weekStreak: (r) => r.streak,
+        estimatedPoints: (r) => r.estimated_weekly_points,
       };
     case "walk":
       if (walkTab === "distance") {
         return {
-          "Jarak Minggu Ini": (r) => r.week_walk_distance_km ?? 0,
-          "Jarak Season": (r) => r.seasonal_walk_distance_km ?? 0,
-          "Jarak Total": (r) => r.walk_distance_total_km ?? 0,
+          walkWeekDistance: (r) => r.week_walk_distance_km ?? 0,
+          walkSeasonDistance: (r) => r.seasonal_walk_distance_km ?? 0,
+          walkTotalDistance: (r) => r.walk_distance_total_km ?? 0,
         };
       }
       return {
-        "Langkah Minggu Ini": (r) => r.week_walk_steps ?? 0,
-        "Langkah Season": (r) => r.seasonal_walk_steps ?? 0,
-        "Langkah Total": (r) => r.walk_steps_total ?? 0,
+        walkWeekSteps: (r) => r.week_walk_steps ?? 0,
+        walkSeasonSteps: (r) => r.seasonal_walk_steps ?? 0,
+        walkTotalSteps: (r) => r.walk_steps_total ?? 0,
       };
     case "attributes":
       return {
-        "Nilai Atribut": (r) =>
+        attributeValue: (r) =>
           attributeTab === "overall"
             ? getAttributeAverage(r)
             : getAttributeValue(r, attributeTab),
-        STR: (r) => r.str,
-        STA: (r) => r.sta,
-        AGI: (r) => r.agi,
-        VIT: (r) => r.vit,
-        END: (r) => r.end,
-        LUK: (r) => r.luk,
+        str: (r) => r.str,
+        sta: (r) => r.sta,
+        agi: (r) => r.agi,
+        vit: (r) => r.vit,
+        end: (r) => r.end,
+        luk: (r) => r.luk,
       };
   }
 }
@@ -120,10 +151,10 @@ export interface LeaderboardData {
   setStreakTab: (tab: StreakTab) => void;
   walkTab: WalkTab;
   setWalkTab: (tab: WalkTab) => void;
-  sortColumn: string | null;
+  sortColumn: LeaderboardSortColumn | null;
   sortDir: SortDir;
-  sortKeys: string[];
-  toggleSort: (key: string) => void;
+  sortKeys: LeaderboardSortColumn[];
+  toggleSort: (key: LeaderboardSortColumn) => void;
   clearSort: () => void;
   safePage: number;
   totalPages: number;
@@ -142,7 +173,9 @@ export function useLeaderboardData(
   const [attributeTab, setAttributeTab] = useState<AttributeTab>("overall");
   const [streakTab, setStreakTab] = useState<StreakTab>("weekly");
   const [walkTab, setWalkTab] = useState<WalkTab>("steps");
-  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortColumn, setSortColumn] = useState<LeaderboardSortColumn | null>(
+    null,
+  );
   const [sortDir, setSortDir] = useState<SortDir>("desc");
   const [page, setPage] = useState(1);
 
@@ -150,7 +183,10 @@ export function useLeaderboardData(
     () => buildSortGetters(activeTab, streakTab, attributeTab, walkTab),
     [activeTab, streakTab, attributeTab, walkTab],
   );
-  const sortKeys = useMemo(() => Object.keys(sortGetters), [sortGetters]);
+  const sortKeys = useMemo(
+    () => Object.keys(sortGetters) as LeaderboardSortColumn[],
+    [sortGetters],
+  );
 
   const filteredAndSorted = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -217,7 +253,7 @@ export function useLeaderboardData(
     setPage(Math.min(Math.max(1, next), totalPages));
 
   // Cycle per column: desc -> asc -> back to the canonical tab ranking.
-  const toggleSort = (key: string) => {
+  const toggleSort = (key: LeaderboardSortColumn) => {
     if (sortColumn !== key) {
       setSortColumn(key);
       setSortDir("desc");

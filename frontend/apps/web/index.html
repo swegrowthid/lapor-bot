@@ -31,6 +31,14 @@
           saved = localStorage.getItem('lapor-bot-theme');
         } catch (error) {}
         document.documentElement.dataset.theme = saved || 'light';
+
+        var language = null;
+        try {
+          language = localStorage.getItem('lapor-bot-language');
+        } catch (error) {}
+        if (language === 'en' || language === 'id') {
+          document.documentElement.lang = language;
+        }
       })();
     </script>
     <title>SWEG Healthy Club</title>

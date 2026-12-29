@@ -22,6 +22,7 @@ import {
   Table2,
   RefreshCw,
 } from "lucide-react";
+import { useLanguage, useTranslation, type TFunction } from "@lapor-bot/i18n";
 import type {
   EnrichedReport,
   LeaderboardTab,
@@ -35,7 +36,10 @@ import { StreakRow } from "./leaderboard/rows/StreakRow";
 import { WalkRow } from "./leaderboard/rows/WalkRow";
 import { WeekRow } from "./leaderboard/rows/WeekRow";
 import { AttributeRow } from "./leaderboard/rows/AttributeRow";
-import { useLeaderboardData } from "./leaderboard/useLeaderboardData";
+import {
+  useLeaderboardData,
+  type LeaderboardSortColumn,
+} from "./leaderboard/useLeaderboardData";
 
 interface LeaderboardTableProps {
   challengers: EnrichedReport[];
@@ -45,8 +49,8 @@ interface LeaderboardTableProps {
   updatedAt: number;
 }
 
+/** Job names come from the job_class identifiers, so they stay as they are. */
 const JOB_FILTER_OPTIONS = [
-  { id: "all", name: "Semua job" },
   { id: "fighter", name: "Fighter" },
   { id: "tank", name: "Tanker" },
   { id: "assassin", name: "Assassin" },
@@ -56,100 +60,159 @@ const JOB_FILTER_OPTIONS = [
   { id: "necromancer", name: "Necromancer" },
 ] as const;
 
-const LEADERBOARD_TABS: {
-  id: LeaderboardTab;
+interface TableColumn {
+  key: string;
   label: string;
-  icon: typeof Trophy;
-}[] = [
-  { id: "seasonal", label: "Peringkat", icon: Trophy },
-  { id: "streak", label: "Streak", icon: Flame },
-  { id: "walk", label: "Langkah", icon: Footprints },
-  { id: "week", label: "Minggu Ini", icon: CalendarDays },
-  { id: "attributes", label: "Atribut", icon: Swords },
-];
+  sortKey?: LeaderboardSortColumn;
+}
 
-const ATTRIBUTE_SUB_TABS: { id: AttributeTab; label: string }[] = [
-  { id: "overall", label: "Overall" },
-  { id: "str", label: "STR" },
-  { id: "sta", label: "STA" },
-  { id: "agi", label: "AGI" },
-  { id: "vit", label: "VIT" },
-  { id: "end", label: "END" },
-  { id: "luk", label: "LUK" },
-];
+function columnsFor(
+  activeTab: LeaderboardTab,
+  walkTab: WalkTab,
+  t: TFunction,
+): TableColumn[] {
+  const lead: TableColumn[] = [
+    { key: "rank", label: t("leaderboard.table.rank") },
+    { key: "challenger", label: t("leaderboard.table.challenger") },
+    { key: "job", label: t("leaderboard.table.job") },
+  ];
 
-const STREAK_SUB_TABS: { id: StreakTab; label: string }[] = [
-  { id: "weekly", label: "Mingguan" },
-  { id: "daily", label: "Harian" },
-];
-
-const WALK_SUB_TABS: { id: WalkTab; label: string }[] = [
-  { id: "steps", label: "Langkah" },
-  { id: "distance", label: "Jarak" },
-];
-
-const WALK_DISTANCE_HEADERS = [
-  "Rank",
-  "Challenger",
-  "Job",
-  "Jarak Minggu Ini",
-  "Jarak Season",
-  "Jarak Total",
-];
-
-const TABLE_HEADERS: Record<LeaderboardTab, string[]> = {
-  walk: [
-    "Rank",
-    "Challenger",
-    "Job",
-    "Langkah Minggu Ini",
-    "Langkah Season",
-    "Langkah Total",
-  ],
-  seasonal: [
-    "Rank",
-    "Challenger",
-    "Job",
-    "Rank Season",
-    "Streak",
-    "Hari Aktif",
-    "Streak Terbaik",
-    "Freeze",
-    "Poin Season",
-  ],
-  streak: [
-    "Rank",
-    "Challenger",
-    "Job",
-    "Streak Saat Ini",
-    "Streak Terbaik",
-    "Total Hari",
-    "Comeback",
-    "Centurion",
-    "Status",
-  ],
-  week: [
-    "Rank",
-    "Challenger",
-    "Job",
-    "Hari Minggu Ini",
-    "Kehadiran 7 Hari",
-    "Streak Minggu",
-    "Estimasi Poin",
-  ],
-  attributes: [
-    "Rank",
-    "Challenger",
-    "Job",
-    "Nilai Atribut",
-    "STR",
-    "STA",
-    "AGI",
-    "VIT",
-    "END",
-    "LUK",
-  ],
-};
+  switch (activeTab) {
+    case "seasonal":
+      return [
+        ...lead,
+        { key: "seasonRank", label: t("leaderboard.table.seasonRank") },
+        {
+          key: "streak",
+          label: t("leaderboard.table.streak"),
+          sortKey: "streak",
+        },
+        {
+          key: "seasonDays",
+          label: t("leaderboard.table.seasonDays"),
+          sortKey: "seasonDays",
+        },
+        {
+          key: "seasonBestStreak",
+          label: t("leaderboard.table.seasonBestStreak"),
+          sortKey: "seasonBestStreak",
+        },
+        {
+          key: "freeze",
+          label: t("leaderboard.table.freeze"),
+          sortKey: "freeze",
+        },
+        {
+          key: "seasonPoints",
+          label: t("leaderboard.table.seasonPoints"),
+          sortKey: "seasonPoints",
+        },
+      ];
+    case "streak":
+      return [
+        ...lead,
+        {
+          key: "currentStreak",
+          label: t("leaderboard.table.currentStreak"),
+          sortKey: "currentStreak",
+        },
+        {
+          key: "bestStreak",
+          label: t("leaderboard.table.bestStreak"),
+          sortKey: "bestStreak",
+        },
+        {
+          key: "totalDays",
+          label: t("leaderboard.table.totalDays"),
+          sortKey: "totalDays",
+        },
+        {
+          key: "comeback",
+          label: t("leaderboard.table.comeback"),
+          sortKey: "comeback",
+        },
+        {
+          key: "centurion",
+          label: t("leaderboard.table.centurion"),
+          sortKey: "centurion",
+        },
+        { key: "status", label: t("leaderboard.table.status") },
+      ];
+    case "week":
+      return [
+        ...lead,
+        {
+          key: "weekDays",
+          label: t("leaderboard.table.weekDays"),
+          sortKey: "weekDays",
+        },
+        { key: "weekAttendance", label: t("leaderboard.table.weekAttendance") },
+        {
+          key: "weekStreak",
+          label: t("leaderboard.table.weekStreak"),
+          sortKey: "weekStreak",
+        },
+        {
+          key: "estimatedPoints",
+          label: t("leaderboard.table.estimatedPoints"),
+          sortKey: "estimatedPoints",
+        },
+      ];
+    case "walk":
+      return walkTab === "distance"
+        ? [
+            ...lead,
+            {
+              key: "walkWeekDistance",
+              label: t("leaderboard.table.walkWeekDistance"),
+              sortKey: "walkWeekDistance",
+            },
+            {
+              key: "walkSeasonDistance",
+              label: t("leaderboard.table.walkSeasonDistance"),
+              sortKey: "walkSeasonDistance",
+            },
+            {
+              key: "walkTotalDistance",
+              label: t("leaderboard.table.walkTotalDistance"),
+              sortKey: "walkTotalDistance",
+            },
+          ]
+        : [
+            ...lead,
+            {
+              key: "walkWeekSteps",
+              label: t("leaderboard.table.walkWeekSteps"),
+              sortKey: "walkWeekSteps",
+            },
+            {
+              key: "walkSeasonSteps",
+              label: t("leaderboard.table.walkSeasonSteps"),
+              sortKey: "walkSeasonSteps",
+            },
+            {
+              key: "walkTotalSteps",
+              label: t("leaderboard.table.walkTotalSteps"),
+              sortKey: "walkTotalSteps",
+            },
+          ];
+    case "attributes":
+      return [
+        ...lead,
+        {
+          key: "attributeValue",
+          label: t("leaderboard.table.attributeValue"),
+          sortKey: "attributeValue",
+        },
+        { key: "str", label: "STR", sortKey: "str" },
+        { key: "sta", label: "STA", sortKey: "sta" },
+        { key: "agi", label: "AGI", sortKey: "agi" },
+        { key: "vit", label: "VIT", sortKey: "vit" },
+        { key: "end", label: "END", sortKey: "end" },
+        { key: "luk", label: "LUK", sortKey: "luk" },
+      ];
+  }
+}
 
 function TabStrip({
   items,
@@ -266,9 +329,9 @@ const rowClass = (rank: number) => {
   return `group cursor-pointer border-b border-border-soft last:border-0 transition-colors hover:bg-accent-soft/60 ${podium}`;
 };
 
-function formatUpdatedAt(updatedAt: number) {
+function formatUpdatedAt(updatedAt: number, locale: string) {
   if (!updatedAt) return null;
-  return new Intl.DateTimeFormat("id-ID", {
+  return new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(updatedAt));
@@ -281,6 +344,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   onRefresh,
   updatedAt,
 }) => {
+  const { t } = useTranslation();
+  const { locale } = useLanguage();
   const {
     search,
     setSearch,
@@ -296,7 +361,6 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     setWalkTab,
     sortColumn,
     sortDir,
-    sortKeys,
     toggleSort,
     clearSort,
     safePage,
@@ -308,7 +372,48 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
   } = useLeaderboardData(challengers);
 
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
-  const updatedLabel = formatUpdatedAt(updatedAt);
+  const updatedLabel = formatUpdatedAt(updatedAt, locale);
+
+  const leaderboardTabs: {
+    id: LeaderboardTab;
+    label: string;
+    icon: typeof Trophy;
+  }[] = [
+    { id: "seasonal", label: t("leaderboard.tabs.seasonal"), icon: Trophy },
+    { id: "streak", label: t("leaderboard.tabs.streak"), icon: Flame },
+    { id: "walk", label: t("leaderboard.tabs.walk"), icon: Footprints },
+    { id: "week", label: t("leaderboard.tabs.week"), icon: CalendarDays },
+    {
+      id: "attributes",
+      label: t("leaderboard.tabs.attributes"),
+      icon: Swords,
+    },
+  ];
+
+  const attributeSubTabs: { id: AttributeTab; label: string }[] = [
+    { id: "overall", label: t("leaderboard.subTabs.overall") },
+    { id: "str", label: "STR" },
+    { id: "sta", label: "STA" },
+    { id: "agi", label: "AGI" },
+    { id: "vit", label: "VIT" },
+    { id: "end", label: "END" },
+    { id: "luk", label: "LUK" },
+  ];
+
+  const streakSubTabs: { id: StreakTab; label: string }[] = [
+    { id: "weekly", label: t("leaderboard.subTabs.weekly") },
+    { id: "daily", label: t("leaderboard.subTabs.daily") },
+  ];
+
+  const walkSubTabs: { id: WalkTab; label: string }[] = [
+    { id: "steps", label: t("leaderboard.subTabs.steps") },
+    { id: "distance", label: t("leaderboard.subTabs.distance") },
+  ];
+
+  const jobFilterOptions = [
+    { id: "all", name: t("leaderboard.jobFilter.all") },
+    ...JOB_FILTER_OPTIONS,
+  ];
 
   const handleTabChange = useCallback(
     (tab: LeaderboardTab) => {
@@ -407,10 +512,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
       }
     });
 
-  const tableHeaders =
-    activeTab === "walk" && walkTab === "distance"
-      ? WALK_DISTANCE_HEADERS
-      : TABLE_HEADERS[activeTab];
+  const columns = columnsFor(activeTab, walkTab, t);
 
   const renderTabStrip = (
     items: { id: string; label: string; icon?: typeof Trophy }[],
@@ -418,17 +520,23 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
     onChange: (id: string) => void,
   ) => <TabStrip items={items} active={active} onChange={onChange} />;
 
-  const renderPagination = (label: string) => {
+  const renderPagination = (kind: "table" | "cards") => {
     if (totalPages <= 1) return null;
+    const navLabel =
+      kind === "table"
+        ? t("leaderboard.pagination.navTable")
+        : t("leaderboard.pagination.navCards");
     return (
       <nav
         className="flex flex-col items-center justify-between gap-3 border-t border-border-soft p-4 sm:flex-row md:px-6"
-        aria-label={`Navigasi halaman ${label}`}
+        aria-label={navLabel}
       >
         <p className="text-xs text-ink-muted tabular-nums">
-          Menampilkan {pageStartRank + 1}-
-          {Math.min(pageStartRank + visibleChallengers.length, totalCount)} dari{" "}
-          {totalCount} challenger
+          {t("leaderboard.pagination.showing", {
+            start: pageStartRank + 1,
+            end: Math.min(pageStartRank + visibleChallengers.length, totalCount),
+            total: totalCount,
+          })}
         </p>
         <div className="flex items-center gap-2">
           <button
@@ -438,10 +546,13 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             className="brutal-press flex min-h-[44px] items-center gap-1 rounded-none border border-border bg-panel px-3 py-2 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
           >
             <ChevronLeft size={14} aria-hidden="true" />
-            Sebelumnya
+            {t("leaderboard.pagination.previous")}
           </button>
           <span className="px-2 text-xs text-ink-muted tabular-nums">
-            Halaman {safePage} / {totalPages}
+            {t("leaderboard.pagination.page", {
+              page: safePage,
+              total: totalPages,
+            })}
           </span>
           <button
             type="button"
@@ -449,7 +560,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
             disabled={safePage >= totalPages}
             className="brutal-press flex min-h-[44px] items-center gap-1 rounded-none border border-border bg-panel px-3 py-2 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Selanjutnya
+            {t("leaderboard.pagination.next")}
             <ChevronRight size={14} aria-hidden="true" />
           </button>
         </div>
@@ -474,33 +585,33 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           </div>
         ))}
       </div>
-      {renderPagination("kartu")}
+      {renderPagination("cards")}
     </>
   );
 
   return (
     <section
-      aria-label="Klasemen"
+      aria-label={t("leaderboard.region")}
       className="rounded-lg border border-border bg-panel shadow-md"
     >
       <div className="border-b border-border-soft p-3 sm:p-4 md:px-6 md:pt-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 items-center gap-2">
-            {renderTabStrip(LEADERBOARD_TABS, activeTab, (id) =>
+            {renderTabStrip(leaderboardTabs, activeTab, (id) =>
               handleTabChange(id as LeaderboardTab),
             )}
 
             <div
               className="hidden items-center gap-1.5 lg:flex"
               role="group"
-              aria-label="Mode tampilan klasemen"
+              aria-label={t("leaderboard.viewMode.label")}
             >
               <button
                 type="button"
                 onClick={() => setViewMode("table")}
                 aria-pressed={viewMode === "table"}
-                aria-label="Tampilan tabel"
-                title="Tampilan tabel"
+                aria-label={t("leaderboard.viewMode.table")}
+                title={t("leaderboard.viewMode.table")}
                 className={`brutal-press flex min-h-[44px] min-w-[44px] items-center justify-center rounded-none border border-border shadow-sm ${
                   viewMode === "table"
                     ? "bg-accent text-accent-fg"
@@ -513,8 +624,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 type="button"
                 onClick={() => setViewMode("cards")}
                 aria-pressed={viewMode === "cards"}
-                aria-label="Tampilan kartu"
-                title="Tampilan kartu"
+                aria-label={t("leaderboard.viewMode.cards")}
+                title={t("leaderboard.viewMode.cards")}
                 className={`brutal-press flex min-h-[44px] min-w-[44px] items-center justify-center rounded-none border border-border shadow-sm ${
                   viewMode === "cards"
                     ? "bg-accent text-accent-fg"
@@ -536,8 +647,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari challenger..."
-                aria-label="Cari challenger"
+                placeholder={t("leaderboard.search.placeholder")}
+                aria-label={t("leaderboard.search.label")}
                 className="min-h-[44px] w-full rounded-none border border-border bg-panel pl-9 pr-3 py-2 text-sm text-ink shadow-sm transition-colors placeholder:text-ink-faint focus:border-accent xl:w-48"
               />
             </div>
@@ -550,10 +661,10 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               <select
                 value={selectedJob}
                 onChange={(e) => setSelectedJob(e.target.value)}
-                aria-label="Filter job"
+                aria-label={t("leaderboard.jobFilter.label")}
                 className="min-h-[44px] cursor-pointer appearance-none rounded-none border border-border bg-panel py-2 pl-9 pr-7 text-sm text-ink shadow-sm transition-colors focus:border-accent"
               >
-                {JOB_FILTER_OPTIONS.map((opt) => (
+                {jobFilterOptions.map((opt) => (
                   <option
                     key={opt.id}
                     value={opt.id}
@@ -571,20 +682,20 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           <span aria-live="polite" className="label-mono text-ink-muted">
             {updatedLabel ? (
               <>
-                Diperbarui{" "}
+                {t("leaderboard.updated.prefix")}{" "}
                 <time dateTime={new Date(updatedAt).toISOString()}>
                   {updatedLabel}
                 </time>
               </>
             ) : (
-              "Memuat data..."
+              t("leaderboard.updated.loading")
             )}
           </span>
           <button
             type="button"
             onClick={onRefresh}
             disabled={refreshing}
-            aria-label="Muat ulang klasemen"
+            aria-label={t("leaderboard.refresh.label")}
             className="brutal-press inline-flex min-h-[44px] items-center gap-1.5 rounded-none border border-border bg-panel px-2.5 text-xs font-bold text-ink shadow-sm hover:bg-panel-raised disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw
@@ -592,7 +703,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
               aria-hidden="true"
               className={refreshing ? "animate-spin" : ""}
             />
-            Muat ulang
+            {t("leaderboard.refresh.action")}
           </button>
         </div>
       </div>
@@ -602,15 +713,15 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
         activeTab === "walk") && (
         <div className="flex flex-wrap gap-1 px-3 pt-4 sm:px-4 md:px-6">
           {activeTab === "attributes" &&
-            renderSubStrip(ATTRIBUTE_SUB_TABS, attributeTab, (id) =>
+            renderSubStrip(attributeSubTabs, attributeTab, (id) =>
               handleAttributeSubTabChange(id as AttributeTab),
             )}
           {activeTab === "streak" &&
-            renderSubStrip(STREAK_SUB_TABS, streakTab, (id) =>
+            renderSubStrip(streakSubTabs, streakTab, (id) =>
               handleStreakSubTabChange(id as StreakTab),
             )}
           {activeTab === "walk" &&
-            renderSubStrip(WALK_SUB_TABS, walkTab, (id) =>
+            renderSubStrip(walkSubTabs, walkTab, (id) =>
               handleWalkSubTabChange(id as WalkTab),
             )}
         </div>
@@ -624,42 +735,47 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           >
             <table
               className="w-full min-w-[900px] tabular-nums"
-              aria-label="Tabel klasemen"
+              aria-label={t("leaderboard.table.label")}
             >
               <thead>
                 <tr className="border-b border-border bg-page-sunken">
-                  {tableHeaders.map((header, i) => {
-                    const sortable = i > 0 && sortKeys.includes(header);
-                    const isSorted = sortColumn === header;
+                  {columns.map((column, i) => {
+                    const isSorted =
+                      column.sortKey !== undefined &&
+                      sortColumn === column.sortKey;
                     return (
                       <th
                         key={`${activeTab}-${i}`}
                         scope="col"
                         aria-sort={
-                          sortable
-                            ? isSorted
+                          column.sortKey === undefined
+                            ? undefined
+                            : isSorted
                               ? sortDir === "desc"
                                 ? "descending"
                                 : "ascending"
                               : "none"
-                            : undefined
                         }
                         className={`label-mono whitespace-nowrap px-3 lg:px-2.5 py-3 text-[10px] tracking-[0.04em] ${
                           isSorted ? "text-accent" : "text-ink-muted"
                         } ${i === 0 ? "text-center" : i <= 2 ? "text-left" : "text-right"}`}
                       >
-                        {sortable ? (
+                        {column.sortKey !== undefined ? (
                           <button
                             type="button"
-                            onClick={() => toggleSort(header)}
-                            title={`Urutkan ${header} (klik lagi untuk berbalik arah)`}
+                            onClick={() => {
+                              if (column.sortKey) toggleSort(column.sortKey);
+                            }}
+                            title={t("leaderboard.table.sortHint", {
+                              column: column.label,
+                            })}
                             className={`label-mono inline-flex min-h-[36px] items-center gap-1 text-[10px] tracking-[0.04em] transition-colors ${
                               isSorted
                                 ? "text-accent hover:text-accent"
                                 : "text-ink-muted hover:text-ink"
                             }`}
                           >
-                            {header}
+                            {column.label}
                             {isSorted ? (
                               sortDir === "desc" ? (
                                 <ArrowDown size={12} aria-hidden="true" />
@@ -675,7 +791,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                             )}
                           </button>
                         ) : (
-                          header
+                          column.label
                         )}
                       </th>
                     );
@@ -691,8 +807,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           <div className="px-6 py-16 text-center text-sm text-ink-muted">
             <p>
               {search || selectedJob !== "all"
-                ? "Tidak ada challenger yang cocok dengan filter ini."
-                : "Belum ada challenger aktif untuk kategori ini."}
+                ? t("leaderboard.empty.noMatch")
+                : t("leaderboard.empty.noActive")}
             </p>
             {(search || selectedJob !== "all") && (
               <button
@@ -703,13 +819,13 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 }}
                 className="brutal-press mt-3 inline-flex min-h-[44px] items-center rounded-none border border-border bg-panel px-4 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised"
               >
-                Hapus filter
+                {t("leaderboard.empty.clearFilter")}
               </button>
             )}
           </div>
         )}
 
-        {renderPagination("klasemen")}
+        {renderPagination("table")}
       </div>
 
       <div className={viewMode === "cards" ? "block" : "lg:hidden"}>
@@ -719,8 +835,8 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
           <div className="px-6 py-16 text-center text-sm text-ink-muted">
             <p>
               {search || selectedJob !== "all"
-                ? "Tidak ada challenger yang cocok dengan filter ini."
-                : "Belum ada challenger aktif untuk kategori ini."}
+                ? t("leaderboard.empty.noMatch")
+                : t("leaderboard.empty.noActive")}
             </p>
             {(search || selectedJob !== "all") && (
               <button
@@ -731,7 +847,7 @@ export const LeaderboardTable: React.FC<LeaderboardTableProps> = ({
                 }}
                 className="brutal-press mt-3 inline-flex min-h-[44px] items-center rounded-none border border-border bg-panel px-4 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised"
               >
-                Hapus filter
+                {t("leaderboard.empty.clearFilter")}
               </button>
             )}
           </div>
