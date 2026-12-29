@@ -16,6 +16,13 @@ const resources = {
   id: { translation: id },
 };
 
+// Locale-aware number rendering inside translations: "{{count, number}}".
+// Plural selection needs a numeric count, so format inside the string and not
+// at the call site.
+i18next.services.formatter?.add("number", (value, lng, options) =>
+  new Intl.NumberFormat(lng ?? DEFAULT_LANGUAGE, options).format(Number(value)),
+);
+
 function applyDocumentLanguage(language: Language): void {
   if (typeof document === "undefined") return;
   document.documentElement.lang = language;

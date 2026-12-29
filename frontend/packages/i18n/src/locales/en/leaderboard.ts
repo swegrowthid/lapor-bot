@@ -92,8 +92,8 @@ export const leaderboard = {
   progress: {
     max: "Max",
     remaining: "{{count}} to go",
-    points_one: "{{count}} point",
-    points_other: "{{count}} points",
+    points_one: "{{count, number}} point",
+    points_other: "{{count, number}} points",
   },
   quest: {
     none: "None yet",
