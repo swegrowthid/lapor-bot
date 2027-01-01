@@ -16,6 +16,7 @@ import { LeaderboardTable } from "./LeaderboardTable";
 import { ProfileModal } from "./ProfileModal";
 import { MotivationBanner } from "./MotivationBanner";
 import { GuildWarPanel, HallOfFamePanel } from "./GamificationPanels";
+import { JoinGroupCta } from "./JoinGroupCta";
 
 export type DashboardRoute = "commands" | "login" | "personal";
 
@@ -45,6 +46,7 @@ export function DashboardPage({
   const reportLabel = personalUser
     ? t("dashboard.page.reportNow")
     : t("dashboard.page.howToReport");
+  const isEmpty = !loading && !error && challengers.length === 0;
 
   return (
     <div>
@@ -69,19 +71,31 @@ export function DashboardPage({
             {t("dashboard.page.subtitle")}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={goToReport}
-          className="brutal-press inline-flex min-h-[44px] items-center justify-center gap-2 self-start rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 sm:self-auto"
-        >
-          {personalUser ? (
-            <Dumbbell size={16} aria-hidden="true" />
+        {!isEmpty &&
+          (personalUser ? (
+            <button
+              type="button"
+              onClick={goToReport}
+              className="brutal-press inline-flex min-h-[44px] items-center justify-center gap-2 self-start rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:self-auto"
+            >
+              <Dumbbell size={16} aria-hidden="true" />
+              {reportLabel}
+              <ChevronRight size={15} aria-hidden="true" />
+            </button>
           ) : (
-            <BookOpen size={16} aria-hidden="true" />
-          )}
-          {reportLabel}
-          <ChevronRight size={15} aria-hidden="true" />
-        </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <JoinGroupCta variant="primary" />
+              <button
+                type="button"
+                onClick={goToReport}
+                className="brutal-press inline-flex min-h-[44px] items-center justify-center gap-2 rounded-none border border-border bg-panel px-4 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <BookOpen size={16} aria-hidden="true" />
+                {t("dashboard.page.howToReport")}
+                <ChevronRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+          ))}
       </section>
 
       {error && (
@@ -157,14 +171,18 @@ export function DashboardPage({
                 <span className="font-mono text-ink-soft">/lapor</span>{" "}
                 {t("dashboard.page.empty.bodyAfter")}
               </p>
-              <button
-                type="button"
-                onClick={goToReport}
-                className="brutal-press mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90"
-              >
-                {reportLabel}
-                <ChevronRight size={15} aria-hidden="true" />
-              </button>
+              {personalUser ? (
+                <button
+                  type="button"
+                  onClick={goToReport}
+                  className="brutal-press mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-accent px-4 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {reportLabel}
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>
+              ) : (
+                <JoinGroupCta variant="primary" className="mt-4" />
+              )}
             </div>
           ) : (
             <LeaderboardTable

@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation, type TFunction } from "@lapor-bot/i18n";
+import { JoinGroupCta } from "./JoinGroupCta";
 
 /* -------------------------------------------------------------------------- */
 /* Data - source of truth: internal/app/usecase/get_help_usecase.go            */
@@ -425,6 +426,9 @@ function WhatsAppGuide() {
           <span className="font-medium text-ink">#</span>{" "}
           {t("commands.quickStart.prefixB")}
         </p>
+        <div className="mt-4">
+          <JoinGroupCta variant="primary" />
+        </div>
       </div>
 
       {categories.map((category, i) => (
@@ -624,7 +628,7 @@ export function CommandsPage({ onNavigateHome }: CommandsPageProps) {
         <button
           type="button"
           onClick={onNavigateHome}
-          className="brutal-press mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-accent px-4 py-2.5 text-sm font-bold text-accent-fg shadow-sm hover:bg-accent/90"
+          className="brutal-press mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-none border border-border bg-panel px-4 py-2.5 text-sm font-bold text-ink shadow-sm hover:bg-panel-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <Trophy size={14} aria-hidden="true" />
           {t("commands.cta.viewLeaderboard")}

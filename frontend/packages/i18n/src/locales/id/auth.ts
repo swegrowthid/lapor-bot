@@ -13,8 +13,7 @@ export const auth: TranslationShape<Translation["auth"]> = {
     phoneLength: "Nomor harus 6-14 digit (tanpa kode negara).",
     checking: "Memeriksa nomor...",
     submit: "Masuk",
-    notReported: "Belum pernah lapor? Kirim",
-    inGroup: "di grup WhatsApp.",
+    notReported: "Belum pernah lapor?",
   },
   setup: {
     stepName: "Nama",

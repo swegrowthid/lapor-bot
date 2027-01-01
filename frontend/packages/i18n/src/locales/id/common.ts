@@ -16,9 +16,9 @@ export const common: TranslationShape<Translation["common"]> = {
     profile: "Profil",
     login: "Masuk",
   },
-  strip: {
-    cta: "Lapor lewat WhatsApp - kirim /lapor di grup",
-    guide: "Panduan",
+  group: {
+    join: "Gabung grup WhatsApp",
+    opensNewTab: "buka di tab baru",
   },
   theme: {
     toDark: "Aktifkan tema gelap",

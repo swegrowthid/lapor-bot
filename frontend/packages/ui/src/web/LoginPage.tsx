@@ -10,6 +10,7 @@ import {
 import { useAuth } from "@lapor-bot/shared";
 import { useTranslation } from "@lapor-bot/i18n";
 import type { EnrichedReport } from "@lapor-bot/shared";
+import { JoinGroupCta } from "./JoinGroupCta";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useDocumentTitle } from "./use-document-title";
 
@@ -166,9 +167,7 @@ export function LoginPage({ onLoginSuccess, onBack }: LoginPageProps) {
         </form>
 
         <p className="text-xs text-ink-muted mt-5 text-center">
-          {t("auth.login.notReported")}{" "}
-          <span className="font-mono font-semibold text-ink-soft">/lapor</span>{" "}
-          {t("auth.login.inGroup")}
+          {t("auth.login.notReported")} <JoinGroupCta variant="link" />.
         </p>
       </div>
     </div>

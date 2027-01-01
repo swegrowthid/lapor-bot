@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   BookOpen,
+  ExternalLink,
   LogIn,
   Moon,
   Sun,
@@ -12,6 +13,7 @@ import { useTranslation } from "@lapor-bot/i18n";
 import type { EnrichedReport } from "@lapor-bot/shared";
 import { BrandMark } from "./BrandMark";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { WHATSAPP_GROUP_URL } from "./links";
 import { useDocumentTitle } from "./use-document-title";
 
 export type AppRoute = "dashboard" | "commands" | "login" | "personal";
@@ -90,17 +92,22 @@ export function AppShell({
         {t("common.skipToContent")}
       </a>
 
-      <button
-        type="button"
-        onClick={() => onNavigate("commands")}
-        aria-label={t("common.strip.guide")}
-        className="flex min-h-11 w-full items-center justify-center gap-2 bg-strip-bg px-3 text-strip-fg transition-colors hover:text-yellow sm:min-h-8"
+      <a
+        href={WHATSAPP_GROUP_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${t("common.group.join")} (${t("common.group.opensNewTab")})`}
+        className="flex min-h-11 w-full items-center justify-center gap-2 bg-strip-bg px-3 text-strip-fg transition-colors hover:text-yellow focus-visible:outline-2 focus-visible:outline-yellow sm:min-h-8"
       >
-        <span className="label-mono truncate">{t("common.strip.cta")}</span>
-        <span className="label-mono hidden shrink-0 text-yellow underline underline-offset-2 sm:inline">
-          {t("common.strip.guide")}
+        <span className="label-mono truncate text-yellow underline underline-offset-2">
+          {t("common.group.join")}
         </span>
-      </button>
+        <ExternalLink
+          size={12}
+          aria-hidden="true"
+          className="shrink-0 text-yellow"
+        />
+      </a>
 
       <header className="sticky top-0 z-40 border-b border-border bg-header-bg text-header-fg">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-4 md:grid md:grid-cols-[1fr_auto_1fr] md:px-8">
