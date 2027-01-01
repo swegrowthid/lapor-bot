@@ -136,7 +136,14 @@ func TestEnrichedDistanceTotals(t *testing.T) {
 	now := time.Now()
 	today := domain.GetToday(now)
 	_, seasonStart := usecase.GetCurrentSessionInfo(now)
+	weekStart := domain.GetStartOfISOWeek(now)
 	oldDate := seasonStart.AddDate(0, 0, -1)
+	if !oldDate.Before(weekStart) {
+		// A mid-week season start (e.g. 1 Jan 2027, a Friday) leaves the day
+		// before it inside the current ISO week. Move the fixture before the
+		// week start so the old event stays outside season and week totals.
+		oldDate = weekStart.AddDate(0, 0, -1)
+	}
 
 	report := &domain.Report{
 		UserID: phone, Name: "Alice",
