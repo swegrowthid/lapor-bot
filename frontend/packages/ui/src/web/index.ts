@@ -19,5 +19,8 @@ export { JobPickerModal } from "./JobPickerModal";
 export { LanguageSwitcher } from "./LanguageSwitcher";
 export { useDocumentTitle } from "./use-document-title";
 export { CommandsPage } from "./CommandsPage";
+export { JoinGroupCta } from "./JoinGroupCta";
+export type { JoinGroupVariant } from "./JoinGroupCta";
+export { WHATSAPP_GROUP_URL } from "./links";
 
 export * from "./leaderboard";

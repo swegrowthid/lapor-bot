@@ -11,8 +11,7 @@ export const auth = {
     phoneLength: "The number must have 6-14 digits (without the country code).",
     checking: "Checking the number...",
     submit: "Log in",
-    notReported: "Never reported? Send",
-    inGroup: "in the WhatsApp group.",
+    notReported: "Never reported?",
   },
   setup: {
     stepName: "Name",

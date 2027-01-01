@@ -14,9 +14,9 @@ export const common = {
     profile: "Profile",
     login: "Log in",
   },
-  strip: {
-    cta: "Report on WhatsApp - send /lapor in the group",
-    guide: "Guide",
+  group: {
+    join: "Join WhatsApp group",
+    opensNewTab: "opens in a new tab",
   },
   theme: {
     toDark: "Switch to dark theme",
